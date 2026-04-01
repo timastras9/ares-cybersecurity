@@ -559,6 +559,25 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
         except Exception:
             pass
 
+    # Creative exploit discovery (novel techniques)
+    if not exec_fn:
+        _status("Creative exploit discovery (echo, errors, methods, HPP)...", "33")
+        try:
+            from tools.red.creative import CreativeExploiter
+            ce = CreativeExploiter()
+            creative_findings = await asyncio.wait_for(
+                ce.creative_scan(target, port, use_tls), timeout=15)
+            for cf in creative_findings:
+                result["findings"].append({
+                    "title": cf.get("title", ""),
+                    "severity": cf.get("severity", "info"),
+                    "evidence": cf.get("evidence", "")[:80],
+                })
+                if cf.get("rce_potential"):
+                    _status(f"Creative finding: {cf['title']}", "93")
+        except (asyncio.TimeoutError, Exception):
+            pass
+
         _status("Trying advanced exploits (SSTI, XXE, JWT, CMS-specific)...", "33")
         try:
             from tools.red.advanced_exploits import run_all_advanced
