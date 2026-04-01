@@ -40,6 +40,8 @@ Commands:
     wafdetect <target>         Detect WAF vendor and test bypass payloads
     sqli <target>              SQL injection detection and exploitation
     zeroday <target>           Zero-day discovery (fuzzing, timing, differential)
+    exploitdb update           Pull fresh exploits from NVD/ExploitDB/CISA/GitHub
+    exploitdb search <query>   Search live exploit database
 
     # Stealth / Proxy
     proxy fetch                Fetch free SOCKS5 proxies
@@ -451,6 +453,27 @@ async def cmd_wafdetect(args):
     return waf
 
 
+async def cmd_exploitdb(args):
+    """Live exploit database management."""
+    from tools.red.live_exploits import LiveExploitDB
+    db = LiveExploitDB()
+    if not args or args[0] == "status":
+        print(db.summary())
+    elif args[0] == "update":
+        print("  [*] Pulling exploits from NVD, ExploitDB, GitHub, CISA...")
+        new = await db.update_all()
+        print(f"  [+] {new} new exploits added")
+        print(db.summary())
+    elif args[0] == "search" and len(args) > 1:
+        query = " ".join(args[1:])
+        results = db.search(query)
+        print(f"\n  Results for '{query}': {len(results)}")
+        for e in results[:20]:
+            avail = " [EXPLOIT]" if e.exploit_available else ""
+            print(f"  [{e.severity.upper():8s}] {e.cve:20s} {e.title[:50]}{avail}")
+    return db
+
+
 async def cmd_zeroday(args):
     """Zero-day vulnerability discovery."""
     from tools.red.zero_day import zero_day_scan, zero_day_summary
@@ -607,6 +630,7 @@ COMMANDS = {
     "wafdetect": cmd_wafdetect,
     "sqli": cmd_sqli,
     "zeroday": cmd_zeroday,
+    "exploitdb": cmd_exploitdb,
 }
 
 
