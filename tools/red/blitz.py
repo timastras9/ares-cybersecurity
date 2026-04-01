@@ -680,6 +680,16 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
 
         if result["captured"]:
             _status("TARGET CAPTURED - CURRAHEE!", "91")
+            # Feed capture to adaptive defense — red team trains blue team
+            try:
+                from tools.blue.adaptive_defense import AdaptiveDefense
+                defense = AdaptiveDefense()
+                new_sigs = defense.learn_from_capture(result)
+                if new_sigs:
+                    _status(f"Blue team learned {len(new_sigs)} new defense signatures", "94")
+                    defense.generate_waf_rules()
+            except Exception:
+                pass
         else:
             _status("Capture may be partial - check target manually", "93")
     else:
