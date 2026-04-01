@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARES // Adversarial Red-Blue Evolution System</title>
+    <link rel="stylesheet" href="/dashboard/styles.css">
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="top-bar">
+        <div class="logo">
+            <span class="logo-icon">&#9760;</span>
+            <span class="logo-text">ARES</span>
+            <span class="logo-sub">Adversarial Red-Blue Evolution System</span>
+        </div>
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="label">TICK</span>
+                <span id="tick-count" class="value">0</span>
+            </div>
+            <div class="status-item">
+                <span class="label">GEN</span>
+                <span id="gen-count" class="value">0</span>
+            </div>
+            <div class="status-item">
+                <span class="label">STATUS</span>
+                <span id="sim-status" class="value status-idle">IDLE</span>
+            </div>
+            <div class="status-item">
+                <span class="label">POSTURE</span>
+                <span id="defense-posture" class="value">NORMAL</span>
+            </div>
+        </div>
+        <div class="controls">
+            <button id="btn-start" class="btn btn-green" onclick="startSim()">START</button>
+            <button id="btn-pause" class="btn btn-yellow" onclick="pauseSim()">PAUSE</button>
+            <button id="btn-stop" class="btn btn-red" onclick="stopSim()">STOP</button>
+            <button id="btn-evolve" class="btn btn-purple" onclick="runEvolution()">EVOLVE x5</button>
+            <div class="speed-control">
+                <label>SPEED</label>
+                <input type="range" id="speed-slider" min="0.05" max="2" step="0.05" value="0.3" onchange="setSpeed(this.value)">
+                <span id="speed-val">0.3s</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main class="dashboard-grid">
+        <!-- NETWORK MAP -->
+        <section class="panel network-panel">
+            <div class="panel-header">
+                <h2>NETWORK TOPOLOGY</h2>
+                <div class="legend">
+                    <span class="legend-item"><i class="dot dot-clean"></i> Clean</span>
+                    <span class="legend-item"><i class="dot dot-compromised"></i> Compromised</span>
+                    <span class="legend-item"><i class="dot dot-isolated"></i> Isolated</span>
+                    <span class="legend-item"><i class="dot dot-honeypot"></i> Honeypot</span>
+                </div>
+            </div>
+            <canvas id="network-canvas"></canvas>
+        </section>
+
+        <!-- SCORE PANEL -->
+        <section class="panel score-panel">
+            <div class="panel-header"><h2>BATTLE SCORES</h2></div>
+            <div class="score-cards">
+                <div class="score-card red-card">
+                    <div class="card-header">RED TEAM</div>
+                    <div class="card-score" id="red-score">0</div>
+                    <div class="card-stats">
+                        <div><span class="stat-label">Phase</span><span id="red-phase" class="stat-value">recon</span></div>
+                        <div><span class="stat-label">Compromised</span><span id="red-compromised" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Exfiltrated</span><span id="red-exfil" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Creds</span><span id="red-creds" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Backdoors</span><span id="red-backdoors" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Success</span><span id="red-success" class="stat-value">0%</span></div>
+                    </div>
+                </div>
+                <div class="score-card blue-card">
+                    <div class="card-header">BLUE TEAM</div>
+                    <div class="card-score" id="blue-score">0</div>
+                    <div class="card-stats">
+                        <div><span class="stat-label">Posture</span><span id="blue-posture" class="stat-value">normal</span></div>
+                        <div><span class="stat-label">Detected</span><span id="blue-detected" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Isolated</span><span id="blue-isolated" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Patched</span><span id="blue-patched" class="stat-value">0</span></div>
+                        <div><span class="stat-label">IDS Rules</span><span id="blue-ids" class="stat-value">0</span></div>
+                        <div><span class="stat-label">Success</span><span id="blue-success" class="stat-value">0%</span></div>
+                    </div>
+                </div>
+            </div>
+            <canvas id="score-chart" height="160"></canvas>
+        </section>
+
+        <!-- EVENT FEED -->
+        <section class="panel event-panel">
+            <div class="panel-header">
+                <h2>LIVE BATTLE FEED</h2>
+                <div class="feed-filters">
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">ALL</button>
+                    <button class="filter-btn" data-filter="red" onclick="setFilter('red', this)">RED</button>
+                    <button class="filter-btn" data-filter="blue" onclick="setFilter('blue', this)">BLUE</button>
+                    <button class="filter-btn" data-filter="critical" onclick="setFilter('critical', this)">CRITICAL</button>
+                </div>
+            </div>
+            <div id="event-feed" class="event-feed"></div>
+        </section>
+
+        <!-- KILL CHAIN PROGRESS -->
+        <section class="panel killchain-panel">
+            <div class="panel-header"><h2>KILL CHAIN PROGRESS</h2></div>
+            <div class="kill-chain">
+                <div class="kc-stage" id="kc-recon"><span class="kc-label">RECON</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-weaponize"><span class="kc-label">WEAPONIZE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-exploit"><span class="kc-label">EXPLOIT</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-install"><span class="kc-label">INSTALL</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-lateral"><span class="kc-label">LATERAL</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-escalate"><span class="kc-label">ESCALATE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+                <div class="kc-stage" id="kc-exfiltrate"><span class="kc-label">EXFILTRATE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
+            </div>
+        </section>
+
+        <!-- ALERT CONSOLE -->
+        <section class="panel alert-panel">
+            <div class="panel-header">
+                <h2>ALERT CONSOLE</h2>
+                <span id="alert-count" class="alert-badge">0</span>
+            </div>
+            <div id="alert-feed" class="alert-feed"></div>
+        </section>
+
+        <!-- EVOLUTION TRACKER -->
+        <section class="panel evolution-panel">
+            <div class="panel-header"><h2>EVOLUTION TRACKER</h2></div>
+            <canvas id="evolution-chart" height="180"></canvas>
+            <div id="evolution-stats" class="evolution-stats"></div>
+        </section>
+
+        <!-- OPS CONSOLE -->
+        <section class="panel ops-panel" style="grid-column: 1 / -1;">
+            <div class="panel-header">
+                <h2>OPERATIONS CONSOLE</h2>
+                <span style="color: var(--green-primary); font-size: 10px; letter-spacing: 2px;">REAL-WORLD OPS</span>
+            </div>
+            <div class="ops-grid">
+                <div class="ops-input-group">
+                    <label>TARGET</label>
+                    <input type="text" id="ops-target" placeholder="IP, domain, or CIDR (e.g., 192.168.1.0/24)" value="">
+                </div>
+                <div class="ops-buttons">
+                    <button class="btn btn-green" onclick="opsResolve()">RESOLVE</button>
+                    <button class="btn btn-yellow" onclick="opsScan()">PORT SCAN</button>
+                    <button class="btn btn-red" onclick="opsVulnScan()">VULN SCAN</button>
+                    <button class="btn btn-purple" onclick="opsMission()">FULL MISSION</button>
+                    <button class="btn" style="border-color: var(--blue-primary); color: var(--blue-primary);" onclick="opsForensics()">FORENSICS</button>
+                    <button class="btn" style="border-color: var(--green-primary); color: var(--green-primary);" onclick="opsHarden()">HARDEN AUDIT</button>
+                    <button class="btn" style="border-color: var(--yellow-primary); color: var(--yellow-primary);" onclick="opsWebAttack()">WEB ATTACK</button>
+                    <button class="btn ctf-btn" onclick="opsCTFWebCapture()">&#9760; CTF CAPTURE</button>
+                    <button class="btn" style="border-color: #ffd93e; color: #ffd93e;" onclick="opsCTFReset()">RESET TARGET</button>
+                </div>
+                <div class="ops-output-container">
+                    <div class="ops-output-header">
+                        <span>RESULTS</span>
+                        <button class="filter-btn" onclick="clearOpsOutput()">CLEAR</button>
+                    </div>
+                    <div id="ops-output" class="ops-output"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/dashboard/app.js"></script>
+</body>
+</html>

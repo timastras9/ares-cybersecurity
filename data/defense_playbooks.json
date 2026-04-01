@@ -1,0 +1,39 @@
+{
+    "playbooks": [
+        {
+            "name": "Incident Response - Exploitation",
+            "trigger": "exploitation",
+            "severity": "critical",
+            "steps": ["isolate_node", "forensic_capture", "patch_vuln", "threat_hunt", "restore_backup"],
+            "description": "Immediate containment, evidence preservation, remediation"
+        },
+        {
+            "name": "Incident Response - Lateral Movement",
+            "trigger": "lateral_movement",
+            "severity": "high",
+            "steps": ["isolate_node", "block_ip", "threat_hunt", "update_firewall"],
+            "description": "Contain spread, block attack paths, hunt for additional compromise"
+        },
+        {
+            "name": "Incident Response - Data Exfiltration",
+            "trigger": "exfiltration",
+            "severity": "critical",
+            "steps": ["isolate_node", "block_ip", "forensic_capture", "update_firewall"],
+            "description": "Stop data loss immediately, preserve evidence"
+        },
+        {
+            "name": "Proactive Defense - Hardening",
+            "trigger": "scheduled",
+            "severity": "info",
+            "steps": ["patch_vuln", "deploy_ids_rule", "update_firewall", "deploy_honeypot"],
+            "description": "Regular security hardening routine"
+        },
+        {
+            "name": "Threat Hunt - Persistence",
+            "trigger": "persistence",
+            "severity": "high",
+            "steps": ["threat_hunt", "kill_process", "forensic_capture", "restore_backup"],
+            "description": "Find and eliminate attacker persistence mechanisms"
+        }
+    ]
+}

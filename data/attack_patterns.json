@@ -1,0 +1,39 @@
+{
+    "patterns": [
+        {
+            "name": "APT-style Campaign",
+            "description": "Advanced persistent threat with slow reconnaissance, targeted exploitation, and data exfiltration",
+            "phases": ["recon_scan", "vuln_scan", "phishing", "exploit", "credential_harvest", "lateral_move", "privilege_escalate", "data_exfiltrate"],
+            "stealth": 0.8,
+            "duration": "long"
+        },
+        {
+            "name": "Ransomware Blitz",
+            "description": "Fast exploitation and lateral movement to encrypt maximum nodes",
+            "phases": ["port_scan", "exploit", "lateral_move", "privilege_escalate", "install_backdoor"],
+            "stealth": 0.2,
+            "duration": "short"
+        },
+        {
+            "name": "Supply Chain Attack",
+            "description": "Compromise CI/CD pipeline then spread through deployments",
+            "phases": ["recon_scan", "vuln_scan", "exploit", "install_backdoor", "lateral_move"],
+            "stealth": 0.7,
+            "duration": "medium"
+        },
+        {
+            "name": "Insider Threat",
+            "description": "Credential-based attack with legitimate access patterns",
+            "phases": ["credential_harvest", "lateral_move", "privilege_escalate", "data_exfiltrate"],
+            "stealth": 0.9,
+            "duration": "medium"
+        },
+        {
+            "name": "DDoS + Exploitation",
+            "description": "Distraction with brute force while exploiting vulnerabilities",
+            "phases": ["brute_force", "port_scan", "vuln_scan", "exploit", "install_backdoor"],
+            "stealth": 0.1,
+            "duration": "short"
+        }
+    ]
+}
