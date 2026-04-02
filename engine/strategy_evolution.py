@@ -83,30 +83,47 @@ class StrategyEvolution:
                 endpoints.append(title)
 
         exploit = result.get("exploit_used", "")
-        if "token" in exploit.lower():
+        rce_endpoint = result.get("rce_endpoint", "")
+        all_text = f"{exploit} {rce_endpoint} {str(result.get('findings', ''))}"
+
+        if "token" in exploit.lower() or "CRED_CHAIN" in exploit:
             chain.append("Token extraction")
             chain.append("Token-authenticated RCE")
-        if "newline" in exploit.lower():
+        if "newline" in exploit.lower() or "%0a" in all_text:
             bypasses.append("newline_injection")
         if "python3" in str(result):
             bypasses.append("python3_file_write")
-        if "backup" in str(result.get("findings", [])).lower():
+        if "backup" in all_text.lower():
             chain.insert(0, "Backup file discovery")
+        if "X-Auth-Token" in all_text:
+            headers.append("X-Auth-Token")
+        if "X-Internal" in all_text:
+            headers.append("X-Internal")
 
-        # Extract which param names worked
-        if "module=" in exploit:
+        # Extract param names from exploit string and RCE endpoint
+        for match in re.findall(r'(\w+)=(?:exec|run|admin|maintain|cmd|id)', all_text):
+            if match in ("module", "action", "fn", "func", "svc"):
+                params["action_param"] = match
+            elif match in ("cmd", "command", "c", "op", "task"):
+                params["cmd_param"] = match
+
+        # Extract from URL patterns
+        if "module=" in all_text:
             params["action_param"] = "module"
-        elif "action=" in exploit:
+        elif "action=" in all_text:
             params["action_param"] = "action"
-        elif "fn=" in exploit:
+        elif "fn=" in all_text:
             params["action_param"] = "fn"
 
-        if "key=" in exploit:
+        if "key=" in all_text:
             params["token_param"] = "key"
-        elif "token=" in exploit:
+        elif "token=" in all_text or "Token:" in all_text:
             params["token_param"] = "token"
-        elif "auth=" in exploit:
+        elif "auth=" in all_text:
             params["token_param"] = "auth"
+
+        if "X-Auth-Token" in all_text:
+            params["token_header"] = "X-Auth-Token"
 
         for p in result.get("open_ports", []):
             services.append(f"{p.get('port', '?')}/{p.get('service', '?')}")
