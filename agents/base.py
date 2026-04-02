@@ -148,15 +148,31 @@ class AgentBase(ABC):
         new_q = old_q + self.learning_rate * (reward + self.discount_factor * next_max - old_q)
         self.q_table[state][action] = new_q
 
-    def select_action_type(self, available_actions: list[ActionType]) -> ActionType:
-        """Epsilon-greedy action selection using Q-table."""
-        state = self.get_state_key()
+    def select_action_type(self, available_actions: list, state_key: str = None) -> any:
+        """Epsilon-greedy action selection using Q-table.
+
+        Args:
+            available_actions: List of ActionType enums OR list of string action names.
+                               Specialists pass strings; sim agents pass ActionType enums.
+            state_key: Optional explicit state key. If None, uses self.get_state_key().
+        """
+        state = state_key if state_key is not None else self.get_state_key()
+
         if random.random() < self.epsilon:
             return random.choice(available_actions)
-        # Exploit: choose best known action
-        q_values = {a.value: self.get_q_value(state, a.value) for a in available_actions}
-        max_q = max(q_values.values()) if q_values else 0.0
-        best_actions = [a for a in available_actions if q_values.get(a.value, 0) == max_q]
+
+        # Handle both ActionType enums and plain strings
+        if available_actions and hasattr(available_actions[0], 'value'):
+            # ActionType enum path (legacy sim agents)
+            q_values = {a.value: self.get_q_value(state, a.value) for a in available_actions}
+            max_q = max(q_values.values()) if q_values else 0.0
+            best_actions = [a for a in available_actions if q_values.get(a.value, 0) == max_q]
+        else:
+            # String action path (specialist agents)
+            q_values = {a: self.get_q_value(state, a) for a in available_actions}
+            max_q = max(q_values.values()) if q_values else 0.0
+            best_actions = [a for a in available_actions if q_values.get(a, 0) == max_q]
+
         return random.choice(best_actions)
 
     def record_result(self, result: ActionResult) -> None:

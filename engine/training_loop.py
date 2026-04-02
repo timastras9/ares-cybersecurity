@@ -17,12 +17,14 @@ from engine.target_generator import TargetConfig, deploy_random_target
 from engine.strategy_evolution import StrategyEvolution
 from engine.exploit_evolution import ExploitEvolution
 from engine.auto_harden import AutoHardener
+from engine.seed_controller import SeedController
 
 
 class TrainingLoop:
-    """Automated red vs blue training loop."""
+    """Automated red vs blue training loop with specialist architecture."""
 
-    def __init__(self):
+    def __init__(self, master_seed: int = 42):
+        self.seed_ctrl = SeedController(master_seed)
         self.strategy = StrategyEvolution()
         self.evolution = ExploitEvolution()
         self.defense = AdaptiveDefense()
@@ -41,8 +43,12 @@ class TrainingLoop:
             "capture_time": 0,
             "new_signatures": 0,
             "evolved_payloads": 0,
+            "specialist_used": "",
             "config": None,
         }
+
+        # Apply deterministic seed for this cycle
+        self.seed_ctrl.apply_seed(self.seed_ctrl.target_seed(cycle["cycle"]))
 
         print(f"\n  === TRAINING CYCLE {cycle['cycle']} ===")
 

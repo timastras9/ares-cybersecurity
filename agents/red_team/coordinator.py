@@ -1,15 +1,16 @@
-"""Red Team AI Coordinator - orchestrates autonomous attack campaigns."""
+"""Red Team Coordinator — Specialist Architecture
+Drop-in replacement for the legacy generalist coordinator.
+Routes all attacks through the MetaCoordinator + 7 specialist agents.
+The simulation engine's interface stays the same (decide/observe).
+"""
 
 from __future__ import annotations
-import random
-import time
 from typing import Any, Optional
 
-from agents.base import AgentBase, AgentAction, ActionResult, ActionType
-from network.node import NetworkNode, NodeType, ServiceState
+from agents.base import AgentAction, ActionResult, ActionType
+from agents.red_team.meta_coordinator import MetaCoordinator
 
-
-# Noise profiles for each attack action
+# Re-export NOISE_PROFILES for sim engine compatibility
 NOISE_PROFILES = {
     ActionType.RECON_SCAN: 0.1,
     ActionType.PORT_SCAN: 0.3,
@@ -25,7 +26,7 @@ NOISE_PROFILES = {
     ActionType.PHISHING: 0.15,
 }
 
-# Kill chain phases
+# Kill chain phases (kept for sim engine)
 KILL_CHAIN = {
     "recon": [ActionType.RECON_SCAN, ActionType.PORT_SCAN, ActionType.VULN_SCAN],
     "weaponize": [ActionType.PHISHING],
@@ -37,209 +38,56 @@ KILL_CHAIN = {
 }
 
 
-class RedTeamCoordinator(AgentBase):
-    """Autonomous red team agent that runs full attack campaigns using AI-driven decisions."""
+class RedTeamCoordinator(MetaCoordinator):
+    """Drop-in replacement using specialist architecture.
+
+    Wraps MetaCoordinator with the same interface the simulation engine expects.
+    decide() routes through MetaCoordinator -> specialist selection.
+    observe() feeds back to both the acting specialist and the meta-coordinator.
+    """
 
     def __init__(self, name: str = "RED-COORD"):
-        super().__init__(name, "red")
+        super().__init__()
+        self.name = name
         self.knowledge = {
-            "discovered_nodes": {},   # id -> partial node info
-            "compromised_nodes": [],  # list of node IDs
-            "discovered_vulns": {},   # node_id -> [vuln_ids]
-            "credentials": [],        # harvested creds
-            "backdoors": [],          # installed backdoor locations
-            "exfiltrated_data": 0.0,  # total data value stolen
-            "failed_exploits": {},    # node_id -> [failed vuln_ids]
-            "scan_history": [],       # which subnets/nodes scanned
+            "discovered_nodes": {},
+            "compromised_nodes": [],
+            "discovered_vulns": {},
+            "credentials": [],
+            "backdoors": [],
+            "exfiltrated_data": 0.0,
+            "failed_exploits": {},
+            "scan_history": [],
             "kill_chain_phase": "recon",
             "stealth_mode": False,
         }
-        self.attack_plan: list[AgentAction] = []
-        self.campaign_start: float = time.time()
+        self.campaign_start = __import__('time').time()
 
     def get_state_key(self) -> str:
-        compromised = len(self.knowledge["compromised_nodes"])
-        discovered = len(self.knowledge["discovered_nodes"])
+        """8-dimension state key for sim engine compatibility."""
+        compromised = len(self.knowledge.get("compromised_nodes", []))
+        discovered = len(self.knowledge.get("discovered_nodes", {}))
         phase_map = {"recon": 0, "weaponize": 1, "exploit": 2, "install": 3,
                      "lateral": 4, "escalate": 5, "exfiltrate": 6}
-        phase = phase_map.get(self.knowledge["kill_chain_phase"], 0)
-        creds = len(self.knowledge["credentials"])
-        return f"c{compromised}_d{discovered}_p{phase}_cr{min(creds,5)}"
-
-    def _advance_kill_chain(self) -> None:
-        phases = list(KILL_CHAIN.keys())
-        current = self.knowledge["kill_chain_phase"]
-        idx = phases.index(current) if current in phases else 0
-        compromised = len(self.knowledge["compromised_nodes"])
-        discovered = len(self.knowledge["discovered_nodes"])
-
-        if current == "recon" and discovered >= 3:
-            self.knowledge["kill_chain_phase"] = "exploit"
-        elif current == "exploit" and compromised >= 1:
-            self.knowledge["kill_chain_phase"] = "install"
-        elif current == "install" and len(self.knowledge["backdoors"]) >= 1:
-            self.knowledge["kill_chain_phase"] = "lateral"
-        elif current == "lateral" and compromised >= 3:
-            self.knowledge["kill_chain_phase"] = "escalate"
-        elif current == "escalate":
-            self.knowledge["kill_chain_phase"] = "exfiltrate"
+        phase = phase_map.get(self.knowledge.get("kill_chain_phase", "recon"), 0)
+        creds = len(self.knowledge.get("credentials", []))
+        return f"c{compromised}_d{discovered}_p{phase}_cr{min(creds, 5)}"
 
     def decide(self, environment: Any) -> Optional[AgentAction]:
-        """Decide next attack action based on current knowledge and Q-learning."""
+        """Decide next attack — routes through MetaCoordinator to specialists."""
         topology = environment
         self._advance_kill_chain()
-        phase = self.knowledge["kill_chain_phase"]
 
-        # Get available actions for current phase, plus always allow recon
-        available = list(KILL_CHAIN.get(phase, []))
-        available.extend(KILL_CHAIN["recon"])
-        available = list(set(available))
-
-        # If stealth mode, filter out high-noise actions
-        if self.knowledge["stealth_mode"]:
-            available = [a for a in available if NOISE_PROFILES.get(a, 0.5) < 0.6]
-            if not available:
-                available = [ActionType.RECON_SCAN, ActionType.C2_BEACON]
-
-        # Q-learning action selection
-        chosen_type = self.select_action_type(available)
-
-        # Build the specific action based on type
-        action = self._build_action(chosen_type, topology)
+        # Use MetaCoordinator's specialist routing
+        action = super().decide(topology)
         return action
 
-    def _build_action(self, action_type: ActionType, topology: Any) -> Optional[AgentAction]:
-        """Build a concrete action with target selection."""
-        nodes = topology.nodes
-        compromised = self.knowledge["compromised_nodes"]
-        discovered = self.knowledge["discovered_nodes"]
-
-        if action_type == ActionType.RECON_SCAN:
-            # Pick a subnet we haven't fully scanned
-            subnets = list(topology.subnets.keys())
-            scanned = self.knowledge["scan_history"]
-            unscanned = [s for s in subnets if s not in scanned]
-            target_subnet = random.choice(unscanned) if unscanned else random.choice(subnets)
-            return AgentAction(action_type, params={"subnet": target_subnet})
-
-        elif action_type == ActionType.PORT_SCAN:
-            target = self._pick_target(nodes, discovered, compromised, prefer_undiscovered=True)
-            if target:
-                return AgentAction(action_type, target_node=target.id)
-
-        elif action_type == ActionType.VULN_SCAN:
-            target = self._pick_target(nodes, discovered, compromised, prefer_undiscovered=False)
-            if target:
-                return AgentAction(action_type, target_node=target.id)
-
-        elif action_type == ActionType.EXPLOIT:
-            return self._build_exploit_action(nodes, discovered, compromised)
-
-        elif action_type == ActionType.BRUTE_FORCE:
-            target = self._pick_target(nodes, discovered, compromised, prefer_undiscovered=False)
-            if target:
-                ssh_svc = next((s for s in target.services if s.name == "OpenSSH"), None)
-                svc_name = ssh_svc.name if ssh_svc else (target.services[0].name if target.services else "")
-                return AgentAction(action_type, target_node=target.id, target_service=svc_name)
-
-        elif action_type == ActionType.LATERAL_MOVE:
-            if compromised:
-                source_id = random.choice(compromised)
-                source = nodes.get(source_id)
-                if source:
-                    neighbors = topology.get_neighbors(source_id)
-                    uncompromised = [n for n in neighbors if n.id not in compromised]
-                    if uncompromised:
-                        target = random.choice(uncompromised)
-                        return AgentAction(action_type, source_node=source_id, target_node=target.id)
-
-        elif action_type == ActionType.PRIVILEGE_ESCALATE:
-            # Pick a compromised node with user-level access
-            user_level = [nid for nid in compromised if nodes.get(nid) and nodes[nid].compromise_level == 1]
-            if user_level:
-                target_id = random.choice(user_level)
-                return AgentAction(action_type, target_node=target_id)
-
-        elif action_type == ActionType.CREDENTIAL_HARVEST:
-            if compromised:
-                target_id = random.choice(compromised)
-                return AgentAction(action_type, target_node=target_id)
-
-        elif action_type == ActionType.DATA_EXFILTRATE:
-            # Pick highest-value compromised node
-            if compromised:
-                valued = [(nid, nodes[nid].data_value) for nid in compromised if nid in nodes]
-                valued.sort(key=lambda x: x[1], reverse=True)
-                if valued:
-                    return AgentAction(action_type, target_node=valued[0][0])
-
-        elif action_type == ActionType.INSTALL_BACKDOOR:
-            if compromised:
-                no_backdoor = [nid for nid in compromised if nid not in self.knowledge["backdoors"]]
-                if no_backdoor:
-                    return AgentAction(action_type, target_node=random.choice(no_backdoor))
-
-        elif action_type == ActionType.C2_BEACON:
-            if compromised:
-                return AgentAction(action_type, target_node=random.choice(compromised))
-
-        elif action_type == ActionType.PHISHING:
-            workstations = [n for n in nodes.values()
-                           if n.node_type == NodeType.WORKSTATION and n.id not in compromised]
-            if workstations:
-                target = random.choice(workstations)
-                return AgentAction(action_type, target_node=target.id)
-
-        # Fallback to recon
-        subnets = list(topology.subnets.keys())
-        return AgentAction(ActionType.RECON_SCAN, params={"subnet": random.choice(subnets)})
-
-    def _build_exploit_action(self, nodes, discovered, compromised) -> Optional[AgentAction]:
-        """Build an exploit action targeting a known vulnerability."""
-        # Find nodes with discovered vulns that aren't compromised
-        for node_id, info in discovered.items():
-            if node_id in compromised:
-                continue
-            node = nodes.get(node_id)
-            if not node:
-                continue
-            vulns = node.get_unpatched_vulns()
-            failed = self.knowledge["failed_exploits"].get(node_id, [])
-            exploitable = [v for v in vulns if v.id not in failed]
-            if exploitable:
-                # Prefer high-severity, high-complexity vulns
-                exploitable.sort(key=lambda v: v.severity * v.exploit_complexity, reverse=True)
-                vuln = exploitable[0]
-                return AgentAction(
-                    ActionType.EXPLOIT, target_node=node_id,
-                    target_service=vuln.service, target_vuln=vuln.id,
-                    params={"vuln_name": vuln.name, "cve": vuln.cve, "severity": vuln.severity}
-                )
-        # No known vulns to exploit, scan more
-        return AgentAction(ActionType.VULN_SCAN,
-                          target_node=random.choice(list(nodes.keys())))
-
-    def _pick_target(self, nodes, discovered, compromised,
-                     prefer_undiscovered: bool) -> Optional[NetworkNode]:
-        """Smart target selection."""
-        all_nodes = list(nodes.values())
-        if prefer_undiscovered:
-            candidates = [n for n in all_nodes if n.id not in discovered and n.id not in compromised]
-        else:
-            candidates = [n for n in all_nodes if n.id not in compromised]
-        if not candidates:
-            candidates = all_nodes
-        # Weight by data value (prefer high-value targets)
-        weights = [max(n.data_value, 0.1) for n in candidates]
-        total = sum(weights)
-        weights = [w / total for w in weights]
-        return random.choices(candidates, weights=weights, k=1)[0]
-
     def observe(self, result: ActionResult, environment: Any) -> None:
-        """Process action results and update knowledge base."""
+        """Process results — update knowledge base + route to specialist."""
         state_before = self.get_state_key()
         action = result.action
 
+        # Update sim knowledge base (same as legacy)
         if action.action_type == ActionType.RECON_SCAN and result.success:
             for node_info in result.data.get("nodes_found", []):
                 self.knowledge["discovered_nodes"][node_info["id"]] = node_info
@@ -284,28 +132,38 @@ class RedTeamCoordinator(AgentBase):
             if nid not in self.knowledge["compromised_nodes"]:
                 self.knowledge["compromised_nodes"].append(nid)
 
-        elif action.action_type == ActionType.PRIVILEGE_ESCALATE and result.success:
-            pass  # node compromise_level updated by engine
-
         elif action.action_type == ActionType.PHISHING and result.success:
             nid = action.target_node
             if nid not in self.knowledge["compromised_nodes"]:
                 self.knowledge["compromised_nodes"].append(nid)
 
-        # If a compromised node gets isolated, adapt
+        # Stealth mode adaptation
         if action.action_type in (ActionType.C2_BEACON, ActionType.LATERAL_MOVE):
             if not result.success and "isolated" in result.message.lower():
                 self.knowledge["stealth_mode"] = True
 
-        # Update Q-table
-        state_after = self.get_state_key()
-        self.update_q_value(state_before, action.action_type.value, result.reward, state_after)
-        self.record_result(result)
+        # Route observation to MetaCoordinator (which routes to specialist)
+        super().observe(result, environment)
+
+    def _advance_kill_chain(self) -> None:
+        current = self.knowledge["kill_chain_phase"]
+        compromised = len(self.knowledge["compromised_nodes"])
+        discovered = len(self.knowledge["discovered_nodes"])
+
+        if current == "recon" and discovered >= 3:
+            self.knowledge["kill_chain_phase"] = "exploit"
+        elif current == "exploit" and compromised >= 1:
+            self.knowledge["kill_chain_phase"] = "install"
+        elif current == "install" and len(self.knowledge["backdoors"]) >= 1:
+            self.knowledge["kill_chain_phase"] = "lateral"
+        elif current == "lateral" and compromised >= 3:
+            self.knowledge["kill_chain_phase"] = "escalate"
+        elif current == "escalate":
+            self.knowledge["kill_chain_phase"] = "exfiltrate"
 
     def get_campaign_summary(self) -> dict:
-        return {
-            "agent": self.name,
-            "team": "red",
+        base = super().get_campaign_summary()
+        base.update({
             "phase": self.knowledge["kill_chain_phase"],
             "nodes_discovered": len(self.knowledge["discovered_nodes"]),
             "nodes_compromised": len(self.knowledge["compromised_nodes"]),
@@ -314,5 +172,5 @@ class RedTeamCoordinator(AgentBase):
             "backdoors_installed": len(self.knowledge["backdoors"]),
             "data_exfiltrated": round(self.knowledge["exfiltrated_data"], 2),
             "stealth_mode": self.knowledge["stealth_mode"],
-            **self.get_stats(),
-        }
+        })
+        return base

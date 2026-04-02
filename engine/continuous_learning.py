@@ -41,16 +41,31 @@ class ContinuousLearner:
         blue_path = self.models_dir / "blue_qtable.json"
         meta_path = self.models_dir / "training_meta.json"
 
+        red_data = {
+            "q_table": self.engine.red_team.q_table,
+            "generation": self.engine.red_team.generation,
+            "epsilon": self.engine.red_team.epsilon,
+            "learning_rate": self.engine.red_team.learning_rate,
+            "total_reward": self.engine.red_team.total_reward,
+            "successful_actions": self.engine.red_team.successful_actions,
+            "failed_actions": self.engine.red_team.failed_actions,
+            "architecture": "specialist",
+        }
+
+        # Save per-specialist Q-tables
+        if hasattr(self.engine.red_team, 'specialists'):
+            red_data["specialist_q_tables"] = {}
+            for sid, spec in self.engine.red_team.specialists.items():
+                red_data["specialist_q_tables"][sid] = {
+                    "q_table": spec.q_table,
+                    "epsilon": spec.epsilon,
+                    "learning_rate": spec.learning_rate,
+                    "total_reward": spec.total_reward,
+                    "generation": spec.generation,
+                }
+
         with open(red_path, "w") as f:
-            json.dump({
-                "q_table": self.engine.red_team.q_table,
-                "generation": self.engine.red_team.generation,
-                "epsilon": self.engine.red_team.epsilon,
-                "learning_rate": self.engine.red_team.learning_rate,
-                "total_reward": self.engine.red_team.total_reward,
-                "successful_actions": self.engine.red_team.successful_actions,
-                "failed_actions": self.engine.red_team.failed_actions,
-            }, f, indent=2)
+            json.dump(red_data, f, indent=2)
 
         with open(blue_path, "w") as f:
             json.dump({
@@ -88,6 +103,15 @@ class ContinuousLearner:
                 self.engine.red_team.generation = data.get("generation", 0)
                 self.engine.red_team.epsilon = data.get("epsilon", 0.3)
                 self.engine.red_team.learning_rate = data.get("learning_rate", 0.15)
+                # Restore per-specialist Q-tables
+                if hasattr(self.engine.red_team, 'specialists'):
+                    for sid, spec_data in data.get("specialist_q_tables", {}).items():
+                        if sid in self.engine.red_team.specialists:
+                            spec = self.engine.red_team.specialists[sid]
+                            spec.q_table = spec_data.get("q_table", {})
+                            spec.epsilon = spec_data.get("epsilon", 0.3)
+                            spec.learning_rate = spec_data.get("learning_rate", 0.2)
+                            spec.generation = spec_data.get("generation", 0)
             except (json.JSONDecodeError, KeyError):
                 pass
 

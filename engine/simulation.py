@@ -30,6 +30,7 @@ class SimEvent:
     noise: float = 0.0
     alert: Optional[dict] = None
     data: dict = field(default_factory=dict)
+    specialist_used: str = ""  # Which specialist was routed to
     timestamp: float = field(default_factory=time.time)
 
     def to_dict(self) -> dict:
@@ -38,7 +39,8 @@ class SimEvent:
             "action": self.action, "target": self.target, "success": self.success,
             "message": self.message, "severity": self.severity,
             "reward": round(self.reward, 2), "noise": round(self.noise, 2),
-            "alert": self.alert, "data": self.data, "timestamp": self.timestamp,
+            "alert": self.alert, "data": self.data,
+            "specialist_used": self.specialist_used, "timestamp": self.timestamp,
         }
 
 
@@ -530,6 +532,9 @@ class SimulationEngine:
             elif red_action.params.get("subnet"):
                 target_name = red_action.params["subnet"]
 
+            # Track which specialist was used (if specialist architecture)
+            specialist_used = red_action.params.get('meta_specialist', '')
+
             red_event = SimEvent(
                 tick=self.tick, team="red", agent=self.red_team.name,
                 action=red_action.action_type.value, target=target_name,
@@ -538,6 +543,7 @@ class SimulationEngine:
                     (ActionType.EXPLOIT, ActionType.DATA_EXFILTRATE, ActionType.PRIVILEGE_ESCALATE)
                     else "warning" if red_result.success else "info",
                 reward=red_result.reward, noise=red_result.noise_level,
+                specialist_used=specialist_used,
             )
             tick_events.append(red_event)
             self._emit_event(red_event)
@@ -630,7 +636,7 @@ class SimulationEngine:
     def get_generation_summary(self) -> dict:
         compromised = sum(1 for n in self.topology.nodes.values() if n.compromised)
         total = len(self.topology.nodes)
-        return {
+        summary = {
             "generation": self.generation,
             "ticks": self.tick,
             "red": self.red_team.get_campaign_summary(),
@@ -643,6 +649,10 @@ class SimulationEngine:
             },
             "score_history": self.score_history,
         }
+        # Add per-specialist convergence if using specialist architecture
+        if hasattr(self.red_team, 'get_all_convergence'):
+            summary["specialist_convergence"] = self.red_team.get_all_convergence()
+        return summary
 
     def get_state(self) -> dict:
         """Get complete current state for dashboard."""
