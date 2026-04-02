@@ -43,6 +43,7 @@ Commands:
     exploitdb update           Pull fresh exploits from NVD/ExploitDB/CISA/GitHub
     exploitdb search <query>   Search live exploit database
     evolve-exploits <target>   Evolve novel exploits via genetic algorithm (RL)
+    crashfuzz <target>         Crash fuzzer + restart exploit chain
     metrics                    Show DARPA research metrics report
 
     # Stealth / Proxy
@@ -456,6 +457,24 @@ async def cmd_wafdetect(args):
     return waf
 
 
+async def cmd_crashfuzz(args):
+    """Crash fuzzer + restart exploiter."""
+    if not args:
+        print("  Usage: ares.py crashfuzz <target>")
+        return
+    target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
+    from tools.red.crash_fuzzer import crash_and_exploit
+    print(f"\033[91m  [CRASHFUZZ] Fuzzing {target} for process crashes\033[0m")
+    result = await crash_and_exploit(target)
+    print(f"\n  Crashes found: {result['crashes_found']}")
+    print(f"  Service crashed: {result['service_crashed']}")
+    print(f"  Restart detected: {result['restart_detected']}")
+    if result['restart_time']:
+        print(f"  Restart time: {result['restart_time']:.1f}s")
+    if result['post_restart_vulns']:
+        print(f"  Post-restart vulns: {result['post_restart_vulns']}")
+
+
 async def cmd_metrics(args):
     """Show DARPA research metrics."""
     from engine.metrics_db import print_report
@@ -810,6 +829,7 @@ COMMANDS = {
     "zeroday": cmd_zeroday,
     "exploitdb": cmd_exploitdb,
     "metrics": cmd_metrics,
+    "crashfuzz": cmd_crashfuzz,
     "evolve-exploits": cmd_evolve_exploits,
     "reset": cmd_reset_target,
     "train": cmd_train,
