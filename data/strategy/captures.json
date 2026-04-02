@@ -94,6 +94,54 @@
       "target_fingerprint": {},
       "findings_count": 20,
       "rce_endpoint": "http://44.222.186.39:80/cgi-bin/panel?action=id"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775096522.755637,
+      "duration": 0,
+      "exploit_used": "CRED_CHAIN backup->X-Auth-Token:ares-target-key-2026->/cgi-bin/panel",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Token extraction",
+        "Token-authenticated RCE"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/health",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 21,
+      "rce_endpoint": "http://44.222.186.39:80/cgi-bin/panel?action=id"
     }
   ],
   "strategies": {
@@ -103,7 +151,7 @@
     "successful_chains": [
       [
         "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
-        1
+        2
       ],
       [
         "Backup file discovery -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret -> Extracted secret",
@@ -111,8 +159,8 @@
       ]
     ],
     "avg_capture_time": 0.0,
-    "total_captures": 2,
+    "total_captures": 3,
     "fastest_capture": 0
   },
-  "updated": 1775093909.886807
+  "updated": 1775096522.755687
 }
