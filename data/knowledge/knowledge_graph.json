@@ -35,5 +35,62 @@
       7.0
     ]
   },
-  "updated": 1775106848.2186491
+  "specialist_results": {
+    "cmdi": [
+      {
+        "specialist_id": "cmdi",
+        "target_fingerprint": {
+          "ports": [
+            80
+          ]
+        },
+        "success": true,
+        "fitness": 1.0,
+        "duration": 2.5,
+        "payloads_tried": 3,
+        "technique_used": "semicolon_inject",
+        "timestamp": 1775171794.964194
+      }
+    ],
+    "sqli": [
+      {
+        "specialist_id": "sqli",
+        "target_fingerprint": {
+          "ports": [
+            80,
+            3306
+          ]
+        },
+        "success": false,
+        "fitness": 0.3,
+        "duration": 5.0,
+        "payloads_tried": 10,
+        "technique_used": "union_select",
+        "timestamp": 1775171794.964494
+      }
+    ]
+  },
+  "routing_decisions": [
+    {
+      "target_fingerprint": {
+        "ports": [
+          80
+        ]
+      },
+      "specialist_order_tried": [
+        "cmdi",
+        "sqli"
+      ],
+      "specialist_that_succeeded": "cmdi",
+      "total_time": 7.5,
+      "timestamp": 1775171794.964632
+    }
+  ],
+  "per_specialist_payload_scores": {
+    "cmdi": {
+      "; id": 1.0,
+      "| id": 0.8
+    }
+  },
+  "updated": 1775171794.964826
 }
