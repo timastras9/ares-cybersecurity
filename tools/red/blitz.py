@@ -91,7 +91,7 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
             _status("Exploit runner not found, skipping", "90")
             return
         try:
-            args = [runner, target, "--port", str(port), "--concurrency", "500"]
+            args = [runner, target, "--port", str(port), "--concurrency", "300"]
             if use_tls:
                 args.append("--tls")
             proc = await asyncio.create_subprocess_exec(
