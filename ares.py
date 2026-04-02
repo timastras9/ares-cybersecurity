@@ -42,6 +42,7 @@ Commands:
     zeroday <target>           Zero-day discovery (fuzzing, timing, differential)
     exploitdb update           Pull fresh exploits from NVD/ExploitDB/CISA/GitHub
     exploitdb search <query>   Search live exploit database
+    evolve-exploits <target>   Evolve novel exploits via genetic algorithm (RL)
 
     # Stealth / Proxy
     proxy fetch                Fetch free SOCKS5 proxies
@@ -61,6 +62,7 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -453,6 +455,51 @@ async def cmd_wafdetect(args):
     return waf
 
 
+async def cmd_evolve_exploits(args):
+    """Evolve novel exploits via genetic algorithm."""
+    if not args:
+        print("  Usage: ares.py evolve-exploits <target> [generations]")
+        return
+    target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
+    gens = int(args[1]) if len(args) > 1 else 10
+
+    from engine.exploit_evolution import ExploitEvolution
+    from tools.red.web_exploit import fuzz_endpoints
+
+    print(f"\033[91m  [EVOLVE] Evolving exploits against {target}\033[0m")
+    print(f"  [*] Generations: {gens}")
+    print(f"  [*] Discovering endpoints first...")
+
+    # Get endpoints and params
+    endpoints = await fuzz_endpoints(target, 80)
+    ep_paths = ["/"] + [urllib.parse.urlparse(e.url).path for e in endpoints if e.status_code == 200][:10]
+    print(f"  [*] Found {len(ep_paths)} endpoints")
+
+    params = ["id", "cmd", "q", "search", "name", "action", "module", "fn",
+              "file", "page", "input", "data", "op", "task", "exec"]
+
+    def progress(msg):
+        print(f"  \033[90m{msg}\033[0m")
+
+    evo = ExploitEvolution()
+    result = await evo.evolve(target, 80, endpoints=ep_paths, params=params,
+                               max_generations=gens, on_progress=progress)
+
+    print(f"\n  Generations: {result['generations_run']}")
+    print(f"  Tested: {result['total_tested']} payloads")
+    print(f"  Best fitness: {result['best_fitness']:.3f}")
+    if result["rce_achieved"]:
+        print(f"  \033[91mRCE ACHIEVED via evolved payload!\033[0m")
+        print(f"  Payload: {result['best_payload']}")
+    if result["interesting_payloads"]:
+        print(f"\n  Interesting findings ({len(result['interesting_payloads'])}):")
+        for p in result["interesting_payloads"][:5]:
+            print(f"    [{p['fitness']:.2f}] {p['dna'][:50]}")
+
+    print(evo.summary())
+    return result
+
+
 async def cmd_exploitdb(args):
     """Live exploit database management."""
     from tools.red.live_exploits import LiveExploitDB
@@ -670,6 +717,7 @@ COMMANDS = {
     "sqli": cmd_sqli,
     "zeroday": cmd_zeroday,
     "exploitdb": cmd_exploitdb,
+    "evolve-exploits": cmd_evolve_exploits,
     "reset": cmd_reset_target,
 }
 
