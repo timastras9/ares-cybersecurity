@@ -43,6 +43,7 @@ Commands:
     exploitdb update           Pull fresh exploits from NVD/ExploitDB/CISA/GitHub
     exploitdb search <query>   Search live exploit database
     evolve-exploits <target>   Evolve novel exploits via genetic algorithm (RL)
+    metrics                    Show DARPA research metrics report
 
     # Stealth / Proxy
     proxy fetch                Fetch free SOCKS5 proxies
@@ -455,6 +456,12 @@ async def cmd_wafdetect(args):
     return waf
 
 
+async def cmd_metrics(args):
+    """Show DARPA research metrics."""
+    from engine.metrics_db import print_report
+    print_report()
+
+
 async def cmd_evolve_exploits(args):
     """Evolve novel exploits via genetic algorithm."""
     if not args:
@@ -659,27 +666,88 @@ async def cmd_ctf(args):
 
 
 async def cmd_train(args):
-    """Run automated training cycles."""
+    """Run structured training with metrics recording."""
     if not args:
         print("  Usage: ares.py train <target> [cycles]")
+        print("  Runs capture cycles, records metrics to SQLite for DARPA reporting.")
         return
     target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
     cycles = int(args[1]) if len(args) > 1 else 5
+    difficulty = args[2] if len(args) > 2 else "insane"
 
-    from engine.training_loop import TrainingLoop
+    from tools.red.blitz import blitz_attack
+    from engine.metrics_db import record_capture, record_training_session, print_report
+    import base64 as b64mod
+    from tools.red.web_exploit import execute_rce
 
     async def reset():
-        from tools.red.web_exploit import execute_rce
         try:
-            await execute_rce(target, 80, '/cgi-bin/panel', 'action',
-                "python3 -c \"open('/var/www/html/flag.txt','w').write('NO FLAG')\"",
-                extra_headers={"X-Auth-Token": "ares-target-key-2026"})
+            # Try mgmt first, then panel
+            for method in [
+                lambda c: execute_rce(target, 80, '/cgi-bin/.mgmt', 'c', c,
+                                     extra_headers={"X-Mgmt-Key": "ares-mgmt-2026"}),
+                lambda c: execute_rce(target, 80, '/cgi-bin/panel', 'action', c,
+                                     extra_headers={"X-Auth-Token": "ares-target-key-2026"}),
+            ]:
+                r = await method("id")
+                if "uid=" in str(r):
+                    await method("python3 -c \"open('/var/www/html/flag.txt','w').write('NO FLAG')\"")
+                    return
         except Exception:
             pass
 
-    loop = TrainingLoop()
-    print(f"  [*] Running {cycles} training cycles against {target}")
-    await loop.run_training(target, cycles=cycles, reset_fn=reset)
+    print(f"  \033[91m[TRAIN] {cycles} cycles at {difficulty.upper()} difficulty\033[0m")
+    print(f"  [*] Target: {target}")
+    print(f"  [*] Results stored in data/ares_metrics.db")
+    print()
+
+    cycle_results = []
+    for i in range(cycles):
+        print(f"  === CYCLE {i+1}/{cycles} ===")
+        await reset()
+        await asyncio.sleep(2)
+
+        start = time.time()
+        try:
+            result = await asyncio.wait_for(blitz_attack(target, 80), timeout=120)
+            result["_difficulty"] = difficulty
+            duration = time.time() - start
+            captured = result.get("captured", False)
+
+            # Record to database
+            record_capture(target, difficulty, result)
+
+            status = "\033[92mCAPTURED\033[0m" if captured else "\033[91mFAILED\033[0m"
+            print(f"  {status} in {duration:.1f}s | Exploit: {result.get('exploit_used', 'none')[:40]}")
+
+            cycle_results.append({
+                "cycle": i + 1,
+                "capture_success": captured,
+                "capture_time": duration,
+                "exploit": result.get("exploit_used", ""),
+            })
+        except asyncio.TimeoutError:
+            print(f"  \033[91mTIMEOUT\033[0m (120s)")
+            cycle_results.append({"cycle": i + 1, "capture_success": False, "capture_time": 120})
+
+    # Record training session
+    record_training_session(target, difficulty, cycle_results)
+
+    # Print summary
+    successes = [c for c in cycle_results if c["capture_success"]]
+    times = [c["capture_time"] for c in successes]
+    print(f"\n  \033[96m=== TRAINING SUMMARY ===\033[0m")
+    print(f"  Difficulty: {difficulty.upper()}")
+    print(f"  Cycles:     {cycles}")
+    print(f"  Captured:   {len(successes)}/{cycles} ({len(successes)/cycles*100:.0f}%)")
+    if times:
+        print(f"  Avg time:   {sum(times)/len(times):.1f}s")
+        print(f"  Fastest:    {min(times):.1f}s")
+        print(f"  Slowest:    {max(times):.1f}s")
+    print()
+
+    # Show full metrics
+    print_report()
 
 
 async def cmd_reset_target(args):
@@ -741,6 +809,7 @@ COMMANDS = {
     "sqli": cmd_sqli,
     "zeroday": cmd_zeroday,
     "exploitdb": cmd_exploitdb,
+    "metrics": cmd_metrics,
     "evolve-exploits": cmd_evolve_exploits,
     "reset": cmd_reset_target,
     "train": cmd_train,

@@ -790,7 +790,15 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
                 from engine.strategy_evolution import StrategyEvolution
                 evo = StrategyEvolution()
                 record = evo.record_capture(result)
-                _status(f"Strategy evolved: {len(evo.captures)} captures, avg {evo.strategies.get('avg_capture_time', 0):.0f}s", "95")
+                _status(f"Strategy evolved: {len(evo.captures)} captures", "95")
+            except Exception:
+                pass
+
+            # Record to SQLite metrics database
+            try:
+                from engine.metrics_db import record_capture as db_record
+                db_record(target, result.get("_difficulty", "unknown"), result)
+                _status("Metrics recorded to database", "90")
             except Exception:
                 pass
         else:
