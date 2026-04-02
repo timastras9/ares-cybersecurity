@@ -607,9 +607,9 @@ async def cmd_ctf(args):
     print()
 
     try:
-        result = await asyncio.wait_for(blitz_attack(target, port, use_tls), timeout=120)
+        result = await asyncio.wait_for(blitz_attack(target, port, use_tls), timeout=180)
     except asyncio.TimeoutError:
-        print(f"\n\033[93m  [TIMEOUT] Blitz exceeded 120 seconds. Showing partial results.\033[0m")
+        print(f"\n\033[93m  [TIMEOUT] Blitz exceeded 180 seconds. Showing partial results.\033[0m")
         result = {"captured": False, "rce_achieved": False, "findings": [], "duration": 90}
 
     # Print findings

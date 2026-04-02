@@ -1,0 +1,306 @@
+================================================================================
+ARES - DEVELOPMENT PLAN & ARCHITECTURE
+Adversarial Red-Blue Evolution System
+Tim Astras | 101st Airborne | Currahee
+================================================================================
+
+MISSION:
+  Build a cybersecurity AI that can exploit EVERY known vulnerability,
+  create 0-day exploits on the fly, and work CONSISTENTLY every time
+  on any server. Then use the perfected offense to train an
+  indestructible defense. Pitch to DARPA for national defense training.
+
+CORE PRINCIPLE:
+  Consistency > Speed. If it doesn't work every time, it's not ready.
+  Build each phase until it's 100% reliable, THEN move to the next.
+
+================================================================================
+PHASE 1: UNIVERSAL HTTP EXPLOITATION (Current Focus)
+================================================================================
+
+Goal: Capture ANY web server with HTTP/HTTPS open. 100% success rate.
+
+Step 1.1 - DISCOVER (must work in <5 seconds)
+  [ ] Endpoint discovery via Go fuzzer (fast, low concurrency)
+  [ ] Tech stack fingerprint (PHP, Python, Java, Node, CGI)
+  [ ] Parameter discovery on each endpoint
+  [ ] Backup/config file scan
+  Metric: Discover all endpoints on any server in <5s
+
+Step 1.2 - PROBE (must work in <10 seconds)
+  [ ] PHP injection (system, exec, passthru, shell_exec, eval)
+  [ ] Command injection (; | & ` $() newline)
+  [ ] SQL injection (error, boolean, time, union)
+  [ ] LFI/RFI (path traversal, PHP wrappers, log poisoning)
+  [ ] SSTI (Jinja2, Twig, Smarty, Blade)
+  [ ] PHP deserialization (unserialize, phar)
+  [ ] Auth bypass (common bypass params)
+  [ ] File upload (PHP shell, extension bypass, magic bytes)
+  Metric: Test ALL attack types on ALL discovered params in <10s
+
+Step 1.3 - EXPLOIT (must work in <5 seconds)
+  [ ] Execute RCE via discovered vulnerability
+  [ ] Plant flag (multiple write methods for filter bypass)
+  [ ] Replace website with capture page
+  [ ] Record metrics to SQLite
+  Metric: From RCE to flag planted in <5s
+
+Step 1.4 - LEARN (automatic)
+  [ ] Record attack chain to strategy database
+  [ ] Blue team learns defense signatures
+  [ ] Evolved payloads saved to hall of fame
+  Metric: Every capture improves next capture
+
+PHASE 1 TRAINING PLAN:
+  Level 1: Direct PHP injection (/ping.php?host=;id)
+    - Train 10 captures, must be 10/10 success
+  Level 2: Filtered PHP injection (newline bypass)
+    - Train 10 captures, must be 9/10+
+  Level 3: LFI to RCE (include + log poisoning)
+    - Train 10 captures, must be 8/10+
+  Level 4: PHP deserialization
+    - Train 10 captures, must be 8/10+
+  Level 5: Auth bypass + injection chain
+    - Train 10 captures, must be 7/10+
+  Level 6: All combined, random config
+    - Train 20 captures, measure success rate
+
+================================================================================
+PHASE 2: SERVICE EXPLOITATION
+================================================================================
+
+Goal: Exploit non-HTTP services found via port scan.
+
+  [ ] FTP anonymous + write (webshell upload)
+  [ ] SSH brute force (rockyou.txt, fail2ban evasion)
+  [ ] MySQL/PostgreSQL default creds + UDF RCE
+  [ ] Redis unauthenticated + crontab write
+  [ ] MongoDB no auth + eval RCE
+  [ ] Docker API exposed + container escape
+  [ ] SMB EternalBlue / relay
+  [ ] SMTP open relay + social engineering
+  Metric: Exploit any exposed service with known default config
+
+PHASE 2 TRAINING PLAN:
+  - Deploy each service one at a time
+  - Train 10 captures per service
+  - Must achieve 8/10+ before moving to next
+
+================================================================================
+PHASE 3: 0-DAY EXPLOIT GENERATION
+================================================================================
+
+Goal: ARES creates novel exploits that no human programmed.
+
+Step 3.1 - Mutation Engine
+  [ ] Take working exploits, mutate them randomly
+  [ ] Test mutations against target
+  [ ] Keep mutations that score higher than parent
+  [ ] Breed top mutations to create offspring
+  Metric: Generate 100+ novel payload variants per session
+
+Step 3.2 - Pattern Learning
+  [ ] After 50+ captures, analyze what worked
+  [ ] Identify common patterns across different targets
+  [ ] Generate new attack chains by recombining patterns
+  Metric: Predict best attack chain for new target fingerprint
+
+Step 3.3 - Behavioral Fuzzing
+  [ ] Send thousands of malformed inputs
+  [ ] Track which cause crashes, errors, delays
+  [ ] Evolve toward exploitation from anomalies
+  Metric: Discover at least 1 novel vulnerability per 100 targets
+
+Step 3.4 - Prediction Model (needs 100+ captures of data)
+  [ ] Train model on: fingerprint -> best attack chain
+  [ ] Input: server version, tech stack, open ports, endpoints
+  [ ] Output: ranked list of most likely successful attacks
+  Metric: Predict correct attack chain >70% of the time
+
+================================================================================
+PHASE 4: BLUE TEAM DEFENSE TRAINING
+================================================================================
+
+Goal: Every exploit the red team discovers becomes an unbreakable defense.
+
+  [ ] Auto-generate WAF rules from every capture
+  [ ] Auto-generate IDS signatures (Snort format)
+  [ ] Auto-generate firewall rules (iptables)
+  [ ] Deploy learned defenses to target
+  [ ] Force red team to evolve past defenses
+  [ ] Infinite improvement loop: attack -> defend -> evolve
+  Metric: Blue team blocks 100% of previously seen attack chains
+
+================================================================================
+PHASE 5: DARPA PRESENTATION
+================================================================================
+
+Deliverables:
+  [ ] SQLite database with all training metrics
+  [ ] Success rate by difficulty level (chart)
+  [ ] Capture time trend (chart)
+  [ ] Number of unique attack chains discovered
+  [ ] Number of defense signatures generated
+  [ ] Demonstration: capture a hardened target live
+  [ ] Documentation: full command reference
+  [ ] Architecture diagram
+  [ ] Research paper: "Adversarial AI for Cybersecurity Training"
+
+================================================================================
+ARCHITECTURE
+================================================================================
+
+ARES Attack Flow:
+
+  Target IP
+    │
+    ▼
+  ┌─────────────────────────────┐
+  │ Go Port Scanner (65K, 2s)   │
+  └──────────────┬──────────────┘
+                 │
+    ▼                            ▼
+  ┌──────────────┐  ┌────────────────────┐
+  │ Go Web Fuzzer│  │ Go Service Checker │
+  │ (endpoints)  │  │ (FTP,SSH,Redis...) │
+  └──────┬───────┘  └────────┬───────────┘
+         │                   │
+         ▼                   ▼
+  ┌──────────────────────────────────────┐
+  │ PROBE ENGINE (Python)                │
+  │                                      │
+  │  1. Auth bypass (fast, 9 combos)     │
+  │  2. PHP injection (system/exec)      │
+  │  3. Command injection (;|&`$\n)      │
+  │  4. LFI (traversal + wrappers)       │
+  │  5. SSTI ({{7*7}})                   │
+  │  6. SQLi (error/boolean/time)        │
+  │  7. Deserialization (PHP/Java/Py)    │
+  │  8. File upload (shell + bypass)     │
+  │  9. Token chain (backup->auth->RCE)  │
+  │ 10. Evolved payloads (genetic algo)  │
+  │                                      │
+  │  Stop at FIRST RCE found             │
+  └──────────────┬───────────────────────┘
+                 │
+                 ▼
+  ┌──────────────────────────────────────┐
+  │ CAPTURE                              │
+  │  - Plant Currahee flag               │
+  │  - Replace website                   │
+  │  - Record metrics (SQLite)           │
+  │  - Blue team learns                  │
+  │  - Strategy evolves                  │
+  └──────────────────────────────────────┘
+
+Key Design Rules:
+  1. LOW CONCURRENCY - Never overwhelm the target (50 max)
+  2. FAST FIRST - Test most likely attacks before rare ones
+  3. STOP EARLY - First RCE wins, skip everything else
+  4. RECORD EVERYTHING - Every attempt goes to SQLite
+  5. LEARN ALWAYS - Every capture improves next one
+
+================================================================================
+TECHNOLOGY STACK
+================================================================================
+
+  Go:     Port scanner, web fuzzer, service checker (speed)
+  Python: Attack logic, intelligence, evolution (flexibility)
+  SQLite: Metrics, training data, strategy learning
+  HTML/JS: Dashboard for monitoring
+  FastAPI: Web interface + WebSocket streaming
+
+================================================================================
+FILES & DIRECTORIES
+================================================================================
+
+  ares.py                    - Main CLI (30+ commands)
+  PLAN.txt                   - This file
+  COMMANDS.md                - Command reference
+
+  engine/
+    simulation.py            - AI red vs blue simulation
+    continuous_learning.py   - Background Q-learning
+    exploit_evolution.py     - Genetic exploit generation
+    strategy_evolution.py    - Attack chain learning
+    metrics_db.py            - SQLite metrics for DARPA
+    training_loop.py         - Automated training cycles
+    auto_harden.py           - Defense rule deployment
+    target_generator.py      - Randomized target configs
+
+  tools/red/
+    blitz.py                 - Main attack orchestrator
+    web_exploit.py           - Web fuzzing + injection
+    port_scanner.py          - Python port scanner
+    vuln_scanner.py          - CVE checker
+    fingerprint.py           - Tech stack detection
+    backup_scanner.py        - Config/secret file finder
+    exploit_db.py            - 80 static CVE exploits
+    live_exploits.py         - NVD/ExploitDB/CISA feeds
+    advanced_exploits.py     - SSTI/XXE/JWT/CMS exploits
+    waf_bypass.py            - WAF detection + bypass
+    sqli.py                  - SQL injection
+    xss.py                   - Cross-site scripting
+    ssrf.py                  - Server-side request forgery
+    upload_bypass.py         - File upload + shell
+    lfi_to_rce.py            - LFI escalation chains
+    hash_crack.py            - Password hash cracking
+    credential_tester.py     - Default credential testing
+    subdomain.py             - Subdomain enumeration
+    zero_day.py              - Novel vuln discovery
+    creative.py              - Creative exploit techniques
+    recon.py                 - Network reconnaissance
+    packet_sniffer.py        - Traffic capture
+
+  tools/blue/
+    network_monitor.py       - IDS with signatures
+    forensics.py             - System forensic capture
+    hardening.py             - CIS benchmark audit
+    adaptive_defense.py      - Learn from red team
+
+  tools/go/
+    portscan/                - 65K port scanner (2s)
+    webfuzz/                 - Endpoint fuzzer (620ms)
+    exploit_runner/          - Exploit test runner
+    service_exploit/         - Service checker
+    proxy/                   - SOCKS5 proxy
+    sshbrute/                - SSH brute forcer
+
+  c2/
+    handler.py               - Reverse shell handler
+    beacon.py                - 7-language beacon generator
+    post_exploit.py          - Autonomous post-exploitation
+    capture_flag.py          - Currahee CTF system
+
+  dashboard/
+    index.html               - Web UI
+    styles.css               - Dark theme
+    app.js                   - Real-time updates
+
+  data/
+    ares_metrics.db          - SQLite metrics database
+    defense_rules/           - Learned defense signatures
+    strategy/                - Capture strategy data
+    evolution/               - Evolved payload hall of fame
+    exploit_feeds/           - Live CVE cache
+
+================================================================================
+CURRENT STATUS
+================================================================================
+
+  INSANE (CGI credential chain): 100% success, 6.4s avg
+  MEDIUM (CGI auth bypass):      Not working - needs fix
+  PHP target:                    Deployed, not yet tested
+
+  Total captures in DB:          10
+  Defense signatures:            41
+  Evolved payloads:              20
+
+  NEXT ACTION:
+    1. Rebuild probe engine for PHP targets
+    2. Test Level 1 (direct PHP injection) - get to 100%
+    3. Step up through levels with metrics
+
+================================================================================
+3 MILES UP - 3 MILES DOWN - CURRAHEE
+================================================================================
