@@ -437,6 +437,7 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
         # Prioritize hint-matched token params
         token_params = list(dict.fromkeys(hint_token_params + [
             "auth", "key", "token", "api_key", "secret", "apikey",
+            "credential", "pass", "code", "access", "session", "grant", "ticket",
             "credential", "pass", "code", "access", "session",
         ]))
         cmd_params_test = list(dict.fromkeys(hint_cmd_params + [

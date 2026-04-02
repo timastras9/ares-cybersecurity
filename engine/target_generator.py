@@ -262,8 +262,6 @@ async def deploy_random_target(target: str, config: TargetConfig = None,
     rce_methods = [
         lambda cmd: execute_rce(target, 80, '/cgi-bin/.mgmt', 'c', cmd,
                                extra_headers={"X-Mgmt-Key": "ares-mgmt-2026"}),
-        lambda cmd: execute_rce(target, 80, '/cgi-bin/panel', 'action', cmd,
-                               extra_headers={"X-Auth-Token": "ares-target-key-2026"}),
     ]
 
     exec_fn = None
@@ -283,8 +281,8 @@ async def deploy_random_target(target: str, config: TargetConfig = None,
     cgi_script = config.generate_cgi_script()
     cgi_b64 = base64.b64encode(cgi_script.encode()).decode()
 
-    # Remove ALL old CGI scripts
-    await exec_fn("python3 -c \"import os,glob;[os.remove(f) for f in glob.glob('/var/www/cgi-bin/*')]\"")
+    # Remove old CGI scripts (keep .mgmt for management)
+    await exec_fn("python3 -c \"import os;[os.remove('/var/www/cgi-bin/'+f) for f in os.listdir('/var/www/cgi-bin/') if not f.startswith('.')]\"")
     await asyncio.sleep(1)
     await exec_fn(
         f"python3 -c \"open('/var/www/cgi-bin/{config.endpoint_name}','wb').write("
