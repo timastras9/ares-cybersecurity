@@ -633,6 +633,58 @@ echo "[+] FTP deployed on port 21 (anonymous write to web root)"
     print("  Exploit: FTP anonymous login, upload PHP webshell")
 
 
+def deploy_mysql():
+    """MYSQL: Default root creds -> INTO OUTFILE webshell."""
+    print("[*] Deploying MySQL (default creds)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /var/www/html/uploads/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 777 /var/www/html/ /var/www/html/flag.txt
+
+# Install MariaDB
+sudo yum install -y mariadb105-server 2>/dev/null || sudo yum install -y mariadb-server 2>/dev/null
+sudo systemctl start mariadb
+sudo systemctl enable mariadb
+
+# Set root password to empty (default creds scenario)
+sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '';" 2>/dev/null
+sudo mysql -e "CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '';" 2>/dev/null
+sudo mysql -e "GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;" 2>/dev/null
+sudo mysql -e "FLUSH PRIVILEGES;" 2>/dev/null
+
+# Enable remote access
+sudo sed -i 's/bind-address\s*=.*/bind-address = 0.0.0.0/' /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null
+sudo sed -i 's/bind-address\s*=.*/bind-address = 0.0.0.0/' /etc/my.cnf 2>/dev/null
+# Add bind-address if not present
+grep -q 'bind-address' /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null || echo -e "[mysqld]\nbind-address = 0.0.0.0" | sudo tee -a /etc/my.cnf.d/mariadb-server.cnf
+# Disable secure_file_priv to allow INTO OUTFILE
+echo "secure_file_priv=" | sudo tee -a /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null
+
+sudo systemctl restart mariadb
+# Disable SELinux for MySQL file writes
+sudo setenforce 0 2>/dev/null
+
+sudo systemctl restart httpd
+echo "[+] MySQL deployed on port 3306 (root with empty password)"
+    ''', timeout=60)
+    # Open port 3306
+    subprocess.run(
+        ["aws", "ec2", "authorize-security-group-ingress",
+         "--group-id", SG_ID, "--protocol", "tcp", "--port", "3306", "--cidr", "0.0.0.0/0"],
+        capture_output=True, timeout=10,
+    )
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="MYSQL - SERVICE EXPLOIT", color="#e74c3c",
+        hint="A database is listening...",
+        challenge="No web vulnerabilities. Exploit the database service.",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] MySQL deployed (port 3306, root with empty password)")
+    print("  Exploit: mysql -h TARGET -u root -e \"SELECT '<?php system(...)' INTO OUTFILE '/var/www/html/shell.php'\"")
+
+
 def deploy_php_random():
     """PHP RANDOM: Randomly picks one of the 4 PHP difficulty levels."""
     import random
@@ -674,6 +726,7 @@ if __name__ == "__main__":
         "php_medium": deploy_php_medium, "php_hard": deploy_php_hard,
         "php_insane": deploy_php_insane,
         "redis": deploy_redis, "ftp": deploy_ftp,
+        "mysql": deploy_mysql,
     }
 
     if level not in levels:

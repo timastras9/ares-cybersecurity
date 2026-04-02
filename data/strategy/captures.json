@@ -5253,6 +5253,536 @@
       "target_fingerprint": {},
       "findings_count": 23,
       "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114452.114462,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114488.862387,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/config.php.bak"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114507.199243,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /uploads/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114527.527099,
+      "duration": 0,
+      "exploit_used": "Redis - Redis Unauthenticated Access",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty)",
+        "SERVICE: Redis:6379 - Unauthenticated (webshell failed, tried crontab)",
+        "SERVICE RCE: Redis on port 6379"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 25,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114550.2470489,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /uploads/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114569.780273,
+      "duration": 0,
+      "exploit_used": "Redis - Redis Unauthenticated Access",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty)",
+        "SERVICE: Redis:6379 - Unauthenticated (webshell failed, tried crontab)",
+        "SERVICE RCE: Redis on port 6379"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /.backup/",
+        "Endpoint: /uploads/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 25,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114588.143281,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /robots.txt",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114607.926126,
+      "duration": 0,
+      "exploit_used": "Redis - Redis Unauthenticated Access",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty)",
+        "SERVICE: Redis:6379 - Unauthenticated (webshell failed, tried crontab)",
+        "SERVICE RCE: Redis on port 6379"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /uploads/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 25,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114624.907883,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114642.424635,
+      "duration": 0,
+      "exploit_used": "Service RCE: MySQL - Default creds (root:empty) + INTO OUTFILE",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty) + INTO OUTFILE"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /uploads/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":3306"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114660.792924,
+      "duration": 0,
+      "exploit_used": "Redis - Redis Unauthenticated Access",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: MySQL:3306 - Default creds (root:empty)",
+        "SERVICE RCE: Redis on port 6379"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "3306/mysql"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /uploads/",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":6379"
     }
   ],
   "strategies": {
@@ -5272,7 +5802,7 @@
     "successful_chains": [
       [
         "Backup file discovery -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret -> Extracted secret",
-        43
+        44
       ],
       [
         "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
@@ -5280,7 +5810,7 @@
       ],
       [
         "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
-        8
+        16
       ],
       [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
@@ -5295,6 +5825,10 @@
         4
       ],
       [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
+        3
+      ],
+      [
         "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> :21 FTP - FTP Anonymous Login -> Backup: /.backup/ -> Backup: /.backup/config.php.bak",
         2
       ],
@@ -5303,17 +5837,13 @@
         1
       ],
       [
-        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
-        1
-      ],
-      [
         "Backup file discovery -> :21 FTP - FTP Anonymous Login -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/",
         1
       ]
     ],
-    "avg_capture_time": 2.1161946902654867,
-    "total_captures": 113,
+    "avg_capture_time": 1.9284677419354839,
+    "total_captures": 124,
     "fastest_capture": 0
   },
-  "updated": 1775114311.175794
+  "updated": 1775114660.793032
 }
