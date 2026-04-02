@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tools.red.blitz import blitz_attack
 from tools.blue.adaptive_defense import AdaptiveDefense
+from engine.target_generator import TargetConfig, deploy_random_target
 from engine.strategy_evolution import StrategyEvolution
 from engine.exploit_evolution import ExploitEvolution
 from engine.auto_harden import AutoHardener
@@ -30,8 +31,8 @@ class TrainingLoop:
         self.log_file = Path("data/training_log.json")
 
     async def run_cycle(self, target: str, port: int = 80,
-                         reset_fn=None) -> dict:
-        """Run one capture->learn->harden cycle."""
+                         reset_fn=None, randomize: bool = True) -> dict:
+        """Run one capture->learn->harden cycle with randomized target config."""
         cycle = {
             "cycle": len(self.cycles) + 1,
             "target": target,
@@ -40,12 +41,27 @@ class TrainingLoop:
             "capture_time": 0,
             "new_signatures": 0,
             "evolved_payloads": 0,
+            "config": None,
         }
 
         print(f"\n  === TRAINING CYCLE {cycle['cycle']} ===")
 
-        # Reset target if function provided
-        if reset_fn:
+        # Deploy randomized target configuration
+        if randomize:
+            try:
+                config = TargetConfig()
+                cycle["config"] = config.to_dict()
+                print(f"  Config: seed={config.seed} difficulty={config.difficulty}/10")
+                print(f"  Endpoint: /cgi-bin/{config.endpoint_name} | {config.action_param}={config.exec_action}")
+                await deploy_random_target(target, config)
+                await asyncio.sleep(2)
+                print(f"  Target randomized and deployed")
+            except Exception as e:
+                print(f"  Could not randomize: {e}")
+                if reset_fn:
+                    await reset_fn()
+                    await asyncio.sleep(1)
+        elif reset_fn:
             await reset_fn()
             await asyncio.sleep(1)
 
