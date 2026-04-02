@@ -4730,6 +4730,54 @@
       "target_fingerprint": {},
       "findings_count": 20,
       "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114089.130862,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
     }
   ],
   "strategies": {
@@ -4774,11 +4822,15 @@
       [
         "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
         1
+      ],
+      [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> :21 FTP - FTP Anonymous Login -> Backup: /.backup/config.php.bak -> Backup: /.backup/",
+        1
       ]
     ],
-    "avg_capture_time": 2.344411764705882,
-    "total_captures": 102,
+    "avg_capture_time": 2.3216504854368933,
+    "total_captures": 103,
     "fastest_capture": 0
   },
-  "updated": 1775113803.3475552
+  "updated": 1775114089.1309671
 }
