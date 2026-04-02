@@ -1236,35 +1236,3044 @@
       "target_fingerprint": {},
       "findings_count": 20,
       "rce_endpoint": "http://44.222.186.39:80/cgi-bin/panel?action=id"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109080.81179,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109104.467773,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109120.211638,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109166.5344262,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109198.230421,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109229.4726038,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109245.675112,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109273.054562,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109339.270989,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /info.php",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109355.24321,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109448.110734,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109554.0438468,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109569.411874,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109584.834501,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109600.348578,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109615.692889,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109631.0074399,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109646.43581,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109662.019268,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109677.5759518,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775109692.906909,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /lookup.php?domain",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/lookup.php?domain="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110358.573218,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110420.876004,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110458.3027148,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110494.9930701,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110531.6781828,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /info.php",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110568.4026508,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110604.465756,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110641.152182,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110676.745066,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110713.4334452,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110750.136248,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 17,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110918.1718369,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110954.9113002,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775110991.6305852,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111028.2210119,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /info.php",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111064.7425659,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt",
+        "Endpoint: /admin/"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111101.47533,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /info.php",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111138.3157172,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111174.367414,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111209.919488,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111246.63661,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!PHP2026\";\n$secret_key = \"php-secre",
+        "secret_key = \"php-secret-key-2026\";\n// API: /api.p",
+        "key = \"php-secret-key-2026\";\n// API: /api.php?acti"
+      ],
+      "params_that_worked": {
+        "action_param": "action"
+      },
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111307.666402,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /flag.txt",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /info.php"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111347.864734,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /admin",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111387.151915,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111429.0858922,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/auth"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111591.7818098,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111759.711634,
+      "duration": 0,
+      "exploit_used": "CRED_CHAIN backup->X-Auth-Token:ares-target-key-2026->/cgi-bin/panel",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Token extraction",
+        "Token-authenticated RCE"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {
+        "action_param": "action",
+        "token_param": "token",
+        "token_header": "X-Auth-Token"
+      },
+      "headers_required": [
+        "X-Auth-Token"
+      ],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "http://44.222.186.39:80/cgi-bin/panel?action=id"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775111909.605998,
+      "duration": 0,
+      "exploit_used": "CRED_CHAIN backup->X-Auth-Token:ares-target-key-2026->/cgi-bin/panel",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Token extraction",
+        "Token-authenticated RCE"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/status",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /cgi-bin/panel",
+        "Endpoint: /cgi-bin/auth",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {
+        "action_param": "action",
+        "token_param": "token",
+        "token_header": "X-Auth-Token"
+      },
+      "headers_required": [
+        "X-Auth-Token"
+      ],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": "http://44.222.186.39:80/cgi-bin/panel?action=id"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112219.695442,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112264.5742028,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112308.9204822,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.backup/config.php.bak"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112353.712132,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112402.821873,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /info.php",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.backup/config.php.bak"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112447.980313,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112492.414858,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /info.php",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112535.712141,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /info.php",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112579.99923,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112624.4951522,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112668.774406,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112716.4729621,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112761.0340679,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt",
+        "Endpoint: /admin"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112941.1642492,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt",
+        "Endpoint: /.htpasswd"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775112985.406623,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /info.php",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113030.532824,
+      "duration": 0,
+      "exploit_used": "PHP lfi_rce: /page.php?p",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: lfi_rce"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /info.php",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/page.php?p="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113074.425652,
+      "duration": 0,
+      "exploit_used": "PHP cmd_injection: /ping.php?host",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: cmd_injection"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/ping.php?host="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113118.5760388,
+      "duration": 0,
+      "exploit_used": "PHP deserialize_b64: /api.php?data",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "PHP RCE: deserialize_b64"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /info.php",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": "/api.php?data="
     }
   ],
   "strategies": {
     "best_action_params": [
       [
         "action",
-        16
+        60
       ]
     ],
     "best_token_params": [
       [
         "token",
-        16
+        18
       ]
     ],
     "common_bypasses": [],
     "successful_chains": [
       [
-        "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
-        15
+        "Backup file discovery -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret -> Extracted secret",
+        42
       ],
       [
-        "Backup file discovery -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret -> Extracted secret",
-        9
+        "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
+        38
+      ],
+      [
+        "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
+        7
+      ],
+      [
+        "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
+        4
       ]
     ],
-    "avg_capture_time": 9.96375,
-    "total_captures": 24,
+    "avg_capture_time": 2.6278021978021977,
+    "total_captures": 91,
     "fastest_capture": 0
   },
-  "updated": 1775101696.08572
+  "updated": 1775113118.576132
 }

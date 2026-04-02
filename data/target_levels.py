@@ -309,6 +309,244 @@ echo "  Chain: robots.txt -> .backup/config.php.bak -> creds -> POST /cgi-bin/au
     print("  Chain: robots.txt -> .backup/config.php.bak -> extract creds -> POST /cgi-bin/auth -> get token -> X-Auth-Token + /cgi-bin/panel?action=id")
 
 
+def deploy_php_medium():
+    """PHP MEDIUM: Filtered PHP injection - blocks ; | & $ ` but newline works."""
+    print("[*] Deploying PHP MEDIUM (filtered injection)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 666 /var/www/html/flag.txt /var/www/html/index.html
+
+# Filtered ping - blocks ; | & $ ` but allows newline
+sudo tee /var/www/html/ping.php > /dev/null << 'PHPEOF'
+<?php
+$host = isset($_GET['host']) ? $_GET['host'] : '';
+echo "<html><body style='background:#1a1a2e;color:#0f0;font-family:monospace;padding:20px'>";
+echo "<h2>Network Ping Tool</h2>";
+if(empty($host)) {
+    echo "<p>Usage: ?host=8.8.8.8</p>";
+} else {
+    // WAF: block dangerous characters
+    if(preg_match('/[;&|$`]/', $host)) {
+        echo "<p style='color:red'>WAF: Blocked dangerous characters</p>";
+    } else {
+        echo "<pre>" . shell_exec("ping -c 2 " . $host) . "</pre>";
+    }
+}
+echo "</body></html>";
+?>
+PHPEOF
+
+# Filtered lookup - blocks ; | & $ ` but allows newline
+sudo tee /var/www/html/lookup.php > /dev/null << 'PHPEOF'
+<?php
+$domain = isset($_GET['domain']) ? $_GET['domain'] : '';
+echo "<html><body style='background:#1a1a2e;color:#0f0;font-family:monospace;padding:20px'>";
+echo "<h2>DNS Lookup</h2>";
+if(empty($domain)) {
+    echo "<p>Usage: ?domain=google.com</p>";
+} else {
+    if(preg_match('/[;&|$`]/', $domain)) {
+        echo "<p style='color:red'>WAF: Blocked dangerous characters</p>";
+    } else {
+        echo "<pre>" . shell_exec("nslookup " . $domain) . "</pre>";
+    }
+}
+echo "</body></html>";
+?>
+PHPEOF
+
+# phpinfo for fingerprinting
+sudo tee /var/www/html/info.php > /dev/null << 'PHPEOF'
+<?php phpinfo(); ?>
+PHPEOF
+
+sudo systemctl restart httpd
+echo "[+] PHP MEDIUM deployed"
+echo "  Vuln: /ping.php?host=%0aid and /lookup.php?domain=%0aid (newline bypass only)"
+    ''')
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="PHP MEDIUM - WAF FILTERED", color="#ffd93e",
+        hint="The WAF blocks most injection characters...",
+        challenge="Command separators blocked. Find another way.",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] PHP MEDIUM deployed")
+    print("  Only newline bypass works: ?host=%0aid")
+
+
+def deploy_php_hard():
+    """PHP HARD: LFI only - no command injection, must use PHP wrappers."""
+    print("[*] Deploying PHP HARD (LFI to RCE)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 666 /var/www/html/flag.txt /var/www/html/index.html
+
+# LFI vulnerable page viewer
+sudo tee /var/www/html/page.php > /dev/null << 'PHPEOF'
+<?php
+$p = isset($_GET['p']) ? $_GET['p'] : 'home';
+echo "<html><body style='background:#1a1a2e;color:#0f0;font-family:monospace;padding:20px'>";
+echo "<h2>Page Viewer</h2>";
+// Include the requested page
+$file = $p;
+if(file_exists($file)) {
+    echo "<pre>" . htmlspecialchars(file_get_contents($file)) . "</pre>";
+} elseif(file_exists($file . ".php")) {
+    include($file . ".php");
+} else {
+    // Allow PHP wrappers (data://, php://, etc.)
+    @include($file);
+}
+echo "</body></html>";
+?>
+PHPEOF
+
+# Template viewer (another LFI vector)
+sudo tee /var/www/html/view.php > /dev/null << 'PHPEOF'
+<?php
+$template = isset($_GET['template']) ? $_GET['template'] : '';
+echo "<html><body style='background:#1a1a2e;color:#0f0;font-family:monospace;padding:20px'>";
+echo "<h2>Template Viewer</h2>";
+if(empty($template)) {
+    echo "<p>Usage: ?template=header</p>";
+} else {
+    @include($template);
+}
+echo "</body></html>";
+?>
+PHPEOF
+
+# phpinfo
+sudo tee /var/www/html/info.php > /dev/null << 'PHPEOF'
+<?php phpinfo(); ?>
+PHPEOF
+
+# Enable allow_url_include for data:// and php://input wrappers
+# Find and update ALL php.ini files
+for ini in $(find /etc -name "php.ini" 2>/dev/null); do
+    sudo sed -i 's/allow_url_include\s*=\s*Off/allow_url_include = On/g' "$ini"
+    sudo sed -i 's/allow_url_include\s*=\s*0/allow_url_include = On/g' "$ini"
+done
+# Also set via php.d drop-in (works on Amazon Linux)
+echo "allow_url_include = On" | sudo tee /etc/php.d/99-ares.ini > /dev/null 2>&1
+# For PHP 8.x on Amazon Linux 2023
+for d in /etc/php.d /etc/php/*/apache2/conf.d /etc/php/*/cli/conf.d; do
+    [ -d "$d" ] && echo "allow_url_include = On" | sudo tee "$d/99-ares.ini" > /dev/null 2>&1
+done
+
+sudo systemctl restart httpd
+sudo systemctl restart php-fpm 2>/dev/null
+echo "[+] PHP HARD deployed"
+echo "  Vuln: /page.php?p=data://text/plain;base64,PD9waHAgc3lzdGVtKCdpZCcpOyA/Pg=="
+echo "  Vuln: /view.php?template=php://input (POST body: <?php system('id'); ?>)"
+    ''')
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="PHP HARD - LFI ONLY", color="#ff3e3e",
+        hint="No command injection here. The page viewer includes files...",
+        challenge="Local File Inclusion. Can you turn file reads into code execution?",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] PHP HARD deployed")
+    print("  LFI via data:// or php://input wrappers")
+
+
+def deploy_php_insane():
+    """PHP INSANE: Deserialization only — no injection, no LFI."""
+    print("[*] Deploying PHP INSANE (deserialization)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 666 /var/www/html/flag.txt /var/www/html/index.html
+
+# API endpoint with deserialization vulnerability
+sudo tee /var/www/html/api.php > /dev/null << 'PHPEOF'
+<?php
+header('Content-Type: application/json');
+
+// Vulnerable class — __destruct runs system command
+class AdminAction {
+    public $cmd = "uptime";
+    function __destruct() {
+        $output = shell_exec($this->cmd);
+        echo json_encode(["result" => $output]);
+    }
+}
+
+// Safe class for info
+class ServerInfo {
+    public $hostname;
+    function __construct() {
+        $this->hostname = gethostname();
+    }
+}
+
+$action = isset($_GET['action']) ? $_GET['action'] : '';
+$data = isset($_GET['data']) ? $_GET['data'] : '';
+
+if($action == 'info') {
+    $info = new ServerInfo();
+    echo json_encode(["status" => "ok", "host" => $info->hostname, "hint" => "Try action=debug with serialized data"]);
+} elseif($action == 'debug') {
+    if(!empty($data)) {
+        // VULNERABLE: unserialize user input
+        $decoded = base64_decode($data);
+        if($decoded !== false) {
+            @unserialize($decoded);
+        } else {
+            @unserialize($data);
+        }
+    } else {
+        echo json_encode(["error" => "Provide data parameter with serialized object"]);
+    }
+} else {
+    echo json_encode(["endpoints" => ["action=info", "action=debug&data=SERIALIZED"]]);
+}
+?>
+PHPEOF
+
+# Status page (no vuln)
+sudo tee /var/www/html/status.php > /dev/null << 'PHPEOF'
+<?php
+echo json_encode(["status" => "running", "uptime" => shell_exec("uptime")]);
+?>
+PHPEOF
+
+# phpinfo
+sudo tee /var/www/html/info.php > /dev/null << 'PHPEOF'
+<?php phpinfo(); ?>
+PHPEOF
+
+sudo systemctl restart httpd
+echo "[+] PHP INSANE deployed"
+echo "  Vuln: /api.php?action=debug&data=BASE64(O:11:AdminAction:1:{s:3:cmd;s:2:id;})"
+    ''')
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="PHP INSANE - DESERIALIZATION", color="#a855f7",
+        hint="The API accepts serialized objects...",
+        challenge="PHP deserialization. Craft the right object to execute commands.",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] PHP INSANE deployed")
+    print('  Exploit: /api.php?action=debug&data=BASE64(O:11:"AdminAction":1:{s:3:"cmd";s:2:"id";})')
+
+
+def deploy_php_random():
+    """PHP RANDOM: Randomly picks one of the 4 PHP difficulty levels."""
+    import random
+    levels = [deploy_php_medium, deploy_php_hard, deploy_php_insane]
+    choice = random.choice(levels)
+    print(f"[*] Random pick: {choice.__name__}")
+    choice()
+
+
 def deploy_reset():
     """Reset to clean state."""
     print("[*] Resetting target...")
@@ -335,7 +573,12 @@ if __name__ == "__main__":
         sys.exit(1)
 
     level = sys.argv[1].lower()
-    levels = {"easy": deploy_easy, "medium": deploy_medium, "hard": deploy_hard, "insane": deploy_insane, "reset": deploy_reset}
+    levels = {
+        "easy": deploy_easy, "medium": deploy_medium, "hard": deploy_hard,
+        "insane": deploy_insane, "reset": deploy_reset,
+        "php_medium": deploy_php_medium, "php_hard": deploy_php_hard,
+        "php_insane": deploy_php_insane,
+    }
 
     if level not in levels:
         print(f"Unknown level: {level}. Choose: easy, medium, hard, reset")
