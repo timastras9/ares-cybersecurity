@@ -93,24 +93,43 @@ class AgentBase(ABC):
         self.actions_taken: list[ActionResult] = []
         self.knowledge: dict[str, Any] = {}  # what this agent knows
         self.q_table: dict[str, dict[str, float]] = {}
-        self.learning_rate: float = 0.15
+        self.learning_rate: float = 0.2
         self.discount_factor: float = 0.9
         self.epsilon: float = 0.3  # exploration rate
-        self.epsilon_decay: float = 0.995
         self.epsilon_min: float = 0.05
         self.generation: int = 0
         self.total_reward: float = 0.0
         self.successful_actions: int = 0
         self.failed_actions: int = 0
         self.alive: bool = True
+        self.total_ticks: int = 0
+        self.curriculum_total_ticks: int = 10000  # for cosine annealing
+        self._replay_buffer = None  # set externally
+
+    def _bin(self, n: int) -> str:
+        """Bin a count into categories: 0, 1-2, 3-5, 6+."""
+        if n == 0: return "0"
+        if n <= 2: return "L"
+        if n <= 5: return "M"
+        return "H"
 
     def get_state_key(self) -> str:
-        """Generate a state key from current knowledge for Q-table lookup."""
-        # Subclasses should override for domain-specific state representation
+        """Generate a richer state key (8 dimensions vs old 4)."""
         compromised = len(self.knowledge.get("compromised_nodes", []))
-        discovered = len(self.knowledge.get("discovered_nodes", []))
+        discovered = len(self.knowledge.get("discovered_nodes", {}))
         alerts = len(self.knowledge.get("active_alerts", []))
-        return f"c{compromised}_d{discovered}_a{alerts}"
+        creds = len(self.knowledge.get("credentials", []))
+        backdoors = len(self.knowledge.get("backdoors", []))
+        isolated = len(self.knowledge.get("isolated_nodes", []))
+        patched = len(self.knowledge.get("patched_vulns", []))
+        phase_map = {"recon": 0, "weaponize": 1, "exploit": 2, "install": 3,
+                     "lateral": 4, "escalate": 5, "exfiltrate": 6}
+        phase = phase_map.get(self.knowledge.get("kill_chain_phase", "recon"), 0)
+
+        return (f"c{self._bin(compromised)}_d{self._bin(discovered)}_"
+                f"p{phase}_cr{self._bin(creds)}_"
+                f"al{self._bin(alerts)}_bk{self._bin(backdoors)}_"
+                f"is{self._bin(isolated)}_pt{self._bin(patched)}")
 
     def get_q_value(self, state: str, action: str) -> float:
         if state not in self.q_table:
@@ -149,16 +168,32 @@ class AgentBase(ABC):
             self.successful_actions += 1
         else:
             self.failed_actions += 1
-        # Decay exploration
-        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
+        self.total_ticks += 1
+
+        # Cosine annealing for epsilon (smooth decay, no resets)
+        import math
+        t = self.total_ticks
+        T = max(self.curriculum_total_ticks, 1)
+        self.epsilon = self.epsilon_min + 0.5 * (0.3 - self.epsilon_min) * (1 + math.cos(math.pi * t / T))
+
+        # Experience replay: store transition and do mini-batch update
+        if self._replay_buffer is not None:
+            state = self.get_state_key()
+            self._replay_buffer.store(
+                state, result.action.action_type.value,
+                result.reward, state)
+            # Mini-batch replay every 10 ticks
+            if self.total_ticks % 10 == 0:
+                self._replay_buffer.replay_update(self, batch_size=32)
 
     def evolve(self) -> None:
         """Called between generations to evolve strategy."""
         self.generation += 1
-        # Boost exploration slightly on evolution
-        self.epsilon = min(0.4, self.epsilon + 0.1)
-        # Adjust learning rate
-        self.learning_rate = max(0.05, self.learning_rate * 0.98)
+        # Cosine annealing for learning rate (no reset, smooth decay)
+        import math
+        t = self.generation
+        T = max(self.curriculum_total_ticks // 200, 50)  # ~generations
+        self.learning_rate = 0.01 + 0.5 * (0.2 - 0.01) * (1 + math.cos(math.pi * t / T))
 
     def get_stats(self) -> dict:
         total = self.successful_actions + self.failed_actions

@@ -45,7 +45,11 @@ class SimEvent:
 class SimulationEngine:
     """Runs the adversarial simulation between red and blue teams."""
 
-    def __init__(self, complexity: str = "medium"):
+    def __init__(self, complexity: str = "medium", seed: int = None):
+        import random as _random
+        if seed is not None:
+            _random.seed(seed)
+        self.seed = seed
         self.topology = NetworkTopology()
         self.topology.generate_enterprise(complexity)
         self.red_team = RedTeamCoordinator()
@@ -54,12 +58,19 @@ class SimulationEngine:
         self.max_ticks: int = 200
         self.running: bool = False
         self.paused: bool = False
-        self.speed: float = 1.0  # seconds per tick
+        self.speed: float = 1.0
         self.events: list[SimEvent] = []
         self.generation: int = 0
         self.event_callback: Optional[Callable] = None
         self.score_history: list[dict] = []
         self.generation_history: list[dict] = []
+        self._replay_buffer = None  # shared experience replay
+
+    def set_replay_buffer(self, buffer):
+        """Set shared experience replay buffer for both agents."""
+        self._replay_buffer = buffer
+        self.red_team._replay_buffer = buffer
+        self.blue_team._replay_buffer = buffer
 
     def set_event_callback(self, callback: Callable) -> None:
         self.event_callback = callback
@@ -606,7 +617,11 @@ class SimulationEngine:
         self.red_team.evolve()
         self.blue_team.evolve()
 
-        # Reset network but keep agent learning
+        # Reset network but keep agent learning (seeded for reproducibility)
+        import random as _random
+        if self.seed is not None:
+            gen_seed = self.seed * 100000 + self.generation
+            _random.seed(gen_seed)
         self.topology = NetworkTopology()
         self.topology.generate_enterprise("medium")
 
