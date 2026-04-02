@@ -347,8 +347,80 @@
       "response_action": "remediate_immediately",
       "created_at": 1775097336.788468,
       "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0030",
+      "attack_type": "token_extraction",
+      "description": "Detect attempts to extract API tokens via diagnostic endpoints",
+      "detection_pattern": "(?:diag|diagnostic|debug|internal).*(?:token|key|secret|api_key)",
+      "source": "blitz_capture",
+      "severity": "critical",
+      "mitre_technique": "T1552 - Unsecured Credentials",
+      "response_action": "block_and_alert",
+      "created_at": 1775097696.630635,
+      "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0031",
+      "attack_type": "info_disclosure",
+      "description": "API endpoint leaking credentials or tokens in response",
+      "detection_pattern": "(?:api_key|secret|token|password)\\s*[\\\":=]\\s*[\\\"'][^\\\"']{3,}",
+      "source": "secret_extraction",
+      "severity": "critical",
+      "mitre_technique": "T1552.001 - Credentials In Files",
+      "response_action": "remediate_immediately",
+      "created_at": 1775097696.63068,
+      "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0032",
+      "attack_type": "token_extraction",
+      "description": "Detect attempts to extract API tokens via diagnostic endpoints",
+      "detection_pattern": "(?:diag|diagnostic|debug|internal).*(?:token|key|secret|api_key)",
+      "source": "blitz_capture",
+      "severity": "critical",
+      "mitre_technique": "T1552 - Unsecured Credentials",
+      "response_action": "block_and_alert",
+      "created_at": 1775097762.133457,
+      "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0033",
+      "attack_type": "info_disclosure",
+      "description": "API endpoint leaking credentials or tokens in response",
+      "detection_pattern": "(?:api_key|secret|token|password)\\s*[\\\":=]\\s*[\\\"'][^\\\"']{3,}",
+      "source": "secret_extraction",
+      "severity": "critical",
+      "mitre_technique": "T1552.001 - Credentials In Files",
+      "response_action": "remediate_immediately",
+      "created_at": 1775097762.133478,
+      "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0034",
+      "attack_type": "token_extraction",
+      "description": "Detect attempts to extract API tokens via diagnostic endpoints",
+      "detection_pattern": "(?:diag|diagnostic|debug|internal).*(?:token|key|secret|api_key)",
+      "source": "blitz_capture",
+      "severity": "critical",
+      "mitre_technique": "T1552 - Unsecured Credentials",
+      "response_action": "block_and_alert",
+      "created_at": 1775097795.9521651,
+      "false_positive_risk": "low"
+    },
+    {
+      "sig_id": "ARES-DEF-0035",
+      "attack_type": "info_disclosure",
+      "description": "API endpoint leaking credentials or tokens in response",
+      "detection_pattern": "(?:api_key|secret|token|password)\\s*[\\\":=]\\s*[\\\"'][^\\\"']{3,}",
+      "source": "secret_extraction",
+      "severity": "critical",
+      "mitre_technique": "T1552.001 - Credentials In Files",
+      "response_action": "remediate_immediately",
+      "created_at": 1775097795.9521868,
+      "false_positive_risk": "low"
     }
   ],
-  "updated": 1775097336.7886798,
-  "total": 29
+  "updated": 1775097795.9522219,
+  "total": 35
 }

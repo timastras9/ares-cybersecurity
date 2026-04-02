@@ -658,6 +658,30 @@ async def cmd_ctf(args):
     return result
 
 
+async def cmd_train(args):
+    """Run automated training cycles."""
+    if not args:
+        print("  Usage: ares.py train <target> [cycles]")
+        return
+    target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
+    cycles = int(args[1]) if len(args) > 1 else 5
+
+    from engine.training_loop import TrainingLoop
+
+    async def reset():
+        from tools.red.web_exploit import execute_rce
+        try:
+            await execute_rce(target, 80, '/cgi-bin/panel', 'action',
+                "python3 -c \"open('/var/www/html/flag.txt','w').write('NO FLAG')\"",
+                extra_headers={"X-Auth-Token": "ares-target-key-2026"})
+        except Exception:
+            pass
+
+    loop = TrainingLoop()
+    print(f"  [*] Running {cycles} training cycles against {target}")
+    await loop.run_training(target, cycles=cycles, reset_fn=reset)
+
+
 async def cmd_reset_target(args):
     """Reset a captured target back to clean state."""
     if not args:
@@ -719,6 +743,7 @@ COMMANDS = {
     "exploitdb": cmd_exploitdb,
     "evolve-exploits": cmd_evolve_exploits,
     "reset": cmd_reset_target,
+    "train": cmd_train,
 }
 
 
