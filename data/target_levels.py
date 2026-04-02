@@ -538,6 +538,101 @@ echo "  Vuln: /api.php?action=debug&data=BASE64(O:11:AdminAction:1:{s:3:cmd;s:2:
     print('  Exploit: /api.php?action=debug&data=BASE64(O:11:"AdminAction":1:{s:3:"cmd";s:2:"id";})')
 
 
+def deploy_redis():
+    """REDIS: Unauthenticated Redis -> webshell write to /var/www/html/."""
+    print("[*] Deploying Redis (unauthenticated)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 777 /var/www/html/ /var/www/html/flag.txt
+
+# Install and configure Redis (no auth, bind to all interfaces)
+sudo yum install -y redis6 2>/dev/null || sudo amazon-linux-extras install redis6 -y 2>/dev/null || sudo yum install -y redis 2>/dev/null
+sudo tee /etc/redis/redis.conf > /dev/null 2>&1 << 'REDISEOF'
+bind 0.0.0.0
+port 6379
+protected-mode no
+daemonize no
+dir /tmp
+dbfilename dump.rdb
+REDISEOF
+# Also try redis6.conf
+sudo cp /etc/redis/redis.conf /etc/redis6.conf 2>/dev/null
+sudo systemctl restart redis 2>/dev/null || sudo systemctl restart redis6 2>/dev/null
+sudo systemctl enable redis 2>/dev/null || sudo systemctl enable redis6 2>/dev/null
+sudo systemctl restart httpd
+echo "[+] Redis deployed on port 6379 (no auth)"
+    ''')
+    # Open port 6379 in security group
+    subprocess.run(
+        ["aws", "ec2", "authorize-security-group-ingress",
+         "--group-id", SG_ID, "--protocol", "tcp", "--port", "6379", "--cidr", "0.0.0.0/0"],
+        capture_output=True, timeout=10,
+    )
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="REDIS - SERVICE EXPLOIT", color="#e74c3c",
+        hint="Something is listening on another port...",
+        challenge="No web vulnerabilities. Find the service.",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] Redis deployed (port 6379, no auth)")
+    print("  Exploit: Connect to Redis, CONFIG SET dir/dbfilename, write PHP shell")
+
+
+def deploy_ftp():
+    """FTP: Anonymous write access -> webshell upload."""
+    print("[*] Deploying FTP (anonymous write)...")
+    open_ssh()
+    ssh_exec('''
+sudo rm -f /var/www/cgi-bin/* /var/www/html/*.php /root/CURRAHEE* /tmp/CURRAHEE* 2>/dev/null
+echo "NO FLAG PLANTED YET" | sudo tee /var/www/html/flag.txt > /dev/null
+sudo chmod 777 /var/www/html/ /var/www/html/flag.txt
+
+# Install vsftpd
+sudo yum install -y vsftpd 2>/dev/null
+# Configure for anonymous write access to web root
+sudo tee /etc/vsftpd/vsftpd.conf > /dev/null << 'FTPEOF'
+anonymous_enable=YES
+local_enable=NO
+write_enable=YES
+anon_upload_enable=YES
+anon_mkdir_write_enable=YES
+anon_other_write_enable=YES
+anon_root=/var/www/html
+no_anon_password=YES
+listen=YES
+listen_ipv6=NO
+pasv_min_port=40000
+pasv_max_port=40100
+FTPEOF
+sudo systemctl restart vsftpd
+sudo systemctl enable vsftpd
+sudo systemctl restart httpd
+
+# Make web root writable by FTP
+sudo chown ftp:ftp /var/www/html/ 2>/dev/null || sudo chmod 777 /var/www/html/
+echo "[+] FTP deployed on port 21 (anonymous write to web root)"
+    ''')
+    # Open port 21 + PASV range
+    for p in ["21", "40000-40100"]:
+        subprocess.run(
+            ["aws", "ec2", "authorize-security-group-ingress",
+             "--group-id", SG_ID, "--protocol", "tcp", "--port", p, "--cidr", "0.0.0.0/0"],
+            capture_output=True, timeout=10,
+        )
+    website = WEBSITE_TEMPLATE.format(
+        difficulty="FTP - SERVICE EXPLOIT", color="#e74c3c",
+        hint="The file server accepts visitors...",
+        challenge="No web vulnerabilities. Find the writable service.",
+    )
+    ssh_exec(f"echo '{website}' | sudo tee /var/www/html/index.html > /dev/null")
+    close_ssh()
+    print("[+] FTP deployed (port 21, anonymous write)")
+    print("  Exploit: FTP anonymous login, upload PHP webshell")
+
+
 def deploy_php_random():
     """PHP RANDOM: Randomly picks one of the 4 PHP difficulty levels."""
     import random
@@ -578,6 +673,7 @@ if __name__ == "__main__":
         "insane": deploy_insane, "reset": deploy_reset,
         "php_medium": deploy_php_medium, "php_hard": deploy_php_hard,
         "php_insane": deploy_php_insane,
+        "redis": deploy_redis, "ftp": deploy_ftp,
     }
 
     if level not in levels:

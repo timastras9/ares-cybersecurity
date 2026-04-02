@@ -4237,6 +4237,53 @@
       "target_fingerprint": {},
       "findings_count": 19,
       "rce_endpoint": "/api.php?data="
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113596.625982,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":22 SSH - CVE-2024-6387 regreSSHion (potential)",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "22/ssh",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":6379"
     }
   ],
   "strategies": {
@@ -4269,11 +4316,15 @@
       [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
         4
+      ],
+      [
+        "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak",
+        1
       ]
     ],
-    "avg_capture_time": 2.6278021978021977,
-    "total_captures": 91,
+    "avg_capture_time": 2.5992391304347824,
+    "total_captures": 92,
     "fastest_capture": 0
   },
-  "updated": 1775113118.576132
+  "updated": 1775113596.6260648
 }
