@@ -4778,6 +4778,481 @@
       "target_fingerprint": {},
       "findings_count": 23,
       "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114138.1423738,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":21 FTP - FTP Anonymous Login",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114156.371636,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /uploads/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114176.1514628,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114194.2799501,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114212.329203,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /uploads/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 22,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114232.339273,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114251.988265,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.htaccess",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /uploads/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114271.776861,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /uploads/",
+        "Endpoint: /.backup/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114291.561803,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /uploads/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775114311.175693,
+      "duration": 0,
+      "exploit_used": "Service RCE: FTP - Anonymous write + webshell at /uploads/ares_shell.php",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        ":21 FTP - FTP Anonymous Login",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: FTP:21 - Anonymous write + webshell at /uploads/ares_shell.php"
+      ],
+      "services_found": [
+        "21/ftp",
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /robots.txt",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /uploads/",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 23,
+      "rce_endpoint": ":21"
     }
   ],
   "strategies": {
@@ -4801,7 +5276,7 @@
       ],
       [
         "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
-        38
+        39
       ],
       [
         "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
@@ -4812,8 +5287,16 @@
         7
       ],
       [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> :21 FTP - FTP Anonymous Login -> Backup: /.backup/config.php.bak -> Backup: /.backup/",
+        7
+      ],
+      [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
         4
+      ],
+      [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> :21 FTP - FTP Anonymous Login -> Backup: /.backup/ -> Backup: /.backup/config.php.bak",
+        2
       ],
       [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak",
@@ -4824,13 +5307,13 @@
         1
       ],
       [
-        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> :21 FTP - FTP Anonymous Login -> Backup: /.backup/config.php.bak -> Backup: /.backup/",
+        "Backup file discovery -> :21 FTP - FTP Anonymous Login -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/",
         1
       ]
     ],
-    "avg_capture_time": 2.3216504854368933,
-    "total_captures": 103,
+    "avg_capture_time": 2.1161946902654867,
+    "total_captures": 113,
     "fastest_capture": 0
   },
-  "updated": 1775114089.1309671
+  "updated": 1775114311.175794
 }
