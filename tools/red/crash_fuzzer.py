@@ -96,76 +96,84 @@ async def fuzz_endpoint(target: str, port: int, endpoint: str,
     if baseline_s == 0:
         return crashes  # Endpoint not responding
 
-    for payload, name in CRASH_PAYLOADS:
-        try:
-            import urllib.parse
-            encoded = urllib.parse.quote(payload[:2000])  # cap payload size
-            url = f"{endpoint}?{param}={encoded}"
+    import urllib.parse
+    sem = asyncio.Semaphore(15)  # Enough pressure to crash but not blind flooding
+    service_down = False
 
-            start = time.time()
-            status, body, headers = await _http_request(target, port, url,
-                                                         use_tls=use_tls, timeout=5)
-            elapsed = time.time() - start
+    async def fire_payload(payload, name):
+        nonlocal service_down
+        if service_down:
+            return None
+        async with sem:
+            try:
+                encoded = urllib.parse.quote(payload[:2000])
+                url = f"{endpoint}?{param}={encoded}"
 
-            crash = CrashResult(crash_payload=name, crash_endpoint=endpoint)
+                start = time.time()
+                status, body, headers = await _http_request(target, port, url,
+                                                             use_tls=use_tls, timeout=5)
+                elapsed = time.time() - start
 
-            # Detect crash indicators
-            if status == 0:
-                # No response — service might have crashed
-                crash.crashed = True
-                crash.crash_type = "connection_reset"
-                crash.evidence = f"No response after {name} payload"
-                if on_progress:
-                    on_progress(f"CRASH: {name} -> no response")
+                crash = CrashResult(crash_payload=name, crash_endpoint=endpoint)
 
-            elif status == 500:
-                crash.crashed = True
-                crash.crash_type = "500_error"
-                crash.evidence = body[:150]
-                if on_progress:
-                    on_progress(f"CRASH: {name} -> HTTP 500")
-
-            elif status == 502:
-                crash.crashed = True
-                crash.crash_type = "502_bad_gateway"
-                crash.evidence = "Backend process crashed"
-                if on_progress:
-                    on_progress(f"CRASH: {name} -> HTTP 502 (backend dead)")
-
-            elif status == 503:
-                crash.crashed = True
-                crash.crash_type = "503_unavailable"
-                crash.evidence = "Service unavailable"
-                if on_progress:
-                    on_progress(f"CRASH: {name} -> HTTP 503")
-
-            elif elapsed > 4.5:
-                # Near-timeout — possible hang/deadlock
-                crash.crash_type = "near_timeout"
-                crash.evidence = f"Response took {elapsed:.1f}s (possible hang)"
-
-            if crash.crashed:
-                crashes.append(crash)
-                # Don't keep hammering if we crashed it
-                await asyncio.sleep(1)
-
-                # Check if it's still down
-                s2, _, _ = await _http_request(target, port, endpoint,
-                                                use_tls=use_tls, timeout=3)
-                if s2 == 0:
+                if status == 0:
+                    crash.crashed = True
+                    crash.crash_type = "connection_reset"
+                    crash.evidence = f"No response after {name}"
                     if on_progress:
-                        on_progress(f"Service DOWN after {name}")
-                    # Wait for restart and try to exploit
-                    restart_result = await wait_and_exploit(
-                        target, port, endpoint, use_tls, on_progress)
-                    if restart_result:
-                        crash.restart_detected = restart_result.restart_detected
-                        crash.restart_time = restart_result.restart_time
-                        crash.post_restart_vuln = restart_result.post_restart_vuln
-                    break  # Stop fuzzing, service is down
+                        on_progress(f"CRASH: {name} -> no response")
+                elif status == 500:
+                    crash.crashed = True
+                    crash.crash_type = "500_error"
+                    crash.evidence = body[:150]
+                    if on_progress:
+                        on_progress(f"CRASH: {name} -> HTTP 500")
+                elif status == 502:
+                    crash.crashed = True
+                    crash.crash_type = "502_bad_gateway"
+                    crash.evidence = "Backend process crashed"
+                    if on_progress:
+                        on_progress(f"CRASH: {name} -> HTTP 502 (backend dead)")
+                elif status == 503:
+                    crash.crashed = True
+                    crash.crash_type = "503_unavailable"
+                    crash.evidence = "Service unavailable"
+                    if on_progress:
+                        on_progress(f"CRASH: {name} -> HTTP 503")
+                elif elapsed > 4.5:
+                    crash.crash_type = "near_timeout"
+                    crash.evidence = f"Response took {elapsed:.1f}s (possible hang)"
 
-        except Exception:
-            continue
+                if crash.crashed:
+                    # Check if service is actually down
+                    await asyncio.sleep(0.5)
+                    s2, _, _ = await _http_request(target, port, endpoint,
+                                                    use_tls=use_tls, timeout=2)
+                    if s2 == 0:
+                        service_down = True
+                        if on_progress:
+                            on_progress(f"Service DOWN after {name}")
+                    return crash
+
+            except Exception:
+                pass
+            return None
+
+    # Fire all payloads concurrently
+    tasks = [fire_payload(payload, name) for payload, name in CRASH_PAYLOADS]
+    results = await asyncio.gather(*tasks)
+
+    for r in results:
+        if r and r.crashed:
+            crashes.append(r)
+
+    # If service went down, wait for restart and exploit
+    if service_down:
+        restart_result = await wait_and_exploit(target, port, endpoint, use_tls, on_progress)
+        if restart_result and crashes:
+            crashes[-1].restart_detected = restart_result.restart_detected
+            crashes[-1].restart_time = restart_result.restart_time
+            crashes[-1].post_restart_vuln = restart_result.post_restart_vuln
 
     return crashes
 
