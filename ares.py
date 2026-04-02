@@ -546,12 +546,17 @@ async def cmd_ctf(args):
 
     print(f"\033[91m  [BLITZ] Full-spectrum attack against {target}\033[0m")
     print(f"  [*] Go port scanner (65K ports)")
+    print(f"  [*] Max runtime: 90 seconds")
     print(f"  [*] Go exploit runner (1,700+ tests)")
     print(f"  [*] Go service exploiter (30+ services)")
     print(f"  [*] Credential chain + auto-capture")
     print()
 
-    result = await blitz_attack(target, port, use_tls)
+    try:
+        result = await asyncio.wait_for(blitz_attack(target, port, use_tls), timeout=90)
+    except asyncio.TimeoutError:
+        print(f"\n\033[93m  [TIMEOUT] Blitz exceeded 90 seconds. Showing partial results.\033[0m")
+        result = {"captured": False, "rce_achieved": False, "findings": [], "duration": 90}
 
     # Print findings
     for f in result.get("findings", []):
