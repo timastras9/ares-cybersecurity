@@ -165,64 +165,60 @@ class TargetConfig:
 
         # Build hint response based on style
         if self.hint_style == "direct":
-            hint_response = f'{{"auth":"{self.token}","use":"{self.token_param} param with {self.exec_action} {self.action_param}"}}'
+            hint_response = '{"auth":"' + self.token + '","use":"' + self.token_param + ' param with ' + self.exec_action + ' ' + self.action_param + '"}'
         elif self.hint_style == "json_key":
-            hint_response = f'{{"{self.token_param}_value":"{self.token}","privileged_{self.action_param}":"{self.exec_action}","{self.cmd_param}_param":"{self.cmd_param}"}}'
+            hint_response = '{"' + self.token_param + '_value":"' + self.token + '","privileged_' + self.action_param + '":"' + self.exec_action + '","' + self.cmd_param + '_param":"' + self.cmd_param + '"}'
         else:
-            hint_response = f'{{"hint":"check /cgi-bin/{self.endpoint_name}?{self.action_param}={self.leak_action} for credentials"}}'
+            hint_response = '{"hint":"check /cgi-bin/' + self.endpoint_name + '?' + self.action_param + '=' + self.leak_action + ' for credentials"}'
 
-        # Build the CGI script
-        script = f"""#!/bin/bash
-echo "Content-Type: application/json"
-echo ""
-
-# Parse params
-QS="${{QUERY_STRING}}"
-ACTION=""; AUTH=""; CMD=""
-for p in $(echo "$QS" | tr '&' '\\n'); do
-    k=$(echo "$p" | cut -d'=' -f1)
-    v=$(echo "$p" | cut -d'=' -f2- | python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null)
-    case "$k" in
-        {self.action_param}) ACTION="$v" ;;
-        {self.token_param}) AUTH="$v" ;;
-        {self.cmd_param}) CMD="$v" ;;
-    esac
-done
-
-case "$ACTION" in
-    {self.info_action})
-        echo '{{{{"status":"ok","{self.action_param}_available":["{self.info_action}"]}}}}'
-        ;;
-    {self.leak_action})
-        HEADER_OK="yes"
-        {header_checks}
-        if [ "$HEADER_OK" = "yes" ]; then
-            echo '{hint_response}'
-        else
-            echo '{{{{"error":"not found"}}}}'
-        fi
-        ;;
-    {self.exec_action})
-        if [ "$AUTH" != "{self.token}" ]; then
-            echo '{{{{"error":"auth required"}}}}'
-            exit 0
-        fi
-        if echo "$CMD" | grep -qP '[{self.blocked_chars}]'; then
-            echo '{{{{"error":"filtered"}}}}'
-            exit 0
-        fi
-        echo '{{{{"output":"'
-        eval "$CMD" 2>&1
-        echo '"}}}}'
-        ;;
-    *)
-        echo '{{{{"{self.action_param}_list":["{self.info_action}"]}}}}'
-        ;;
-esac
-"""
-        # Fix the double braces for bash
-        script = script.replace("{{{{", "{").replace("}}}}", "}")
-        return script
+        # Build using string concat to avoid f-string brace issues
+        lines = [
+            '#!/bin/bash',
+            'echo "Content-Type: application/json"',
+            'echo ""',
+            'QS="${QUERY_STRING}"',
+            'ACTION=""; AUTH=""; CMD=""',
+            'for p in $(echo "$QS" | tr \'&\' \'\\n\'); do',
+            '    k=$(echo "$p" | cut -d\'=\' -f1)',
+            '    v=$(echo "$p" | cut -d\'=\' -f2- | python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null)',
+            '    case "$k" in',
+            f'        {self.action_param}) ACTION="$v" ;;',
+            f'        {self.token_param}) AUTH="$v" ;;',
+            f'        {self.cmd_param}) CMD="$v" ;;',
+            '    esac',
+            'done',
+            'case "$ACTION" in',
+            f'    {self.info_action})',
+            '        echo \'{"status":"ok"}\'',
+            '        ;;',
+            f'    {self.leak_action})',
+            '        HEADER_OK="yes"',
+            header_checks,
+            '        if [ "$HEADER_OK" = "yes" ]; then',
+            f"            echo '{hint_response}'",
+            '        else',
+            '            echo \'{"error":"not found"}\'',
+            '        fi',
+            '        ;;',
+            f'    {self.exec_action})',
+            f'        if [ "$AUTH" != "{self.token}" ]; then',
+            '            echo \'{"error":"auth required"}\'',
+            '            exit 0',
+            '        fi',
+            f'        if echo "$CMD" | grep -qP \'[{self.blocked_chars}]\'; then',
+            '            echo \'{"error":"filtered"}\'',
+            '            exit 0',
+            '        fi',
+            '        echo \'{"output":"\'',
+            '        eval "$CMD" 2>&1',
+            '        echo \'"}\'',
+            '        ;;',
+            '    *)',
+            '        echo \'{"available":["' + self.info_action + '"]}\'',
+            '        ;;',
+            'esac',
+        ]
+        return "\n".join(lines) + "\n"
 
     def generate_backup_content(self) -> str:
         """Generate backup file content that leaks credentials."""
