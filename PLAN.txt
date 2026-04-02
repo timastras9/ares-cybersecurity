@@ -83,7 +83,8 @@ Goal: Exploit non-HTTP services found via port scan.
   [ ] FTP anonymous + write (webshell upload)
   [ ] SSH brute force (rockyou.txt, fail2ban evasion)
   [ ] MySQL/PostgreSQL default creds + UDF RCE
-  [ ] Redis unauthenticated + crontab write
+  [X] Redis unauthenticated + webshell write
+    [COMPLETE] 10/10 (100%) — avg 14.4s, fastest 13.3s
   [ ] MongoDB no auth + eval RCE
   [ ] Docker API exposed + container escape
   [ ] SMB EternalBlue / relay

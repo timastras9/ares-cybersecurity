@@ -4284,6 +4284,452 @@
       "target_fingerprint": {},
       "findings_count": 22,
       "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113650.970602,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113667.850843,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113684.635506,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113702.078733,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /robots.txt",
+        "Endpoint: /admin",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 18,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113718.6807191,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /admin/",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113735.429985,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htaccess",
+        "Endpoint: /",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /admin",
+        "Endpoint: /flag.txt",
+        "Endpoint: /admin/"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113751.279972,
+      "duration": 0,
+      "exploit_used": "Redis - Redis Unauthenticated Access",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE RCE: Redis on port 6379"
+      ],
+      "services_found": [
+        "80/http"
+      ],
+      "endpoints_found": [
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /.htaccess",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 19,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113768.3516018,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/config.php.bak",
+        "Backup: /.backup/",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /.backup/",
+        "Endpoint: /admin/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113785.404607,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /.backup/",
+        "Endpoint: /",
+        "Endpoint: /admin",
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /.htaccess",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /robots.txt",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /flag.txt",
+        "Endpoint: /admin/"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
+    },
+    {
+      "target": "44.222.186.39",
+      "timestamp": 1775113803.347465,
+      "duration": 0,
+      "exploit_used": "Service RCE: Redis - Unauthenticated + webshell write",
+      "attack_chain": [
+        "Backup file discovery",
+        ":6379 Redis - Redis Unauthenticated Access",
+        "Backup: /.backup/",
+        "Backup: /.backup/config.php.bak",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "Extracted secret",
+        "SERVICE: Redis:6379 - Unauthenticated + webshell write"
+      ],
+      "services_found": [
+        "80/http",
+        "6379/redis"
+      ],
+      "endpoints_found": [
+        "Endpoint: /cgi-bin/",
+        "Endpoint: /admin",
+        "Endpoint: /.htaccess",
+        "Endpoint: /admin/",
+        "Endpoint: /.backup/",
+        "Endpoint: /.backup/config.php.bak",
+        "Endpoint: /robots.txt",
+        "Endpoint: /",
+        "Endpoint: /.htpasswd",
+        "Endpoint: /flag.txt"
+      ],
+      "secrets_extracted": [
+        "pass = \"Cur@hee!Ins4ne\";\n$secret_key = \"ares-targe",
+        "secret_key = \"ares-target-key-2026\";\n// Admin pane",
+        "Token\n?>\n",
+        "key = \"ares-target-key-2026\";\n// Admin panel: /cgi"
+      ],
+      "params_that_worked": {},
+      "headers_required": [],
+      "filter_bypasses": [],
+      "target_fingerprint": {},
+      "findings_count": 20,
+      "rce_endpoint": ":6379"
     }
   ],
   "strategies": {
@@ -4303,11 +4749,15 @@
     "successful_chains": [
       [
         "Backup file discovery -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret -> Extracted secret",
-        42
+        43
       ],
       [
         "Backup file discovery -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret -> Extracted secret",
         38
+      ],
+      [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
+        8
       ],
       [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> Backup: /.backup/ -> Backup: /.backup/config.php.bak -> Extracted secret",
@@ -4320,11 +4770,15 @@
       [
         "Backup file discovery -> :22 SSH - CVE-2024-6387 regreSSHion (potential) -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/ -> Backup: /.backup/config.php.bak",
         1
+      ],
+      [
+        "Backup file discovery -> :6379 Redis - Redis Unauthenticated Access -> Backup: /.backup/config.php.bak -> Backup: /.backup/ -> Extracted secret",
+        1
       ]
     ],
-    "avg_capture_time": 2.5992391304347824,
-    "total_captures": 92,
+    "avg_capture_time": 2.344411764705882,
+    "total_captures": 102,
     "fastest_capture": 0
   },
-  "updated": 1775113596.6260648
+  "updated": 1775113803.3475552
 }
