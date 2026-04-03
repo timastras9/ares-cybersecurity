@@ -1,10 +1,39 @@
-"""ARES - Deserialization Specialist
-Handles PHP unserialize, Java ObjectInputStream, Python pickle,
-and .NET BinaryFormatter attacks. Understands gadget chains
-and property-oriented programming.
+"""ARES - Deserialization Specialist (Deser)
+=============================================
+This specialist exploits unsafe deserialization — when a server converts
+serialized data back into objects without validating what's inside.
 
-State space: ~80 states (4 dimensions)
-Action space: 10 techniques
+HOW DESERIALIZATION ATTACKS WORK:
+  Many languages let you serialize objects into strings and deserialize
+  them back. If the app deserializes user-controlled data, an attacker
+  can craft a malicious serialized object that executes code when
+  deserialized.
+
+  PHP:    unserialize('O:11:"AdminAction":1:{s:3:"cmd";s:2:"id";}')
+          -> Creates an AdminAction object with cmd="id"
+          -> If __destruct() calls shell_exec($this->cmd), we get RCE
+
+  Python: pickle.loads(b"cos\nsystem\n(S'id'\ntR.")
+          -> pickle can instantiate any Python object
+          -> We craft one that calls os.system('id')
+
+  Java:   ObjectInputStream reads serialized data
+          -> "Gadget chains" (Commons Collections, etc.) chain method
+             calls to reach Runtime.exec()
+
+LANGUAGE ECOSYSTEMS (14 techniques):
+  PHP:    unserialize, phar:// wrapper, POP chains (Laravel, WordPress)
+  Java:   ysoserial gadget chains (Commons Collections 1-7, Beanutils, etc.)
+  Python: pickle, PyYAML unsafe_load, shelve, dill
+  .NET:   BinaryFormatter, ObjectStateFormatter, ViewState
+  Node:   prototype pollution, serialize-javascript
+  Ruby:   Marshal.load
+
+STATE SPACE (4 dimensions, ~80 states):
+  1. language:    php/java/python/dotnet/node/ruby/unk
+  2. deserializer: unserialize/ObjectInputStream/pickle/BinaryFormatter/unk
+  3. gadget_found: yes/no (have we identified a usable gadget chain?)
+  4. last_response: rce/partial/err/nul
 """
 
 from __future__ import annotations

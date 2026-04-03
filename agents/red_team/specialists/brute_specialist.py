@@ -1,9 +1,39 @@
-"""ARES - Brute Force and Credential Specialist
-Manages password attacks, credential stuffing, SSH/FTP brute force,
-and token prediction.
+"""ARES - Brute Force & Service Exploit Specialist (Brute)
+=============================================
+This specialist handles two types of attacks:
+1. CREDENTIAL ATTACKS: Brute force passwords on SSH, FTP, HTTP, SMB
+2. SERVICE EXPLOITS: Exploit misconfigured services (Redis, MySQL, Docker)
 
-State space: ~80 states (4 dimensions)
-Action space: 8 techniques
+CREDENTIAL ATTACKS:
+  Try common username/password combinations against login services.
+  Techniques include:
+  - Dictionary attack: Try top 1000 passwords for 'admin'
+  - Password spray: Try 'Password1' across many usernames
+  - Credential stuffing: Use leaked credentials from breaches
+  - Pattern attack: Try target-specific passwords (company123, etc.)
+
+SERVICE EXPLOITS:
+  Many services are deployed with insecure defaults:
+  - Redis (port 6379): Often no authentication. Can write PHP webshells
+    via CONFIG SET dir + CONFIG SET dbfilename + SET key "<?php...>"
+  - MySQL (port 3306): Default root with no password. Write webshell
+    via SELECT '<?php...' INTO OUTFILE '/var/www/html/shell.php'
+  - FTP (port 21): Anonymous write access to web root. Upload webshell.
+  - Docker (port 2375): Unauthenticated API. Mount host filesystem.
+  - MongoDB (port 27017): No auth by default. Read/write all data.
+  - Elasticsearch (port 9200): No auth. Groovy sandbox escape for RCE.
+  - SMB (port 445): EternalBlue (CVE-2017-0144) for unauthenticated RCE.
+
+STATE SPACE (4 dimensions, ~80 states):
+  1. target_service: ssh/ftp/http/smb/redis/mysql/unk
+  2. rate_limited:   unk/yes/no
+  3. creds_found:    yes/no (have we found valid credentials?)
+  4. last_response:  auth/partial/locked/nul
+
+ACTION SPACE (17 techniques):
+  Brute force: SSH, FTP, HTTP form, HTTP basic, SMB, RDP, password spray
+  Service:     Redis unauth, Redis Lua escape, FTP anonymous, MySQL default,
+               MySQL UDF, PostgreSQL COPY, Docker escape, SMB EternalBlue
 """
 
 from __future__ import annotations

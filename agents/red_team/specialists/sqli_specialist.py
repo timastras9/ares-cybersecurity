@@ -1,10 +1,36 @@
-"""ARES - SQL Injection Specialist
-Masters database attacks: UNION-based, blind boolean, time-based,
-error-based, and stacked queries. Learns which database engines
-respond to which syntax.
+"""ARES - SQL Injection Specialist (SQLi)
+=============================================
+This specialist masters database attacks — injecting SQL code into
+queries to extract data, bypass authentication, or achieve RCE.
 
-State space: ~240 states (5 dimensions)
-Action space: 14 techniques
+HOW SQL INJECTION WORKS:
+  A vulnerable app builds queries like: "SELECT * FROM users WHERE id=" + user_input
+  If user_input is "1 UNION SELECT username,password FROM users--"
+  The query becomes: SELECT * FROM users WHERE id=1 UNION SELECT username,password FROM users--
+  The UNION adds a second query that dumps all usernames and passwords.
+
+ATTACK TECHNIQUES (24 from taxonomy):
+  Error-based:   UNION SELECT, extractvalue(), updatexml(), CONVERT()
+  Blind boolean: AND 1=1 vs AND 1=2 (response difference = injection exists)
+  Blind time:    SLEEP(5), pg_sleep(5), WAITFOR DELAY (response delay = injection)
+  Stacked:       ; DROP TABLE, ; INSERT INTO (multiple statements)
+  WAF bypass:    /*!50000UNION*/, uNiOn SeLeCt, /**/UNION/**/SELECT
+  RCE escalation: INTO OUTFILE (webshell), xp_cmdshell, COPY PROGRAM
+  NoSQL:         MongoDB $gt, $ne, $regex, $where operators
+
+STATE SPACE (5 dimensions, ~240 states):
+  1. dbms:          mysql/postgres/mssql/sqlite/unk (which database?)
+  2. injection_type: unk/union/boolean_blind/time_blind (what works?)
+  3. column_count:  unk/low/med/high (how many columns in the query?)
+  4. filter_level:  none/basic/moderate/heavy (WAF strength)
+  5. last_response: rce/data/err/nul (what happened last time?)
+
+DBMS-SPECIFIC KNOWLEDGE:
+  MySQL:      SLEEP(), extractvalue(), INTO OUTFILE, LOAD_FILE()
+  PostgreSQL: pg_sleep(), COPY...PROGRAM, lo_export()
+  MSSQL:      WAITFOR DELAY, xp_cmdshell, CONVERT()
+  Oracle:     UTL_INADDR, DBMS_PIPE.RECEIVE_MESSAGE()
+  SQLite:     randomblob(), ATTACH DATABASE
 """
 
 from __future__ import annotations

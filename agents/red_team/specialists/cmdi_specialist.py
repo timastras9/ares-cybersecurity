@@ -1,10 +1,39 @@
-"""ARES - Command Injection Specialist
-Masters all forms of OS command injection through web parameters.
-Knows when to use semicolons, pipes, backticks, dollar-sign parentheses,
-newlines, and URL encoding to bypass filters.
+"""ARES - Command Injection Specialist (CMDi)
+=============================================
+This specialist masters OS command injection — the art of making a web
+server execute operating system commands through user input.
 
-State space: ~300 states (5 dimensions)
-Action space: 15 techniques
+HOW COMMAND INJECTION WORKS:
+  A vulnerable web app does something like: shell_exec("ping " + user_input)
+  If user_input is "8.8.8.8; id" the server runs: ping 8.8.8.8; id
+  The semicolon separates two commands — 'id' runs and shows the user ID.
+  If we see "uid=33(www-data)" in the response, we have Remote Code Execution.
+
+WHY A SPECIALIST:
+  There are 65+ different ways to inject commands, and each one is blocked
+  by different filters. A WAF might block semicolons but not newlines.
+  A filter might block backticks but not $() substitution.
+  This specialist learns WHICH bypass works against WHICH defense
+  through reinforcement learning.
+
+STATE SPACE (5 dimensions, ~300 unique states):
+  1. filter_level: none/basic/moderate/heavy (how many chars are blocked)
+  2. encoding:     raw/url/double_url (what encoding bypasses the filter)
+  3. os_family:    nix/win (Linux vs Windows commands)
+  4. param_type:   exec/file/gen/unk (is the param likely a command param?)
+  5. last_response: rce/err/blk/nul (what happened on our last attempt)
+
+ACTION SPACE (67 techniques from exploit taxonomy):
+  Separators:    ; | || & && %0a (newline) %0d%0a (CRLF)
+  Substitution:  `cmd` $(cmd) ${IFS}cmd
+  Encoding:      URL, double URL, hex, octal, base64, unicode
+  Globbing:      /bin/i? {id,} /bin/[i]d
+  IFS:           ${IFS} %09 (tab) < (redirect)
+  Concatenation: i''d  i\\d  a=i;b=d;$a$b
+  Wrappers:      python3, perl, ruby, php, awk, find -exec
+  Blind:         sleep, DNS callback, HTTP callback
+  Windows:       cmd /c, powershell -c, certutil
+  CVEs:          Shellshock, Log4Shell, Spring4Shell, PHP-CGI
 """
 
 from __future__ import annotations

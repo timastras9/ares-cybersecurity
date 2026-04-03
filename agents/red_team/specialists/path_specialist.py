@@ -1,9 +1,35 @@
-"""ARES - Path Traversal Specialist
-Specializes in reading files that should be off-limits using ../
-sequences, null bytes, double encoding, and PHP wrapper streams.
+"""ARES - Path Traversal / LFI Specialist (Path)
+=============================================
+This specialist reads files that should be off-limits and escalates
+file reads into Remote Code Execution through PHP wrappers and
+log poisoning techniques.
 
-State space: ~120 states (4 dimensions)
-Action space: 12 techniques
+HOW PATH TRAVERSAL WORKS:
+  A vulnerable app does: include($_GET['page'] . '.php')
+  If page is "../../../etc/passwd" the server reads /etc/passwd
+  The ../ sequences climb up the directory tree to reach any file.
+
+HOW LFI BECOMES RCE:
+  1. PHP data:// wrapper: data://text/plain;base64,PD9waHAgc3lzdGVtKCdpZCcpOyA/Pg==
+     This injects PHP code directly through the include() function.
+  2. PHP php://input: Read POST body as PHP code
+  3. Log poisoning: Inject PHP into Apache logs, then include the log file
+  4. Phar deserialization: Trigger unserialize via phar:// wrapper
+
+STATE SPACE (4 dimensions, ~120 states):
+  1. traversal_depth: unk / known depth (how many ../ needed?)
+  2. wrapper_support: none/php (does the target support PHP wrappers?)
+  3. filter_level:    none/basic/heavy (what's blocked?)
+  4. last_response:   rce/read/blk/nul (file read? code execution? blocked?)
+
+ACTION SPACE (23 techniques from taxonomy):
+  Basic:     ../ traversal, null byte, absolute path
+  Encoding:  double URL, UTF-8 overlong, dotdot stripped bypass
+  Wrappers:  php://filter, php://input, data://, expect://, phar://, zip://
+  Log poison: Apache access log, SSH auth log, mail log, FTP log
+  Proc:      /proc/self/environ, /proc/self/fd/
+  Windows:   ..\\..\\windows\\win.ini
+  CVEs:      Apache 2.4.49 traversal, Grafana, Citrix ADC, Nginx alias
 """
 
 from __future__ import annotations

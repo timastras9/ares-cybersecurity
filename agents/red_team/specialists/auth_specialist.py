@@ -1,9 +1,35 @@
-"""ARES - Authentication Bypass Specialist
-Finds ways past login pages: default credentials, JWT manipulation,
-parameter pollution, forced browsing, IDOR, and session fixation.
+"""ARES - Authentication Bypass Specialist (Auth)
+=============================================
+This specialist finds ways past login pages and access controls.
+It doesn't brute-force passwords — it finds LOGIC FLAWS that let
+you bypass authentication entirely.
 
-State space: ~120 states (4 dimensions)
-Action space: 12 techniques
+HOW AUTH BYPASS WORKS:
+  Web apps protect admin pages with authentication checks. This
+  specialist finds ways to skip those checks:
+
+  1. Default credentials: admin:admin, root:password (still works on 30%+ of devices)
+  2. JWT alg=none: Set the JWT algorithm to "none" to skip signature verification
+  3. Forced browsing: Just go to /admin/ directly — maybe the check is only on /login
+  4. Parameter pollution: Send role=user&role=admin — some frameworks take the last value
+  5. Header bypass: X-Forwarded-For: 127.0.0.1 — pretend you're coming from localhost
+  6. IDOR: Change user_id=1 to user_id=2 — access another user's data
+  7. Mass assignment: Add role=admin to a registration form
+  8. Token extraction: Find API keys in backup files, JS source, or error messages
+
+STATE SPACE (4 dimensions, ~120 states):
+  1. auth_type:    unk/basic/jwt/session/token (what auth mechanism?)
+  2. has_session:  yes/no (did we get a session token?)
+  3. login_found:  yes/no (did we find a login page?)
+  4. last_response: auth/partial/blk/nul (did we get in? partially? blocked?)
+
+ACTION SPACE (19 techniques):
+  Credentials:  default_creds, credential_stuff
+  JWT:          alg=none, RS256->HS256 confusion, KID injection
+  Sessions:     fixation, cookie manipulation
+  Access:       IDOR, forced browsing, parameter pollution, mass assignment
+  Headers:      X-Forwarded-For, X-Original-URL, debug headers
+  Advanced:     path bypass (/admin;/), verb tampering, token extraction
 """
 
 from __future__ import annotations
