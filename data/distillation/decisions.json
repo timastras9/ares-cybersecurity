@@ -791,6 +791,198 @@
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
       "total_steps": 29
+    },
+    {
+      "timestamp": 1775179867.802857,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI endpoints are prime command injection targets, especially /status showing system info. robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints. Backup directories often contain sensitive files or LFI vulns. CGI-bin traditionally vulnerable to command injection due to direct system interaction.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/.backup/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "shell",
+          "id",
+          "host",
+          "hostname"
+        ],
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "exec",
+          "action",
+          "file",
+          "path",
+          "config"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "download",
+          "restore",
+          "backup"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "path",
+        "auth",
+        "sqli"
+      ],
+      "auth_hints": [],
+      "reasoning": "CGI endpoints are prime command injection targets, especially /status showing system info. robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints. Backup directories often contain sensitive files or LFI vulns. CGI-bin traditionally vulnerable to command injection due to direct system interaction.",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 143.51939797401428,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 33
+    },
+    {
+      "timestamp": 1775179876.185222,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 2.269037961959839,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775179884.569851,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 2.2540009021759033,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775179892.954484,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 2.257089138031006,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775179901.339498,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 2.263430118560791,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
     }
   ],
   "playbook": {
@@ -884,18 +1076,63 @@
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
         "time": 131.90808606147766
+      },
+      {
+        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "header_bypass(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 143.51939797401428
+      },
+      {
+        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "header_bypass(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 2.269037961959839
+      },
+      {
+        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "header_bypass(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 2.2540009021759033
+      },
+      {
+        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "header_bypass(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 2.257089138031006
+      },
+      {
+        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "header_bypass(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 2.263430118560791
       }
     ],
     "auth_patterns": {
       "/cgi-bin/admin_panel?auth=granted": 5,
-      "/cgi-bin/.debug + X-Debug:ares-internal": 5
+      "/cgi-bin/.debug + X-Debug:ares-internal": 10
     },
     "endpoint_specialist_map": {
       "/cgi-bin/admin_panel": {
         "auth+cmdi": 5
       },
       "/cgi-bin/.debug": {
-        "auth+cmdi": 5
+        "auth+cmdi": 10
       }
     },
     "priority_accuracy": [
@@ -907,13 +1144,13 @@
     ],
     "param_winners": {
       "cgi-bin_admin_panel": {
-        "cmd": 25
+        "cmd": 30
       },
       "cgi-bin_.debug": {
-        "c": 20
+        "c": 30
       }
     }
   },
-  "updated": 1775179456.520017,
-  "total_decisions": 10
+  "updated": 1775179904.18867,
+  "total_decisions": 15
 }
