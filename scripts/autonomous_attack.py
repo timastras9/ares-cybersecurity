@@ -40,6 +40,15 @@ if os.path.exists(env_path):
 from tools.red.web_exploit import _http_request
 from engine.exploit_evolution import score_response
 
+# ── DQN Models — learn from every attempt ──
+try:
+    from agents.red_team.meta_coordinator import MetaCoordinator
+    from agents.red_team.specialist_base import AttackContext
+    META = MetaCoordinator()
+    RL_ON = True
+except:
+    META, RL_ON = None, False
+
 try:
     import anthropic
     AI_CLIENT = anthropic.Anthropic()
@@ -47,6 +56,34 @@ try:
 except:
     AI_CLIENT = None
     AI_AVAILABLE = False
+
+
+def rl_learn(url, status, body, rce, target, port):
+    """Feed attempt into DQN. Every request teaches the specialists."""
+    if not RL_ON or not META: return
+    payload = urllib.parse.unquote(url.split('=')[-1]) if '=' in url else ''
+    pl = payload.lower()
+    sid, tech = 'cmdi', 'unknown'
+    if any(w in pl for w in ['union','select','sleep(','1=1']): sid, tech = 'sqli', 'union_select'
+    elif any(w in pl for w in ['{{','${','<%=']): sid, tech = 'ssti', 'math_probe'
+    elif any(w in pl for w in ['../','php://','data://']): sid, tech = 'path', 'direct_traversal'
+    elif any(w in pl for w in ['O:','pickle','!!python']): sid, tech = 'deser', 'php_unserialize'
+    elif any(w in pl for w in ['admin:','role=admin','X-Forward']): sid, tech = 'auth', 'default_creds'
+    elif any(w in pl for w in ['%0a','\n','$(','`']): sid, tech = 'cmdi', 'newline_inject'
+    spec = META.specialists.get(sid)
+    if not spec: return
+    state = spec.get_specialist_state_key(AttackContext(target=target, port=port))
+    fitness = score_response(status, body)
+    reward = 10.0 if rce else (3.0 if fitness > 0.5 else (-2.0 if 'blocked' in body.lower() else -0.5))
+    spec.neural_q.update(state, tech, reward, state, done=rce, context={})
+
+
+def rl_save():
+    """Save all DQN models after attack."""
+    if RL_ON and META:
+        for s in META.specialists.values(): s.save_model()
+        total = sum(s.neural_q.training_steps for s in META.specialists.values())
+        print(f'  \033[90m  DQN models saved ({total} training steps)\033[0m', flush=True)
 
 
 async def ask_claude(system: str, prompt: str, max_tokens: int = 2000) -> str:
@@ -63,10 +100,12 @@ async def ask_claude(system: str, prompt: str, max_tokens: int = 2000) -> str:
 
 
 async def fetch(target: str, port: int, path: str, **kwargs) -> tuple:
-    """Fetch a URL. Returns (status, body, has_rce)."""
+    """Fetch a URL. Returns (status, body, has_rce).
+    Every request feeds into DQN for reinforcement learning."""
     try:
         st, body, headers = await _http_request(target, port, path, timeout=8, **kwargs)
         rce = 'uid=' in body and 'gid=' in body
+        rl_learn(path, st, body, rce, target, port)
         return st, body, rce
     except:
         return 0, '', False
@@ -392,6 +431,17 @@ async def autonomous_attack(target: str, port: int) -> dict:
     return result
 
 
+async def _attack_and_learn(target: str, port: int) -> dict:
+    """Wrapper that ALWAYS saves DQN models after attack, regardless of outcome."""
+    try:
+        result = await autonomous_attack(target, port)
+    except Exception as e:
+        result = {'success': False, 'chain': f'error: {e}', 'rounds': 0, 'duration': 0}
+    finally:
+        rl_save()  # Always save — every attempt teaches the DQN
+    return result
+
+
 async def main():
     if len(sys.argv) < 2:
         print('Usage: python3 scripts/autonomous_attack.py <target> [port]')
@@ -406,7 +456,7 @@ async def main():
     print(f'\033[91m  AI: {"ONLINE" if AI_AVAILABLE else "OFFLINE"}\033[0m', flush=True)
     print(f'\033[91m{"="*60}\033[0m\n', flush=True)
 
-    result = await autonomous_attack(target, port)
+    result = await _attack_and_learn(target, port)
 
     print(f'\n\033[91m{"="*60}\033[0m', flush=True)
     if result['success']:
