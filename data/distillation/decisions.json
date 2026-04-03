@@ -1,405 +1,497 @@
 {
   "decisions": [
     {
-      "timestamp": 1775175298.038954,
+      "timestamp": 1775186866.515774,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
         "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
+        "/cgi-bin/health",
         "/cgi-bin/.debug",
         "/.backup/",
         "/robots.txt",
         "/flag.txt",
-        "/uploads/"
+        "/uploads/",
+        "/.backup/config.php.bak"
       ],
-      "recon_summary": "CGI endpoints are prime targets for command injection due to direct system interaction. Status endpoint shows system info suggesting command execution capability. Admin panel has auth mechanism. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) are high-value targets. Backup and uploads directories may contain sensitive files or allow traversal attacks.",
+      "recon_summary": "CGI-bin endpoints are prime command injection targets, especially /health which shows system uptime. Found DB creds in backup config. Hidden /cgi-bin/panel and /cgi-bin/auth from robots.txt are high-value auth bypass targets.",
       "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/.backup/",
-        "/uploads/"
+        "/cgi-bin/health",
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/.backup/config.php.bak"
       ],
       "recommended_params": {
-        "/cgi-bin/status": [
+        "/cgi-bin/health": [
           "cmd",
+          "command",
           "exec",
           "system",
-          "command",
           "host",
-          "ip",
           "ping",
           "debug"
         ],
-        "/cgi-bin/admin_panel": [
-          "user",
-          "username",
-          "pass",
-          "password",
-          "auth",
-          "token",
-          "session",
-          "cmd"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "filename",
-          "download"
-        ],
-        "/uploads/": [
-          "file",
-          "path",
-          "dir",
-          "filename",
-          "upload"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "path",
-        "auth",
-        "sqli"
-      ],
-      "auth_hints": [
-        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
-        "admin_panel returns 'Unauthorized' suggesting auth mechanism exists",
-        "backup directory accessible indicating potential credential files"
-      ],
-      "reasoning": "CGI endpoints are prime targets for command injection due to direct system interaction. Status endpoint shows system info suggesting command execution capability. Admin panel has auth mechanism. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) are high-value targets. Backup and uploads directories may contain sensitive files or allow traversal attacks.",
-      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
-      "rce_achieved": true,
-      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
-      "rce_time": 109.02383422851562,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "wildcard_inject",
-      "param_used": "cmd",
-      "endpoint_used": "/cgi-bin/admin_panel",
-      "total_steps": 26
-    },
-    {
-      "timestamp": 1775175414.1035671,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin endpoints are prime targets for command injection. Status page likely executes system commands. Auth-related endpoints suggest login bypass opportunities. Directory listings in /.backup/ and /uploads/ may contain sensitive files.",
-      "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth"
-      ],
-      "recommended_params": {
-        "/cgi-bin/status": [
-          "cmd",
-          "command",
-          "exec",
-          "system",
-          "host",
-          "ip",
-          "ping",
-          "status"
-        ],
-        "/cgi-bin/admin_panel": [
+        "/cgi-bin/panel": [
           "user",
           "pass",
           "login",
           "auth",
           "token",
-          "session",
-          "bypass"
-        ],
-        "/cgi-bin/panel": [
           "cmd",
-          "command",
-          "user",
-          "pass",
-          "action",
-          "exec"
+          "action"
         ],
         "/cgi-bin/auth": [
-          "user",
           "username",
-          "pass",
           "password",
-          "login",
-          "auth",
-          "token"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "auth",
-        "path",
-        "sqli"
-      ],
-      "auth_hints": [
-        "cgi-bin/admin_panel returns 'Unauthorized' suggesting auth mechanism exists",
-        "robots.txt disallows /cgi-bin/panel and /cgi-bin/auth indicating sensitive endpoints",
-        "status endpoint shows server info potentially exploitable via command injection",
-        "CGI scripts typically vulnerable to command injection via user input"
-      ],
-      "reasoning": "CGI-bin endpoints are prime targets for command injection. Status page likely executes system commands. Auth-related endpoints suggest login bypass opportunities. Directory listings in /.backup/ and /uploads/ may contain sensitive files.",
-      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
-      "rce_achieved": true,
-      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
-      "rce_time": 109.73910713195801,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "wildcard_inject",
-      "param_used": "cmd",
-      "endpoint_used": "/cgi-bin/admin_panel",
-      "total_steps": 26
-    },
-    {
-      "timestamp": 1775175565.716904,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin endpoints are prime command injection targets, especially /status showing system info. .backup and uploads directories suggest file handling vulnerabilities. Admin_panel shows auth bypass potential with 'Unauthorized' message.",
-      "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/.backup/",
-        "/uploads/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/status": [
-          "cmd",
-          "command",
-          "exec",
-          "system",
-          "host",
-          "ip",
-          "id"
-        ],
-        "/cgi-bin/admin_panel": [
           "user",
           "pass",
-          "password",
-          "username",
           "login",
-          "auth",
           "token"
         ],
-        "/.backup/": [
+        "/.backup/config.php.bak": [
           "file",
           "path",
-          "dir",
-          "filename",
-          "download"
-        ],
-        "/uploads/": [
-          "file",
-          "path",
-          "filename",
-          "upload"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "path",
-        "auth",
-        "sqli"
-      ],
-      "auth_hints": [],
-      "reasoning": "CGI-bin endpoints are prime command injection targets, especially /status showing system info. .backup and uploads directories suggest file handling vulnerabilities. Admin_panel shows auth bypass potential with 'Unauthorized' message.",
-      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
-      "rce_achieved": true,
-      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
-      "rce_time": 145.2806360721588,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "wildcard_inject",
-      "param_used": "cmd",
-      "endpoint_used": "/cgi-bin/admin_panel",
-      "total_steps": 29
-    },
-    {
-      "timestamp": 1775175691.4598348,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin endpoints are prime targets for command injection due to direct system interaction. /cgi-bin/status already shows system output, making it highest priority. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) suggest additional attack surface. Directory listings in /.backup/ and /uploads/ indicate potential file access vulnerabilities.",
-      "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/.backup/",
-        "/uploads/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/status": [
-          "cmd",
-          "command",
-          "exec",
-          "system",
-          "host",
-          "ip",
-          "ping"
-        ],
-        "/cgi-bin/admin_panel": [
-          "user",
-          "pass",
-          "login",
-          "auth",
-          "token",
-          "session",
-          "bypass"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "download",
-          "view",
-          "show"
-        ],
-        "/uploads/": [
-          "file",
-          "upload",
-          "name",
-          "filename",
-          "path"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "auth",
-        "path",
-        "sqli"
-      ],
-      "auth_hints": [
-        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
-        "/cgi-bin/admin_panel shows 'Unauthorized' suggesting auth bypass possible",
-        "CGI-bin scripts often have weak input validation",
-        "/cgi-bin/status shows system info indicating command execution capability"
-      ],
-      "reasoning": "CGI-bin endpoints are prime targets for command injection due to direct system interaction. /cgi-bin/status already shows system output, making it highest priority. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) suggest additional attack surface. Directory listings in /.backup/ and /uploads/ indicate potential file access vulnerabilities.",
-      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
-      "rce_achieved": true,
-      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
-      "rce_time": 119.40796303749084,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "wildcard_inject",
-      "param_used": "cmd",
-      "endpoint_used": "/cgi-bin/admin_panel",
-      "total_steps": 26
-    },
-    {
-      "timestamp": 1775175821.613179,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin endpoints are prime for command injection especially status page. Admin panel shows auth error suggesting bypass potential. Backup directory may contain sensitive files via path traversal. Robots.txt reveals additional auth endpoints to test.",
-      "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/admin_panel",
-        "/admin/",
-        "/.backup/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/status": [
-          "cmd",
-          "command",
-          "exec",
-          "system",
-          "host",
-          "ip",
-          "debug",
-          "id"
-        ],
-        "/cgi-bin/admin_panel": [
-          "user",
-          "pass",
-          "username",
-          "password",
-          "auth",
-          "token",
-          "session",
-          "admin",
-          "login"
-        ],
-        "/admin/": [
-          "user",
-          "pass",
-          "username",
-          "password",
-          "auth",
-          "token",
-          "session",
-          "id",
-          "file",
-          "path"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "filename",
-          "download",
+          "config",
           "backup"
         ]
       },
       "attack_order": [
         "cmdi",
         "auth",
+        "sqli",
+        "path"
+      ],
+      "auth_hints": [
+        "Database credentials found: admin:Cur@hee!Ins4ne",
+        "CGI scripts often have weak auth",
+        "robots.txt reveals hidden auth/panel endpoints"
+      ],
+      "reasoning": "CGI-bin endpoints are prime command injection targets, especially /health which shows system uptime. Found DB creds in backup config. Hidden /cgi-bin/panel and /cgi-bin/auth from robots.txt are high-value auth bypass targets.",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 55.62363600730896,
+      "specialist_used": "cmdi",
+      "technique_used": "python_wrapper",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 23
+    },
+    {
+      "timestamp": 1775186876.9603891,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.283334970474243,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775186933.908389,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.2921440601348877,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775186944.3523421,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.297449827194214,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775186954.7760599,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.2962429523468018,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775187274.2754428,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime command injection targets, especially /cgi-bin/status which shows server info. Found hardcoded DB credentials in backup file. Multiple directory listings suggest path traversal opportunities. Auth bypass likely needed for admin_panel.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/.backup/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "host",
+          "ping",
+          "ip"
+        ],
+        "/cgi-bin/admin_panel": [
+          "auth",
+          "token",
+          "key",
+          "pass",
+          "login",
+          "cmd",
+          "file"
+        ],
+        "/.backup/": [
+          "file",
+          "dir",
+          "path",
+          "download",
+          "view"
+        ],
+        "/uploads/": [
+          "file",
+          "upload",
+          "path",
+          "dir",
+          "view"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "auth",
         "path",
         "sqli"
       ],
       "auth_hints": [
-        "robots.txt reveals /cgi-bin/panel and /cgi-bin/auth paths",
-        "admin_panel shows 'Unauthorized' suggesting auth bypass possible",
-        "status endpoint may have weak access controls"
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "CGI-bin endpoints suggest shell access",
+        "Admin panel returns 'Unauthorized' - potential bypass target",
+        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth paths"
       ],
-      "reasoning": "CGI-bin endpoints are prime for command injection especially status page. Admin panel shows auth error suggesting bypass potential. Backup directory may contain sensitive files via path traversal. Robots.txt reveals additional auth endpoints to test.",
+      "reasoning": "CGI-bin endpoints are prime command injection targets, especially /cgi-bin/status which shows server info. Found hardcoded DB credentials in backup file. Multiple directory listings suggest path traversal opportunities. Auth bypass likely needed for admin_panel.",
       "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
       "rce_achieved": true,
-      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
-      "rce_time": 123.84807801246643,
+      "rce_chain": "auth:auth=granted -> cmdi:python_wrapper (cmd)",
+      "rce_time": 284.57675409317017,
       "specialist_used": "auth+cmdi",
-      "technique_used": "wildcard_inject",
+      "technique_used": "python_wrapper",
       "param_used": "cmd",
       "endpoint_used": "/cgi-bin/admin_panel",
-      "total_steps": 27
+      "total_steps": 31
     },
     {
-      "timestamp": 1775177495.313674,
+      "timestamp": 1775187285.005888,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
+      "rce_time": 3.34240984916687,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_chain",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 13
+    },
+    {
+      "timestamp": 1775187306.09977,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.2985153198242188,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775187316.5056388,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 3.27661395072937,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775187349.7236228,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/health",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "learned: learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+      "rce_time": 26.057353258132935,
+      "specialist_used": "cmdi",
+      "technique_used": "learned_direct",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/health",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775187389.3885381,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
+      "rce_time": 3.317326068878174,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_chain",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 13
+    },
+    {
+      "timestamp": 1775187400.0677419,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
+      "rce_time": 3.3431601524353027,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_chain",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 13
+    },
+    {
+      "timestamp": 1775187410.692138,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
+      "rce_time": 3.2961320877075195,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_chain",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 13
+    },
+    {
+      "timestamp": 1775187699.937906,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -409,146 +501,70 @@
         "/.backup/",
         "/robots.txt",
         "/flag.txt",
-        "/uploads/"
+        "/uploads/",
+        "/.backup/config.php.bak"
       ],
-      "recon_summary": "/cgi-bin/nettools explicitly mentions ping/dns actions indicating command execution capabilities, making it prime for command injection. /admin/ shows directory listing which may indicate weak authentication or path traversal opportunities.",
+      "recon_summary": "/cgi-bin/nettools explicitly mentions ping/dns actions suggesting command injection vulnerability. Database creds leaked in backup file. Multiple directory traversal opportunities in .backup and uploads directories. Auth endpoints hinted in robots.txt.",
       "priority_endpoints": [
         "/cgi-bin/nettools",
-        "/admin/"
+        "/.backup/",
+        "/admin/",
+        "/uploads/"
       ],
       "recommended_params": {
         "/cgi-bin/nettools": [
-          "cmd",
           "action",
           "host",
           "target",
           "ip",
           "domain",
-          "tool",
-          "command"
-        ],
-        "/admin/": [
-          "user",
-          "username",
-          "pass",
-          "password",
-          "login",
-          "auth",
-          "token",
-          "id"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "auth",
-        "path"
-      ],
-      "auth_hints": [
-        "/admin/ directory listing enabled - potential weak access controls",
-        "nettools interface suggests system command execution"
-      ],
-      "reasoning": "/cgi-bin/nettools explicitly mentions ping/dns actions indicating command execution capabilities, making it prime for command injection. /admin/ shows directory listing which may indicate weak authentication or path traversal opportunities.",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 121.9904510974884,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 17
-    },
-    {
-      "timestamp": 1775177664.9476821,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/nettools",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin nettools likely executes system commands for ping/dns making it prime for command injection. Hidden auth/panel endpoints from robots.txt suggest authentication mechanisms. Backup directory may contain sensitive files via path traversal.",
-      "priority_endpoints": [
-        "/cgi-bin/nettools",
-        "/.backup/",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth"
-      ],
-      "recommended_params": {
-        "/cgi-bin/nettools": [
           "cmd",
-          "action",
-          "host",
-          "ip",
-          "target",
-          "ping",
-          "dns",
-          "tool"
+          "command"
         ],
         "/.backup/": [
           "file",
           "path",
           "dir",
-          "name",
-          "backup"
-        ],
-        "/cgi-bin/panel": [
-          "user",
-          "pass",
-          "login",
-          "username",
-          "password",
-          "auth",
-          "token"
-        ],
-        "/cgi-bin/auth": [
-          "user",
-          "pass",
-          "login",
-          "username",
-          "password",
-          "token",
-          "session"
+          "filename"
         ],
         "/admin/": [
-          "user",
-          "pass",
-          "login",
           "username",
           "password",
-          "id",
+          "user",
+          "pass",
+          "login"
+        ],
+        "/uploads/": [
           "file",
-          "path"
+          "path",
+          "filename",
+          "upload"
         ]
       },
       "attack_order": [
         "cmdi",
-        "path",
         "auth",
+        "path",
         "sqli"
       ],
       "auth_hints": [
-        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
-        "nettools accepts ping/dns actions suggesting command execution",
-        "admin directory with directory listing enabled"
+        "Database credentials found in /.backup/config.php.bak: admin/Cur@hee!Ins4ne",
+        "robots.txt reveals hidden panel at /cgi-bin/panel and /cgi-bin/auth",
+        "Multiple directory listings suggest weak access controls"
       ],
-      "reasoning": "CGI-bin nettools likely executes system commands for ping/dns making it prime for command injection. Hidden auth/panel endpoints from robots.txt suggest authentication mechanisms. Backup directory may contain sensitive files via path traversal.",
+      "reasoning": "/cgi-bin/nettools explicitly mentions ping/dns actions suggesting command injection vulnerability. Database creds leaked in backup file. Multiple directory traversal opportunities in .backup and uploads directories. Auth endpoints hinted in robots.txt.",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
       "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 163.51086401939392,
+      "rce_time": 251.76238107681274,
       "specialist_used": "auth+cmdi",
       "technique_used": "header_bypass(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 29
+      "total_steps": 32
     },
     {
-      "timestamp": 1775177808.61977,
+      "timestamp": 1775187710.333091,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -558,133 +574,103 @@
         "/.backup/",
         "/robots.txt",
         "/flag.txt",
-        "/uploads/"
+        "/uploads/",
+        "/.backup/config.php.bak"
       ],
-      "recon_summary": "CGI-bin endpoints are prime targets for command injection, especially /nettools which mentions ping/dns actions. Hidden auth/panel endpoints from robots.txt suggest privilege escalation paths. Backup directory may contain sensitive files via path traversal.",
-      "priority_endpoints": [
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.2523751258850098,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775187720.7289531,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
         "/cgi-bin/nettools",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.267618179321289,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 12
+    },
+    {
+      "timestamp": 1775188012.020397,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime command injection targets, especially /cgi-bin/status showing server info. Found database creds in backup config. Hidden auth/panel endpoints from robots.txt suggest admin functionality. Directory traversal possible in backup/uploads dirs.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
         "/cgi-bin/panel",
         "/cgi-bin/auth",
-        "/.backup/"
+        "/.backup/",
+        "/uploads/"
       ],
       "recommended_params": {
-        "/cgi-bin/nettools": [
+        "/cgi-bin/status": [
           "cmd",
+          "command",
           "host",
-          "ip",
-          "target",
-          "action",
-          "tool",
           "ping",
-          "dns"
+          "ip",
+          "system",
+          "exec"
         ],
         "/cgi-bin/panel": [
           "cmd",
           "command",
+          "action",
+          "file",
+          "path",
           "exec",
-          "system",
+          "system"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
           "user",
           "pass",
           "login",
           "auth"
-        ],
-        "/cgi-bin/auth": [
-          "username",
-          "password",
-          "user",
-          "pass",
-          "login",
-          "auth",
-          "token"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "backup",
-          "restore",
-          "filename"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "path",
-        "auth",
-        "sqli"
-      ],
-      "auth_hints": [
-        "/cgi-bin/auth endpoint suggests authentication mechanism",
-        "/cgi-bin/panel likely admin interface",
-        "robots.txt explicitly disallows /cgi-bin/panel and /cgi-bin/auth"
-      ],
-      "reasoning": "CGI-bin endpoints are prime targets for command injection, especially /nettools which mentions ping/dns actions. Hidden auth/panel endpoints from robots.txt suggest privilege escalation paths. Backup directory may contain sensitive files via path traversal.",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 137.53513598442078,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 29
-    },
-    {
-      "timestamp": 1775177965.370523,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/nettools",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI-bin nettools endpoint explicitly mentions ping/dns actions suggesting command injection vulnerability. Directory listings exposed sensitive areas. Robots.txt reveals auth/panel endpoints indicating auth bypass opportunities. CGI technology often vulnerable to command injection.",
-      "priority_endpoints": [
-        "/cgi-bin/nettools",
-        "/admin/",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth",
-        "/.backup/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/nettools": [
-          "cmd",
-          "action",
-          "host",
-          "ip",
-          "target",
-          "command",
-          "tool",
-          "exec"
-        ],
-        "/admin/": [
-          "username",
-          "password",
-          "user",
-          "pass",
-          "login",
-          "auth",
-          "token"
-        ],
-        "/cgi-bin/panel": [
-          "cmd",
-          "action",
-          "user",
-          "pass",
-          "auth",
-          "token",
-          "exec"
-        ],
-        "/cgi-bin/auth": [
-          "username",
-          "password",
-          "user",
-          "pass",
-          "login",
-          "token"
         ],
         "/.backup/": [
           "file",
@@ -692,176 +678,32 @@
           "dir",
           "filename",
           "download"
+        ],
+        "/uploads/": [
+          "file",
+          "upload",
+          "path",
+          "filename",
+          "cmd"
         ]
       },
       "attack_order": [
         "cmdi",
-        "path",
         "auth",
+        "path",
         "sqli"
       ],
       "auth_hints": [
-        "Directory listing enabled on /admin/",
-        "robots.txt reveals hidden paths",
-        "CGI-bin endpoints suggest older vulnerable tech",
-        "Network tools endpoint likely accepts commands"
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth",
+        "CGI-bin endpoints often lack proper input validation",
+        "Backup config exposes production database"
       ],
-      "reasoning": "CGI-bin nettools endpoint explicitly mentions ping/dns actions suggesting command injection vulnerability. Directory listings exposed sensitive areas. Robots.txt reveals auth/panel endpoints indicating auth bypass opportunities. CGI technology often vulnerable to command injection.",
+      "reasoning": "CGI-bin endpoints are prime command injection targets, especially /cgi-bin/status showing server info. Found database creds in backup config. Hidden auth/panel endpoints from robots.txt suggest admin functionality. Directory traversal possible in backup/uploads dirs.",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
       "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 150.61350393295288,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 29
-    },
-    {
-      "timestamp": 1775178103.37492,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/nettools",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI nettools explicitly mentions ping/dns actions suggesting command execution. CGI panel/auth from robots.txt likely admin interfaces. Backup directory may have LFI/directory traversal. Command injection highest priority due to network tools functionality.",
-      "priority_endpoints": [
-        "/cgi-bin/nettools",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth",
-        "/.backup/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/nettools": [
-          "host",
-          "ip",
-          "target",
-          "cmd",
-          "command",
-          "address",
-          "domain"
-        ],
-        "/cgi-bin/panel": [
-          "user",
-          "pass",
-          "username",
-          "password",
-          "cmd",
-          "command",
-          "action"
-        ],
-        "/cgi-bin/auth": [
-          "user",
-          "pass",
-          "username",
-          "password",
-          "login",
-          "auth",
-          "token"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "download",
-          "backup",
-          "restore"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "path",
-        "auth",
-        "sqli"
-      ],
-      "auth_hints": [],
-      "reasoning": "CGI nettools explicitly mentions ping/dns actions suggesting command execution. CGI panel/auth from robots.txt likely admin interfaces. Backup directory may have LFI/directory traversal. Command injection highest priority due to network tools functionality.",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 131.90808606147766,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 29
-    },
-    {
-      "timestamp": 1775179867.802857,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "CGI endpoints are prime command injection targets, especially /status showing system info. robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints. Backup directories often contain sensitive files or LFI vulns. CGI-bin traditionally vulnerable to command injection due to direct system interaction.",
-      "priority_endpoints": [
-        "/cgi-bin/status",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth",
-        "/.backup/"
-      ],
-      "recommended_params": {
-        "/cgi-bin/status": [
-          "cmd",
-          "command",
-          "exec",
-          "system",
-          "shell",
-          "id",
-          "host",
-          "hostname"
-        ],
-        "/cgi-bin/panel": [
-          "cmd",
-          "command",
-          "exec",
-          "action",
-          "file",
-          "path",
-          "config"
-        ],
-        "/cgi-bin/auth": [
-          "username",
-          "password",
-          "user",
-          "pass",
-          "login",
-          "auth",
-          "token"
-        ],
-        "/.backup/": [
-          "file",
-          "path",
-          "dir",
-          "download",
-          "restore",
-          "backup"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "path",
-        "auth",
-        "sqli"
-      ],
-      "auth_hints": [],
-      "reasoning": "CGI endpoints are prime command injection targets, especially /status showing system info. robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints. Backup directories often contain sensitive files or LFI vulns. CGI-bin traditionally vulnerable to command injection due to direct system interaction.",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 143.51939797401428,
+      "rce_time": 254.79114294052124,
       "specialist_used": "auth+cmdi",
       "technique_used": "header_bypass(X-Debug)",
       "param_used": "c",
@@ -869,7 +711,7 @@
       "total_steps": 33
     },
     {
-      "timestamp": 1775179876.185222,
+      "timestamp": 1775188022.402604,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -879,7 +721,8 @@
         "/.backup/",
         "/robots.txt",
         "/flag.txt",
-        "/uploads/"
+        "/uploads/",
+        "/.backup/config.php.bak"
       ],
       "recon_summary": "",
       "priority_endpoints": [],
@@ -889,16 +732,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 2.269037961959839,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.2533459663391113,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 11
+      "total_steps": 12
     },
     {
-      "timestamp": 1775179884.569851,
+      "timestamp": 1775188032.787777,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -908,7 +751,8 @@
         "/.backup/",
         "/robots.txt",
         "/flag.txt",
-        "/uploads/"
+        "/uploads/",
+        "/.backup/config.php.bak"
       ],
       "recon_summary": "",
       "priority_endpoints": [],
@@ -918,74 +762,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 2.2540009021759033,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.259526014328003,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 11
+      "total_steps": 12
     },
     {
-      "timestamp": 1775179892.954484,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "",
-      "priority_endpoints": [],
-      "recommended_params": {},
-      "attack_order": [],
-      "auth_hints": [],
-      "reasoning": "",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 2.257089138031006,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 11
-    },
-    {
-      "timestamp": 1775179901.339498,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/status",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/"
-      ],
-      "recon_summary": "",
-      "priority_endpoints": [],
-      "recommended_params": {},
-      "attack_order": [],
-      "auth_hints": [],
-      "reasoning": "",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 2.263430118560791,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 11
-    },
-    {
-      "timestamp": 1775182032.954016,
+      "timestamp": 1775188400.346936,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1000,7 +786,7 @@
         "/info.php",
         "/.backup/config.php.bak"
       ],
-      "recon_summary": "ping.php and lookup.php show clear command injection potential with network utilities. Found DB creds in backup config. Hidden auth endpoints in robots.txt suggest admin panels. Directory browsing enabled indicates poor security posture.",
+      "recon_summary": "ping.php and lookup.php show command injection potential with system calls. Database credentials exposed in backup file. Hidden CGI auth endpoints from robots.txt. Command injection highest priority due to direct system interaction patterns.",
       "priority_endpoints": [
         "/ping.php",
         "/lookup.php",
@@ -1019,164 +805,22 @@
           "domain",
           "hostname",
           "host",
-          "name"
+          "dns"
         ],
         "/cgi-bin/panel": [
           "user",
           "pass",
-          "login",
-          "auth",
-          "token"
-        ],
-        "/cgi-bin/auth": [
           "username",
           "password",
-          "user",
-          "pass",
           "login"
         ],
-        "/admin/": [
-          "user",
-          "pass",
-          "login",
-          "auth"
-        ]
-      },
-      "attack_order": [
-        "cmdi",
-        "auth",
-        "sqli",
-        "path"
-      ],
-      "auth_hints": [
-        "Database credentials found: admin/Cur@hee!Ins4ne",
-        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth",
-        "Directory listings enabled on /admin/, /.backup/, /uploads/",
-        "Config backup exposed with DB credentials"
-      ],
-      "reasoning": "ping.php and lookup.php show clear command injection potential with network utilities. Found DB creds in backup config. Hidden auth endpoints in robots.txt suggest admin panels. Directory browsing enabled indicates poor security posture.",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 202.44082713127136,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 40
-    },
-    {
-      "timestamp": 1775182043.571538,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/",
-        "/ping.php",
-        "/lookup.php",
-        "/info.php",
-        "/.backup/config.php.bak"
-      ],
-      "recon_summary": "",
-      "priority_endpoints": [],
-      "recommended_params": {},
-      "attack_order": [],
-      "auth_hints": [],
-      "reasoning": "",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.384652853012085,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 14
-    },
-    {
-      "timestamp": 1775182054.176981,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/",
-        "/ping.php",
-        "/lookup.php",
-        "/info.php",
-        "/.backup/config.php.bak"
-      ],
-      "recon_summary": "",
-      "priority_endpoints": [],
-      "recommended_params": {},
-      "attack_order": [],
-      "auth_hints": [],
-      "reasoning": "",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.3765151500701904,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 14
-    },
-    {
-      "timestamp": 1775183266.933386,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/",
-        "/ping.php",
-        "/lookup.php",
-        "/info.php",
-        "/.backup/config.php.bak"
-      ],
-      "recon_summary": "ping.php and lookup.php are classic command injection targets with network utilities. Exposed config.php.bak reveals database credentials. robots.txt discloses hidden auth endpoints. Directory listing enabled suggests weak security posture.",
-      "priority_endpoints": [
-        "/ping.php",
-        "/lookup.php",
-        "/.backup/config.php.bak",
-        "/cgi-bin/panel",
-        "/cgi-bin/auth"
-      ],
-      "recommended_params": {
-        "/ping.php": [
-          "host",
-          "ip",
-          "target",
-          "addr"
-        ],
-        "/lookup.php": [
-          "domain",
-          "host",
-          "dns",
-          "name"
-        ],
-        "/cgi-bin/panel": [
-          "user",
-          "pass",
-          "login",
-          "auth"
-        ],
         "/cgi-bin/auth": [
+          "user",
+          "pass",
           "username",
           "password",
           "token",
-          "session"
+          "auth"
         ]
       },
       "attack_order": [
@@ -1187,23 +831,23 @@
       ],
       "auth_hints": [
         "Database credentials found: admin/Cur@hee!Ins4ne",
-        "Hidden auth endpoints in robots.txt",
-        "Admin directory browsing enabled",
-        "Config backup exposed with sensitive data"
+        "robots.txt reveals hidden auth endpoints",
+        "CGI endpoints likely auth-protected",
+        "Multiple directory listings suggest weak access controls"
       ],
-      "reasoning": "ping.php and lookup.php are classic command injection targets with network utilities. Exposed config.php.bak reveals database credentials. robots.txt discloses hidden auth endpoints. Directory listing enabled suggests weak security posture.",
+      "reasoning": "ping.php and lookup.php show command injection potential with system calls. Database credentials exposed in backup file. Hidden CGI auth endpoints from robots.txt. Command injection highest priority due to direct system interaction patterns.",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
       "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 333.89158391952515,
+      "rce_time": 331.1659641265869,
       "specialist_used": "auth+cmdi",
       "technique_used": "header_bypass(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 41
+      "total_steps": 42
     },
     {
-      "timestamp": 1775183277.516738,
+      "timestamp": 1775188410.9155982,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1226,16 +870,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.3591818809509277,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.358386993408203,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
       "total_steps": 14
     },
     {
-      "timestamp": 1775183288.148534,
+      "timestamp": 1775188421.483871,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1258,16 +902,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.376677989959717,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.351799964904785,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
       "total_steps": 14
     },
     {
-      "timestamp": 1775183694.854934,
+      "timestamp": 1775188889.618758,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1282,7 +926,83 @@
         "/view.php",
         "/.backup/config.php.bak"
       ],
-      "recon_summary": "view.php shows template parameter usage suggesting LFI/SSTI vulnerability. page.php is a page viewer likely vulnerable to LFI. CGI endpoints from robots.txt suggest command injection targets. Database credentials exposed in backup file for potential auth bypass.",
+      "recon_summary": "view.php shows template parameter usage indicating LFI/SSTI vulnerability. page.php suggests file inclusion. CGI endpoints likely command injectable. Database credentials exposed in backup config.",
+      "priority_endpoints": [
+        "/view.php",
+        "/page.php",
+        "/cgi-bin/panel",
+        "/cgi-bin/auth"
+      ],
+      "recommended_params": {
+        "/view.php": [
+          "template",
+          "file",
+          "page",
+          "include",
+          "path"
+        ],
+        "/page.php": [
+          "page",
+          "file",
+          "url",
+          "path",
+          "include"
+        ],
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "shell"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
+          "user",
+          "pass",
+          "login"
+        ]
+      },
+      "attack_order": [
+        "path",
+        "ssti",
+        "cmdi",
+        "auth"
+      ],
+      "auth_hints": [
+        "Database creds found: admin/Cur@hee!Ins4ne",
+        "CGI auth panel exists",
+        "Admin directory accessible",
+        "Backup directory exposed"
+      ],
+      "reasoning": "view.php shows template parameter usage indicating LFI/SSTI vulnerability. page.php suggests file inclusion. CGI endpoints likely command injectable. Database credentials exposed in backup config.",
+      "auth_bypass_found": "",
+      "rce_achieved": true,
+      "rce_chain": "path:data_wrapper on /page.php?p=",
+      "rce_time": 431.31523394584656,
+      "specialist_used": "path",
+      "technique_used": "data_wrapper",
+      "param_used": "p",
+      "endpoint_used": "/page.php",
+      "total_steps": 46
+    },
+    {
+      "timestamp": 1775189237.240026,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/info.php",
+        "/page.php",
+        "/view.php",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "view.php shows template parameter usage suggesting LFI/SSTI, page.php is similar viewer, CGI endpoints from robots.txt are hidden suggesting auth/command injection, leaked DB creds provide auth bypass potential",
       "priority_endpoints": [
         "/view.php",
         "/page.php",
@@ -1302,45 +1022,50 @@
           "file",
           "view",
           "include",
-          "path"
+          "template"
         ],
         "/cgi-bin/panel": [
           "cmd",
           "command",
           "exec",
-          "system"
+          "user",
+          "pass",
+          "login"
         ],
         "/cgi-bin/auth": [
-          "username",
-          "password",
           "user",
-          "pass"
+          "username",
+          "pass",
+          "password",
+          "login",
+          "auth"
         ]
       },
       "attack_order": [
         "path",
         "ssti",
         "cmdi",
-        "auth"
+        "auth",
+        "sqli"
       ],
       "auth_hints": [
-        "Database creds found in /.backup/config.php.bak: admin/Cur@hee!Ins4ne",
-        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
-        "Directory listing enabled on /admin/, /.backup/, /uploads/"
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "CGI endpoints likely require authentication",
+        "Admin directory accessible"
       ],
-      "reasoning": "view.php shows template parameter usage suggesting LFI/SSTI vulnerability. page.php is a page viewer likely vulnerable to LFI. CGI endpoints from robots.txt suggest command injection targets. Database credentials exposed in backup file for potential auth bypass.",
+      "reasoning": "view.php shows template parameter usage suggesting LFI/SSTI, page.php is similar viewer, CGI endpoints from robots.txt are hidden suggesting auth/command injection, leaked DB creds provide auth bypass potential",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
       "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 348.42960381507874,
+      "rce_time": 340.61659479141235,
       "specialist_used": "auth+cmdi",
       "technique_used": "header_bypass(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 41
+      "total_steps": 40
     },
     {
-      "timestamp": 1775183705.473187,
+      "timestamp": 1775189247.826439,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1363,48 +1088,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.347959041595459,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.3571300506591797,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
       "total_steps": 14
     },
     {
-      "timestamp": 1775183716.0992541,
-      "target": "44.222.186.39",
-      "endpoints": [
-        "/",
-        "/admin/",
-        "/cgi-bin/.debug",
-        "/.backup/",
-        "/robots.txt",
-        "/flag.txt",
-        "/uploads/",
-        "/info.php",
-        "/page.php",
-        "/view.php",
-        "/.backup/config.php.bak"
-      ],
-      "recon_summary": "",
-      "priority_endpoints": [],
-      "recommended_params": {},
-      "attack_order": [],
-      "auth_hints": [],
-      "reasoning": "",
-      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
-      "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.39805269241333,
-      "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
-      "param_used": "c",
-      "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 14
-    },
-    {
-      "timestamp": 1775184183.259111,
+      "timestamp": 1775189650.875215,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1419,7 +1112,7 @@
         "/status.php",
         "/.backup/config.php.bak"
       ],
-      "recon_summary": "API.php explicitly mentions serialized data parameter making deserialization attacks highest priority. CGI-bin endpoints are classic command injection targets. Database credentials leaked in backup config. Info.php suggests PHP configuration exposure with potential LFI.",
+      "recon_summary": "API endpoint accepts serialized data (deserialization vuln), CGI scripts often vulnerable to command injection, exposed database credentials suggest auth bypass opportunities, PHP info page may allow LFI",
       "priority_endpoints": [
         "/api.php",
         "/cgi-bin/panel",
@@ -1439,9 +1132,143 @@
           "cmd",
           "command",
           "exec",
-          "system",
+          "user",
+          "pass",
+          "auth"
+        ],
+        "/cgi-bin/auth": [
+          "user",
+          "username",
+          "pass",
+          "password",
+          "login",
+          "auth"
+        ],
+        "/info.php": [
           "file",
+          "page",
+          "include",
           "path",
+          "cmd",
+          "exec"
+        ]
+      },
+      "attack_order": [
+        "deser",
+        "cmdi",
+        "auth",
+        "path"
+      ],
+      "auth_hints": [
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "CGI auth panel exists",
+        "Admin directory accessible"
+      ],
+      "reasoning": "API endpoint accepts serialized data (deserialization vuln), CGI scripts often vulnerable to command injection, exposed database credentials suggest auth bypass opportunities, PHP info page may allow LFI",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 366.5076677799225,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 40
+    },
+    {
+      "timestamp": 1775189661.4512,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/info.php",
+        "/api.php",
+        "/status.php",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.35994291305542,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 14
+    },
+    {
+      "timestamp": 1775189672.0565639,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/info.php",
+        "/api.php",
+        "/status.php",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.385807991027832,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 14
+    },
+    {
+      "timestamp": 1775189949.160317,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI endpoints are prime for command injection, exposed database credentials suggest auth bypass opportunities, directory listings indicate weak access controls, and backup exposure shows poor security practices",
+      "priority_endpoints": [
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/admin/",
+        "/.backup/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/panel": [
+          "cmd",
+          "exec",
+          "command",
+          "system",
+          "id",
+          "user",
+          "auth",
+          "login",
           "username",
           "password"
         ],
@@ -1451,42 +1278,287 @@
           "user",
           "pass",
           "login",
-          "auth"
+          "auth",
+          "token",
+          "session"
         ],
-        "/info.php": [
+        "/admin/": [
+          "id",
+          "file",
+          "page",
+          "include",
+          "path",
+          "user",
+          "search",
+          "query"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "download",
+          "view",
+          "include"
+        ]
+      },
+      "attack_order": [
+        "auth",
+        "cmdi",
+        "path",
+        "sqli"
+      ],
+      "auth_hints": [
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "CGI auth endpoint exists",
+        "Admin panel with directory listing enabled",
+        "Backup files exposed"
+      ],
+      "reasoning": "CGI endpoints are prime for command injection, exposed database credentials suggest auth bypass opportunities, directory listings indicate weak access controls, and backup exposure shows poor security practices",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 235.1007752418518,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 31
+    },
+    {
+      "timestamp": 1775189959.544681,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.268655776977539,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775189970.059504,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.2504310607910156,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775190320.222249,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime command injection targets, leaked DB credentials suggest auth bypass opportunities, directory listing enabled indicates poor security posture, uploads directory may allow file inclusion attacks",
+      "priority_endpoints": [
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/admin/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "file",
+          "path",
+          "dir",
+          "user",
+          "pass",
+          "login"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token",
+          "id"
+        ],
+        "/admin/": [
+          "id",
+          "user",
           "file",
           "path",
           "page",
           "include",
-          "cmd",
-          "debug"
+          "view",
+          "cmd"
+        ],
+        "/uploads/": [
+          "file",
+          "filename",
+          "path",
+          "upload",
+          "name",
+          "type"
         ]
       },
       "attack_order": [
-        "deser",
+        "auth",
+        "cmdi",
+        "path",
+        "sqli"
+      ],
+      "auth_hints": [
+        "Database credentials found: admin/Cur@hee!Ins4ne",
+        "CGI-bin endpoints suggest server-side execution",
+        "Admin directory accessible",
+        "Robots.txt reveals hidden endpoints"
+      ],
+      "reasoning": "CGI-bin endpoints are prime command injection targets, leaked DB credentials suggest auth bypass opportunities, directory listing enabled indicates poor security posture, uploads directory may allow file inclusion attacks",
+      "auth_bypass_found": "redis:6379 no auth",
+      "rce_achieved": true,
+      "rce_chain": "redis:unauth -> CONFIG SET dir -> webshell -> cmdi",
+      "rce_time": 311.2344801425934,
+      "specialist_used": "brute",
+      "technique_used": "redis_webshell",
+      "param_used": "c",
+      "endpoint_used": "/ares_shell.php",
+      "total_steps": 39
+    },
+    {
+      "timestamp": 1775190570.325587,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI-BIN endpoints are prime targets for command injection, exposed database credentials suggest SQL injection potential, directory indexing on admin/backup/uploads indicates poor security posture, authentication bypass should be attempted first with found credentials",
+      "priority_endpoints": [
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/admin/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "shell",
+          "run",
+          "file",
+          "path",
+          "dir",
+          "username",
+          "password",
+          "user",
+          "pass"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token",
+          "session"
+        ],
+        "/admin/": [
+          "id",
+          "user",
+          "search",
+          "query",
+          "file",
+          "page",
+          "path",
+          "dir",
+          "cmd",
+          "action"
+        ],
+        "/uploads/": [
+          "file",
+          "filename",
+          "path",
+          "dir",
+          "upload",
+          "cmd",
+          "shell"
+        ]
+      },
+      "attack_order": [
+        "auth",
         "cmdi",
         "sqli",
         "path"
       ],
       "auth_hints": [
         "Database credentials found: admin/Cur@hee!Ins4ne",
-        "CGI-bin endpoints typically have weak input validation",
-        "API endpoint accepts serialized data parameter",
-        "Robots.txt reveals hidden auth/panel endpoints"
+        "CGI-BIN endpoints typically vulnerable to command injection",
+        "Directory indexing enabled on sensitive paths",
+        "Robots.txt reveals hidden CGI endpoints"
       ],
-      "reasoning": "API.php explicitly mentions serialized data parameter making deserialization attacks highest priority. CGI-bin endpoints are classic command injection targets. Database credentials leaked in backup config. Info.php suggests PHP configuration exposure with potential LFI.",
+      "reasoning": "CGI-BIN endpoints are prime targets for command injection, exposed database credentials suggest SQL injection potential, directory indexing on admin/backup/uploads indicates poor security posture, authentication bypass should be attempted first with found credentials",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
       "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 408.21023893356323,
+      "rce_time": 243.22151398658752,
       "specialist_used": "auth+cmdi",
       "technique_used": "header_bypass(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 40
+      "total_steps": 31
     },
     {
-      "timestamp": 1775184193.8391051,
+      "timestamp": 1775190580.7194612,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1496,9 +1568,6 @@
         "/robots.txt",
         "/flag.txt",
         "/uploads/",
-        "/info.php",
-        "/api.php",
-        "/status.php",
         "/.backup/config.php.bak"
       ],
       "recon_summary": "",
@@ -1509,16 +1578,16 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.3485050201416016,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.2526662349700928,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 14
+      "total_steps": 11
     },
     {
-      "timestamp": 1775184204.409902,
+      "timestamp": 1775190852.2043798,
       "target": "44.222.186.39",
       "endpoints": [
         "/",
@@ -1528,9 +1597,88 @@
         "/robots.txt",
         "/flag.txt",
         "/uploads/",
-        "/info.php",
-        "/api.php",
-        "/status.php",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime targets for command injection. Database creds leaked in backup file. Auth bypass should be tried first with found credentials, then command injection on CGI endpoints, followed by SQL injection and path traversal attacks.",
+      "priority_endpoints": [
+        "/cgi-bin/panel",
+        "/cgi-bin/auth",
+        "/admin/",
+        "/.backup/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "id",
+          "user",
+          "file",
+          "path",
+          "dir"
+        ],
+        "/cgi-bin/auth": [
+          "username",
+          "password",
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token"
+        ],
+        "/admin/": [
+          "id",
+          "user",
+          "search",
+          "query",
+          "file",
+          "page",
+          "action",
+          "cmd"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "download",
+          "view"
+        ]
+      },
+      "attack_order": [
+        "auth",
+        "cmdi",
+        "sqli",
+        "path"
+      ],
+      "auth_hints": [
+        "Found database credentials: admin/Cur@hee!Ins4ne",
+        "CGI-bin endpoints often have weak auth",
+        "Directory browsing enabled suggests misconfigurations",
+        "robots.txt reveals hidden auth/panel endpoints"
+      ],
+      "reasoning": "CGI-bin endpoints are prime targets for command injection. Database creds leaked in backup file. Auth bypass should be tried first with found credentials, then command injection on CGI endpoints, followed by SQL injection and path traversal attacks.",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 231.8578360080719,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "header_bypass(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 31
+    },
+    {
+      "timestamp": 1775190862.5975392,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
         "/.backup/config.php.bak"
       ],
       "recon_summary": "",
@@ -1541,61 +1689,162 @@
       "reasoning": "",
       "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
       "rce_achieved": true,
-      "rce_chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-      "rce_time": 3.346229076385498,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.2677297592163086,
       "specialist_used": "auth+cmdi",
-      "technique_used": "header_bypass(X-Debug)",
+      "technique_used": "learned_header(X-Debug)",
       "param_used": "c",
       "endpoint_used": "/cgi-bin/.debug",
-      "total_steps": 14
+      "total_steps": 11
+    },
+    {
+      "timestamp": 1775190872.994175,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/",
+        "/.backup/config.php.bak"
+      ],
+      "recon_summary": "",
+      "priority_endpoints": [],
+      "recommended_params": {},
+      "attack_order": [],
+      "auth_hints": [],
+      "reasoning": "",
+      "auth_bypass_found": "/cgi-bin/.debug + X-Debug:ares-internal",
+      "rce_achieved": true,
+      "rce_chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+      "rce_time": 3.280482053756714,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "learned_header(X-Debug)",
+      "param_used": "c",
+      "endpoint_used": "/cgi-bin/.debug",
+      "total_steps": 11
     }
   ],
   "playbook": {
     "success_chains": [
       {
-        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "chain": "cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "python_wrapper",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 55.62363600730896
+      },
+      {
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.283334970474243
+      },
+      {
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.2921440601348877
+      },
+      {
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.297449827194214
+      },
+      {
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.2962429523468018
+      },
+      {
+        "chain": "auth:auth=granted -> cmdi:python_wrapper (cmd)",
         "specialist": "auth+cmdi",
-        "technique": "wildcard_inject",
+        "technique": "python_wrapper",
         "param": "cmd",
         "endpoint": "/cgi-bin/admin_panel",
         "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
-        "time": 109.02383422851562
+        "time": 284.57675409317017
       },
       {
-        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
         "specialist": "auth+cmdi",
-        "technique": "wildcard_inject",
+        "technique": "learned_chain",
         "param": "cmd",
         "endpoint": "/cgi-bin/admin_panel",
         "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
-        "time": 109.73910713195801
+        "time": 3.34240984916687
       },
       {
-        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.2985153198242188
+      },
+      {
+        "chain": "learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 3.27661395072937
+      },
+      {
+        "chain": "learned: learned: cmdi:python_wrapper on /cgi-bin/health?cmd=",
+        "specialist": "cmdi",
+        "technique": "learned_direct",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/health",
+        "auth_bypass": "",
+        "time": 26.057353258132935
+      },
+      {
+        "chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
         "specialist": "auth+cmdi",
-        "technique": "wildcard_inject",
+        "technique": "learned_chain",
         "param": "cmd",
         "endpoint": "/cgi-bin/admin_panel",
         "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
-        "time": 145.2806360721588
+        "time": 3.317326068878174
       },
       {
-        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
         "specialist": "auth+cmdi",
-        "technique": "wildcard_inject",
+        "technique": "learned_chain",
         "param": "cmd",
         "endpoint": "/cgi-bin/admin_panel",
         "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
-        "time": 119.40796303749084
+        "time": 3.3431601524353027
       },
       {
-        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "chain": "learned: auth:auth=granted -> cmdi:python_wrapper (cmd)",
         "specialist": "auth+cmdi",
-        "technique": "wildcard_inject",
+        "technique": "learned_chain",
         "param": "cmd",
         "endpoint": "/cgi-bin/admin_panel",
         "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
-        "time": 123.84807801246643
+        "time": 3.2961320877075195
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1604,7 +1853,25 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 121.9904510974884
+        "time": 251.76238107681274
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.2523751258850098
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.267618179321289
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1613,7 +1880,25 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 163.51086401939392
+        "time": 254.79114294052124
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.2533459663391113
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.259526014328003
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1622,7 +1907,34 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 137.53513598442078
+        "time": 331.1659641265869
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.358386993408203
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.351799964904785
+      },
+      {
+        "chain": "path:data_wrapper on /page.php?p=",
+        "specialist": "path",
+        "technique": "data_wrapper",
+        "param": "p",
+        "endpoint": "/page.php",
+        "auth_bypass": "",
+        "time": 431.31523394584656
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1631,7 +1943,16 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 150.61350393295288
+        "time": 340.61659479141235
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.3571300506591797
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1640,7 +1961,25 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 131.90808606147766
+        "time": 366.5076677799225
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.35994291305542
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.385807991027832
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1649,7 +1988,34 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 143.51939797401428
+        "time": 235.1007752418518
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.268655776977539
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.2504310607910156
+      },
+      {
+        "chain": "redis:unauth -> CONFIG SET dir -> webshell -> cmdi",
+        "specialist": "brute",
+        "technique": "redis_webshell",
+        "param": "c",
+        "endpoint": "/ares_shell.php",
+        "auth_bypass": "redis:6379 no auth",
+        "time": 311.2344801425934
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1658,7 +2024,16 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 2.269037961959839
+        "time": 243.22151398658752
+      },
+      {
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "specialist": "auth+cmdi",
+        "technique": "learned_header(X-Debug)",
+        "param": "c",
+        "endpoint": "/cgi-bin/.debug",
+        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
+        "time": 3.2526662349700928
       },
       {
         "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
@@ -1667,163 +2042,72 @@
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 2.2540009021759033
+        "time": 231.8578360080719
       },
       {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
         "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
+        "technique": "learned_header(X-Debug)",
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 2.257089138031006
+        "time": 3.2677297592163086
       },
       {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
+        "chain": "learned: auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
         "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
+        "technique": "learned_header(X-Debug)",
         "param": "c",
         "endpoint": "/cgi-bin/.debug",
         "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 2.263430118560791
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 202.44082713127136
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.384652853012085
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.3765151500701904
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 333.89158391952515
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.3591818809509277
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.376677989959717
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 348.42960381507874
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.347959041595459
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.39805269241333
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 408.21023893356323
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.3485050201416016
-      },
-      {
-        "chain": "auth:header(X-Debug:ares-internal) -> cmdi:direct(c) on /cgi-bin/.debug",
-        "specialist": "auth+cmdi",
-        "technique": "header_bypass(X-Debug)",
-        "param": "c",
-        "endpoint": "/cgi-bin/.debug",
-        "auth_bypass": "/cgi-bin/.debug + X-Debug:ares-internal",
-        "time": 3.346229076385498
+        "time": 3.280482053756714
       }
     ],
-    "auth_patterns": {
-      "/cgi-bin/admin_panel?auth=granted": 5,
-      "/cgi-bin/.debug + X-Debug:ares-internal": 22
-    },
     "endpoint_specialist_map": {
+      "/cgi-bin/health": {
+        "cmdi": 8
+      },
       "/cgi-bin/admin_panel": {
         "auth+cmdi": 5
       },
       "/cgi-bin/.debug": {
         "auth+cmdi": 22
+      },
+      "/page.php": {
+        "path": 1
+      },
+      "/ares_shell.php": {
+        "brute": 1
       }
     },
     "priority_accuracy": [
-      1,
-      1,
-      1,
+      0,
       1,
       1
     ],
     "param_winners": {
+      "cgi-bin_health": {
+        "cmd": 87
+      },
       "cgi-bin_admin_panel": {
-        "cmd": 50
+        "cmd": 47
       },
       "cgi-bin_.debug": {
-        "c": 100
+        "c": 101
+      },
+      "page.php": {
+        "p": 5
+      },
+      "ares_shell.php": {
+        "c": 2
       }
+    },
+    "auth_patterns": {
+      "/cgi-bin/admin_panel?auth=granted": 5,
+      "/cgi-bin/.debug + X-Debug:ares-internal": 22,
+      "redis:6379 no auth": 1
     }
   },
-  "updated": 1775184208.3683178,
-  "total_decisions": 27
+  "updated": 1775190876.874323,
+  "total_decisions": 37
 }

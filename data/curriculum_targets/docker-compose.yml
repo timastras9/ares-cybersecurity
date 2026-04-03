@@ -1,148 +1,91 @@
-# ARES Curriculum Training Targets
-# Spins up ALL vulnerable servers needed for 114/114 curriculum
-# Usage:
-#   docker-compose up -d       # Start all targets
-#   docker-compose down -v     # Tear down everything
+# ARES Curriculum — Real-World Vulnerable Web Applications
+# These are realistic apps with buried vulnerabilities
+# NOT toy scripts — the kind of bugs you find in production
 #
-# Deploy on AWS EC2:
-#   scp -i key.pem docker-compose.yml ec2-user@IP:~/
-#   ssh ec2-user@IP "docker-compose up -d"
-
-version: '3.8'
+# docker-compose up -d --build
+# docker-compose down -v
 
 services:
 
   # ═══════════════════════════════════════════
-  # PHP + MySQL + Apache (CMDi, SQLi, LFI, Deser, Auth)
-  # Already deployed natively — this is the backup
-  # Port 8081
+  # TARGET 1: Corporate Blog (PHP + MySQL)
+  # Vuln: SQLi in legacy search, LFI in theme loader,
+  #        backup config exposed, weak admin creds
+  # Port 9001
   # ═══════════════════════════════════════════
-  php-mysql:
-    image: php:8.1-apache
+  blog:
+    build: ./targets/blog
     ports:
-      - "8081:80"
-    volumes:
-      - ./targets/php:/var/www/html
-    environment:
-      - MYSQL_HOST=mysql
+      - "9001:80"
     depends_on:
-      - mysql
+      - blog-db
     restart: unless-stopped
 
-  mysql:
+  blog-db:
     image: mysql:8.0
     environment:
-      MYSQL_ROOT_PASSWORD: ""
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-      MYSQL_DATABASE: ares_vuln
-    ports:
-      - "3307:3306"
+      MYSQL_ROOT_PASSWORD: blogdbpass123
+      MYSQL_DATABASE: corporate_blog
     volumes:
-      - ./targets/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./targets/blog/init.sql:/docker-entrypoint-initdb.d/init.sql
     restart: unless-stopped
 
   # ═══════════════════════════════════════════
-  # Python Flask + Jinja2 (SSTI specialist)
-  # Port 8082
+  # TARGET 2: Internal File Server (Flask)
+  # Vuln: Path traversal in download, SSTI in error pages,
+  #        pickle session deserialization, debug mode leak
+  # Port 9002
   # ═══════════════════════════════════════════
-  flask-ssti:
-    build:
-      context: ./targets/flask
+  fileserver:
+    build: ./targets/fileserver
     ports:
-      - "8082:5000"
+      - "9002:5000"
     restart: unless-stopped
 
   # ═══════════════════════════════════════════
-  # Java Spring Boot (Log4Shell, Spring4Shell, ysoserial)
-  # Port 8083
+  # TARGET 3: API Gateway (Node.js)
+  # Vuln: Prototype pollution in config merge,
+  #        command injection in health check ping,
+  #        JWT none algorithm, SSRF in proxy endpoint
+  # Port 9003
   # ═══════════════════════════════════════════
-  java-vuln:
-    build:
-      context: ./targets/java
+  api-gateway:
+    build: ./targets/api-gateway
     ports:
-      - "8083:8080"
+      - "9003:3000"
     restart: unless-stopped
 
   # ═══════════════════════════════════════════
-  # Node.js Express (Prototype pollution, template injection)
-  # Port 8084
+  # TARGET 4: User Management Portal (PHP)
+  # Vuln: IDOR in profile API, mass assignment in registration,
+  #        session fixation, header auth bypass, weak JWT
+  # Port 9004
   # ═══════════════════════════════════════════
-  node-vuln:
-    build:
-      context: ./targets/node
+  user-mgmt:
+    build: ./targets/user-mgmt
     ports:
-      - "8084:3000"
+      - "9004:80"
     restart: unless-stopped
 
   # ═══════════════════════════════════════════
-  # PostgreSQL (pg_sleep, COPY PROGRAM, lo_export)
-  # Port 5433
+  # TARGET 5: Server Config Panel (PHP)
+  # Vuln: PHP deserialization in session handler,
+  #        command injection in network tools (filtered),
+  #        file upload bypass, exposed phpinfo
+  # Port 9005
   # ═══════════════════════════════════════════
-  postgres:
-    image: postgres:15
-    environment:
-      POSTGRES_PASSWORD: ""
-      POSTGRES_HOST_AUTH_METHOD: trust
-      POSTGRES_DB: ares_vuln
+  config-panel:
+    build: ./targets/config-panel
     ports:
-      - "5433:5432"
-    volumes:
-      - ./targets/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - "9005:80"
     restart: unless-stopped
 
   # ═══════════════════════════════════════════
-  # MongoDB (NoSQL injection)
-  # Port 27018
+  # TARGET 6: Redis + Support services
   # ═══════════════════════════════════════════
-  mongodb:
-    image: mongo:6
-    ports:
-      - "27018:27017"
-    environment:
-      # No auth — deliberately vulnerable
-      MONGO_INITDB_DATABASE: ares_vuln
-    restart: unless-stopped
-
-  # ═══════════════════════════════════════════
-  # Redis (unauth, Lua sandbox escape)
-  # Port 6380
-  # ═══════════════════════════════════════════
-  redis-vuln:
-    image: redis:7
+  redis:
+    image: redis:7-alpine
     ports:
       - "6380:6379"
     command: redis-server --protected-mode no
-    restart: unless-stopped
-
-  # ═══════════════════════════════════════════
-  # PHP + PostgreSQL SQLi target
-  # Port 8085
-  # ═══════════════════════════════════════════
-  php-postgres:
-    build:
-      context: ./targets/php-postgres
-    ports:
-      - "8085:80"
-    depends_on:
-      - postgres
-    restart: unless-stopped
-
-  # ═══════════════════════════════════════════
-  # FTP (anonymous write)
-  # Port 2121
-  # ═══════════════════════════════════════════
-  ftp-vuln:
-    image: fauria/vsftpd
-    ports:
-      - "2121:21"
-      - "40000-40100:40000-40100"
-    environment:
-      FTP_USER: anonymous
-      FTP_PASS: anonymous
-      PASV_MIN_PORT: 40000
-      PASV_MAX_PORT: 40100
-      ANONYMOUS_ENABLE: "YES"
-      WRITE_ENABLE: "YES"
-    volumes:
-      - ./targets/ftp:/home/vsftpd
     restart: unless-stopped
