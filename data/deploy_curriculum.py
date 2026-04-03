@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 
-TARGET_IP = "44.222.186.39"
+TARGET_IP = "100.27.244.17"
 SSH_KEY = "/Users/tim/.ssh/curahee-ec2.pem"
 SSH_USER = "ec2-user"
 SG_ID = "sg-07e3f7f59581abcf8"

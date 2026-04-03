@@ -14,7 +14,7 @@
 set -e
 cd "$(dirname "$0")/.."
 
-TARGET="44.222.186.39"
+TARGET="100.27.244.17"
 LOGFILE="data/overnight_$(date +%Y%m%d_%H%M%S).log"
 mkdir -p data
 
