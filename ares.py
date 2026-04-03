@@ -476,9 +476,15 @@ async def cmd_crashfuzz(args):
 
 
 async def cmd_metrics(args):
-    """Show DARPA research metrics."""
-    from engine.metrics_db import print_report
-    print_report()
+    """Show DARPA research metrics and full system report."""
+    from engine.darpa_report import print_report as darpa_report
+    darpa_report()
+    # Also show the capture database metrics
+    try:
+        from engine.metrics_db import print_report as db_report
+        db_report()
+    except:
+        pass
 
 
 async def cmd_evolve_exploits(args):
@@ -872,6 +878,25 @@ async def cmd_reset_target(args):
     print(f"  \033[91mCould not reset - no working RCE path found\033[0m")
 
 
+async def cmd_harden_loop(args):
+    """Run adversarial red-blue hardening loop."""
+    if not args:
+        print("  Usage: ares.py harden <target> [cycles]")
+        print("  Red team attacks, blue team learns, both evolve. Infinite improvement.")
+        return
+    target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
+    if ':' in target:
+        parts = target.rsplit(':', 1)
+        target, port = parts[0], int(parts[1])
+    else:
+        port = int(args[1]) if len(args) > 1 else 80
+    cycles = int(args[2]) if len(args) > 2 else 20
+
+    from engine.adversarial_loop import AdversarialLoop
+    loop = AdversarialLoop()
+    await loop.run_loop(target, port, max_cycles=cycles)
+
+
 COMMANDS = {
     "resolve": cmd_resolve,
     "recon": cmd_recon,
@@ -902,6 +927,7 @@ COMMANDS = {
     "evolve-exploits": cmd_evolve_exploits,
     "reset": cmd_reset_target,
     "train": cmd_train,
+    "harden": cmd_harden_loop,
 }
 
 

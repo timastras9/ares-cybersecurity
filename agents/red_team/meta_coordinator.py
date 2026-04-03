@@ -78,7 +78,6 @@ class MetaCoordinator(AgentBase):
         super().__init__(name='MetaCoordinator', team='red')
 
         # ── Create all 7 specialist agents ──
-        # Lazy imports to avoid circular dependency between agents and engine
         from agents.red_team.specialists.cmdi_specialist import CMDiSpecialist
         from agents.red_team.specialists.sqli_specialist import SQLiSpecialist
         from agents.red_team.specialists.path_specialist import PathSpecialist
@@ -88,23 +87,31 @@ class MetaCoordinator(AgentBase):
         from agents.red_team.specialists.brute_specialist import BruteSpecialist
         from engine.experience_replay import ExperienceReplay
 
-        # Each specialist is instantiated with its own DQN model, Q-table,
-        # replay buffer, and domain knowledge. They're fully independent.
         self.specialists: dict[str, SpecialistAgent] = {
-            'cmdi': CMDiSpecialist('CMDi-Agent'),     # Command injection expert
-            'sqli': SQLiSpecialist('SQLi-Agent'),     # SQL injection expert
-            'path': PathSpecialist('Path-Agent'),     # Path traversal / LFI expert
-            'ssti': SSTISpecialist('SSTI-Agent'),     # Template injection expert
-            'deser': DeserSpecialist('Deser-Agent'),  # Deserialization expert
-            'auth': AuthSpecialist('Auth-Agent'),     # Auth bypass expert
-            'brute': BruteSpecialist('Brute-Agent'),  # Brute force + service exploit expert
+            'cmdi': CMDiSpecialist('CMDi-Agent'),
+            'sqli': SQLiSpecialist('SQLi-Agent'),
+            'path': PathSpecialist('Path-Agent'),
+            'ssti': SSTISpecialist('SSTI-Agent'),
+            'deser': DeserSpecialist('Deser-Agent'),
+            'auth': AuthSpecialist('Auth-Agent'),
+            'brute': BruteSpecialist('Brute-Agent'),
         }
 
-        # ── MetaCoordinator's own replay buffer ──
-        # Smaller than specialist buffers (3K vs 5K) because the meta
-        # only makes routing decisions, not individual attack attempts.
         self.replay_buffer = ExperienceReplay(capacity=3000)
         self._replay_buffer = self.replay_buffer
+
+        # ── MetaCoordinator's OWN DQN for routing decisions ──
+        # Maps target fingerprint → which specialist to deploy
+        # This is the "chief of medicine" brain — learns which surgeon
+        # to call for each type of patient
+        from engine.neural_q import NeuralQLearner
+        from pathlib import Path
+        self.routing_dqn = NeuralQLearner(
+            specialist_id='meta_router',
+            action_list=self.SPECIALIST_IDS,
+            state_dim=64,
+        )
+        self.routing_dqn.load(Path('data/models/neural/meta_router_dqn.pt'))
 
         # ── Routing history ──
         # Every routing decision (which specialist was sent where) is recorded.
@@ -288,11 +295,15 @@ class MetaCoordinator(AgentBase):
         state = self.fingerprint_target(recon_data)
         self._last_state = state
 
-        # Step 2: Pick the best specialist using epsilon-greedy Q-learning
-        # With probability epsilon: random specialist (exploration)
-        # With probability 1-epsilon: highest Q-value specialist (exploitation)
-        specialist_id = self.select_action_type(
-            self.SPECIALIST_IDS, state_key=state
+        # Step 2: Pick the best specialist using DQN neural network
+        # The routing DQN maps target fingerprints → specialist selection
+        # It learns from outcomes: +10 if the specialist gets RCE, -1 if not
+        neural_ctx = {
+            'endpoints': recon_data.get('endpoints', []),
+            'services': recon_data.get('services', []),
+        }
+        specialist_id = self.routing_dqn.select_action(
+            state, self.SPECIALIST_IDS, context=neural_ctx
         )
         self._last_specialist = specialist_id
         specialist = self.specialists[specialist_id]
@@ -322,10 +333,12 @@ class MetaCoordinator(AgentBase):
         # -1 + fitness for failure (partial credit for getting close)
         reward = 10.0 if result.success else -1.0 + result.fitness_score
 
-        # Step 6: Update MetaCoordinator's Q-table
-        # This teaches the MetaCoordinator which specialist works best
-        # for this type of target fingerprint
+        # Step 6: Update MetaCoordinator's routing DQN
+        # This teaches which specialist works best for each target fingerprint
         next_state = self.fingerprint_target(recon_data)
+        self.routing_dqn.update(state, specialist_id, reward, next_state,
+                                 done=result.success, context=neural_ctx)
+        # Also update legacy Q-table for compatibility
         self.update_q_value(state, specialist_id, reward, next_state)
         self.replay_buffer.store(state, specialist_id, reward, next_state)
 
@@ -444,6 +457,16 @@ class MetaCoordinator(AgentBase):
     #  CONVERGENCE REPORTING — How well is the system learning?
     # ═══════════════════════════════════════════════════════════
 
+    def save_routing_model(self):
+        """Save the routing DQN to disk."""
+        from pathlib import Path
+        self.routing_dqn.save(Path('data/models/neural/meta_router_dqn.pt'))
+
+    def load_routing_model(self) -> bool:
+        """Load the routing DQN from disk."""
+        from pathlib import Path
+        return self.routing_dqn.load(Path('data/models/neural/meta_router_dqn.pt'))
+
     def get_all_convergence(self) -> dict:
         """Report convergence metrics for MetaCoordinator + all 7 specialists.
 
@@ -453,12 +476,17 @@ class MetaCoordinator(AgentBase):
 
         Used by the dashboard to show overall system training progress.
         """
+        routing_stats = self.routing_dqn.get_stats()
         report = {
             'meta': {
+                'model_type': 'DQN',
+                'model_parameters': routing_stats['parameters'],
+                'training_steps': routing_stats['training_steps'],
+                'avg_loss': round(routing_stats['avg_loss'], 4),
                 'q_table_size': sum(len(v) for v in self.q_table.values()),
                 'routing_decisions': len(self.routing_history),
-                'epsilon': round(self.epsilon, 4),
-                'learning_rate': round(self.learning_rate, 4),
+                'epsilon': round(routing_stats['epsilon'], 4),
+                'learning_rate': round(routing_stats['learning_rate'], 6),
             }
         }
         # Add each specialist's convergence data
