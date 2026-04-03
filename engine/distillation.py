@@ -1,15 +1,35 @@
 """ARES - Knowledge Distillation Engine
-Captures Claude API decisions and distills them into specialist Q-tables.
-The goal: Claude teaches, specialists learn, eventually Claude is optional.
+=============================================
+This is how ARES becomes autonomous: Claude teaches, specialists learn,
+then Claude becomes optional.
 
-Training flow:
-1. Claude analyzes target -> picks specialist + technique + params
-2. Specialist executes -> gets real outcome (RCE/blocked/error)
-3. Distiller logs {state, decision, outcome} and applies shaped rewards
-4. Q-tables converge to mimic Claude's reasoning without the API
+CONCEPT: "Knowledge Distillation" means transferring intelligence from
+a large model (Claude Sonnet 4 = teacher) into smaller models (our DQN
+specialists = students). After enough training data, the students can
+make decisions as good as the teacher — without calling the API.
 
-The distiller also builds a "playbook" — a deterministic decision tree
-trained from Claude's choices that works offline with zero API calls.
+TRAINING FLOW:
+  1. Claude analyzes a target (recon, endpoints, services)
+  2. Claude recommends: "send CMDi specialist, try newline_inject on /cgi-bin/health"
+  3. The specialist executes and gets a real outcome (RCE / blocked / error)
+  4. The Distiller records: {what Claude saw, what Claude decided, what happened}
+  5. These records are used to update specialist Q-tables/DQNs with shaped rewards
+  6. After enough records, the specialists make the same decisions without Claude
+
+THE PLAYBOOK:
+  The distiller also builds an offline "playbook" — a deterministic decision
+  tree derived from Claude's choices. It records:
+  - Which endpoints worked on which target types
+  - Which auth bypasses succeeded
+  - Which specialist + technique combos achieved RCE
+  - Which params are most injectable
+
+  When running WITHOUT Claude, the playbook provides the initial strategy,
+  and the DQN fine-tunes the execution.
+
+DATA STORED:
+  - decisions.json: Every Claude decision + outcome (up to 500)
+  - playbook: Aggregated patterns (success chains, auth patterns, endpoint map)
 """
 
 from __future__ import annotations
@@ -22,12 +42,22 @@ from typing import Optional
 
 @dataclass
 class Decision:
-    """A single Claude decision + outcome for training."""
+    """A single Claude decision + outcome for training.
+
+    This captures the COMPLETE context of one attack cycle:
+    - What Claude SAW (target, endpoints, recon)
+    - What Claude DECIDED (priority endpoints, params, attack order)
+    - What actually HAPPENED (RCE? which specialist? how fast?)
+
+    Each Decision becomes a training example for the specialist DQNs.
+    Success decisions get +10 reward on the winning technique.
+    Failure decisions get -0.3 on the attempted techniques.
+    """
     timestamp: float
-    # What Claude saw
-    target: str
-    endpoints: list
-    recon_summary: str
+    # ── What Claude saw (input to the decision) ──
+    target: str              # IP/hostname being attacked
+    endpoints: list          # Discovered URL paths
+    recon_summary: str       # Claude's analysis of the target
     # What Claude decided
     priority_endpoints: list
     recommended_params: dict  # endpoint -> [params]
