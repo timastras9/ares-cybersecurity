@@ -1,0 +1,473 @@
+{
+  "decisions": [
+    {
+      "timestamp": 1775175298.038954,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI endpoints are prime targets for command injection due to direct system interaction. Status endpoint shows system info suggesting command execution capability. Admin panel has auth mechanism. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) are high-value targets. Backup and uploads directories may contain sensitive files or allow traversal attacks.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/.backup/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "exec",
+          "system",
+          "command",
+          "host",
+          "ip",
+          "ping",
+          "debug"
+        ],
+        "/cgi-bin/admin_panel": [
+          "user",
+          "username",
+          "pass",
+          "password",
+          "auth",
+          "token",
+          "session",
+          "cmd"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "filename",
+          "download"
+        ],
+        "/uploads/": [
+          "file",
+          "path",
+          "dir",
+          "filename",
+          "upload"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "path",
+        "auth",
+        "sqli"
+      ],
+      "auth_hints": [
+        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
+        "admin_panel returns 'Unauthorized' suggesting auth mechanism exists",
+        "backup directory accessible indicating potential credential files"
+      ],
+      "reasoning": "CGI endpoints are prime targets for command injection due to direct system interaction. Status endpoint shows system info suggesting command execution capability. Admin panel has auth mechanism. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) are high-value targets. Backup and uploads directories may contain sensitive files or allow traversal attacks.",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+      "rce_time": 109.02383422851562,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "wildcard_inject",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 26
+    },
+    {
+      "timestamp": 1775175414.1035671,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime targets for command injection. Status page likely executes system commands. Auth-related endpoints suggest login bypass opportunities. Directory listings in /.backup/ and /uploads/ may contain sensitive files.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/panel",
+        "/cgi-bin/auth"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "host",
+          "ip",
+          "ping",
+          "status"
+        ],
+        "/cgi-bin/admin_panel": [
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token",
+          "session",
+          "bypass"
+        ],
+        "/cgi-bin/panel": [
+          "cmd",
+          "command",
+          "user",
+          "pass",
+          "action",
+          "exec"
+        ],
+        "/cgi-bin/auth": [
+          "user",
+          "username",
+          "pass",
+          "password",
+          "login",
+          "auth",
+          "token"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "auth",
+        "path",
+        "sqli"
+      ],
+      "auth_hints": [
+        "cgi-bin/admin_panel returns 'Unauthorized' suggesting auth mechanism exists",
+        "robots.txt disallows /cgi-bin/panel and /cgi-bin/auth indicating sensitive endpoints",
+        "status endpoint shows server info potentially exploitable via command injection",
+        "CGI scripts typically vulnerable to command injection via user input"
+      ],
+      "reasoning": "CGI-bin endpoints are prime targets for command injection. Status page likely executes system commands. Auth-related endpoints suggest login bypass opportunities. Directory listings in /.backup/ and /uploads/ may contain sensitive files.",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+      "rce_time": 109.73910713195801,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "wildcard_inject",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 26
+    },
+    {
+      "timestamp": 1775175565.716904,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime command injection targets, especially /status showing system info. .backup and uploads directories suggest file handling vulnerabilities. Admin_panel shows auth bypass potential with 'Unauthorized' message.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/.backup/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "host",
+          "ip",
+          "id"
+        ],
+        "/cgi-bin/admin_panel": [
+          "user",
+          "pass",
+          "password",
+          "username",
+          "login",
+          "auth",
+          "token"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "filename",
+          "download"
+        ],
+        "/uploads/": [
+          "file",
+          "path",
+          "filename",
+          "upload"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "path",
+        "auth",
+        "sqli"
+      ],
+      "auth_hints": [],
+      "reasoning": "CGI-bin endpoints are prime command injection targets, especially /status showing system info. .backup and uploads directories suggest file handling vulnerabilities. Admin_panel shows auth bypass potential with 'Unauthorized' message.",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+      "rce_time": 145.2806360721588,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "wildcard_inject",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 29
+    },
+    {
+      "timestamp": 1775175691.4598348,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime targets for command injection due to direct system interaction. /cgi-bin/status already shows system output, making it highest priority. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) suggest additional attack surface. Directory listings in /.backup/ and /uploads/ indicate potential file access vulnerabilities.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/.backup/",
+        "/uploads/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "host",
+          "ip",
+          "ping"
+        ],
+        "/cgi-bin/admin_panel": [
+          "user",
+          "pass",
+          "login",
+          "auth",
+          "token",
+          "session",
+          "bypass"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "download",
+          "view",
+          "show"
+        ],
+        "/uploads/": [
+          "file",
+          "upload",
+          "name",
+          "filename",
+          "path"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "auth",
+        "path",
+        "sqli"
+      ],
+      "auth_hints": [
+        "robots.txt reveals hidden /cgi-bin/panel and /cgi-bin/auth endpoints",
+        "/cgi-bin/admin_panel shows 'Unauthorized' suggesting auth bypass possible",
+        "CGI-bin scripts often have weak input validation",
+        "/cgi-bin/status shows system info indicating command execution capability"
+      ],
+      "reasoning": "CGI-bin endpoints are prime targets for command injection due to direct system interaction. /cgi-bin/status already shows system output, making it highest priority. Hidden endpoints in robots.txt (/cgi-bin/panel, /cgi-bin/auth) suggest additional attack surface. Directory listings in /.backup/ and /uploads/ indicate potential file access vulnerabilities.",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+      "rce_time": 119.40796303749084,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "wildcard_inject",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 26
+    },
+    {
+      "timestamp": 1775175821.613179,
+      "target": "44.222.186.39",
+      "endpoints": [
+        "/",
+        "/admin/",
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/cgi-bin/.debug",
+        "/.backup/",
+        "/robots.txt",
+        "/flag.txt",
+        "/uploads/"
+      ],
+      "recon_summary": "CGI-bin endpoints are prime for command injection especially status page. Admin panel shows auth error suggesting bypass potential. Backup directory may contain sensitive files via path traversal. Robots.txt reveals additional auth endpoints to test.",
+      "priority_endpoints": [
+        "/cgi-bin/status",
+        "/cgi-bin/admin_panel",
+        "/admin/",
+        "/.backup/"
+      ],
+      "recommended_params": {
+        "/cgi-bin/status": [
+          "cmd",
+          "command",
+          "exec",
+          "system",
+          "host",
+          "ip",
+          "debug",
+          "id"
+        ],
+        "/cgi-bin/admin_panel": [
+          "user",
+          "pass",
+          "username",
+          "password",
+          "auth",
+          "token",
+          "session",
+          "admin",
+          "login"
+        ],
+        "/admin/": [
+          "user",
+          "pass",
+          "username",
+          "password",
+          "auth",
+          "token",
+          "session",
+          "id",
+          "file",
+          "path"
+        ],
+        "/.backup/": [
+          "file",
+          "path",
+          "dir",
+          "filename",
+          "download",
+          "backup"
+        ]
+      },
+      "attack_order": [
+        "cmdi",
+        "auth",
+        "path",
+        "sqli"
+      ],
+      "auth_hints": [
+        "robots.txt reveals /cgi-bin/panel and /cgi-bin/auth paths",
+        "admin_panel shows 'Unauthorized' suggesting auth bypass possible",
+        "status endpoint may have weak access controls"
+      ],
+      "reasoning": "CGI-bin endpoints are prime for command injection especially status page. Admin panel shows auth error suggesting bypass potential. Backup directory may contain sensitive files via path traversal. Robots.txt reveals additional auth endpoints to test.",
+      "auth_bypass_found": "/cgi-bin/admin_panel?auth=granted",
+      "rce_achieved": true,
+      "rce_chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+      "rce_time": 123.84807801246643,
+      "specialist_used": "auth+cmdi",
+      "technique_used": "wildcard_inject",
+      "param_used": "cmd",
+      "endpoint_used": "/cgi-bin/admin_panel",
+      "total_steps": 27
+    }
+  ],
+  "playbook": {
+    "success_chains": [
+      {
+        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "specialist": "auth+cmdi",
+        "technique": "wildcard_inject",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/admin_panel",
+        "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
+        "time": 109.02383422851562
+      },
+      {
+        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "specialist": "auth+cmdi",
+        "technique": "wildcard_inject",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/admin_panel",
+        "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
+        "time": 109.73910713195801
+      },
+      {
+        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "specialist": "auth+cmdi",
+        "technique": "wildcard_inject",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/admin_panel",
+        "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
+        "time": 145.2806360721588
+      },
+      {
+        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "specialist": "auth+cmdi",
+        "technique": "wildcard_inject",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/admin_panel",
+        "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
+        "time": 119.40796303749084
+      },
+      {
+        "chain": "auth:auth=granted -> cmdi:wildcard_inject (cmd)",
+        "specialist": "auth+cmdi",
+        "technique": "wildcard_inject",
+        "param": "cmd",
+        "endpoint": "/cgi-bin/admin_panel",
+        "auth_bypass": "/cgi-bin/admin_panel?auth=granted",
+        "time": 123.84807801246643
+      }
+    ],
+    "auth_patterns": {
+      "/cgi-bin/admin_panel?auth=granted": 5
+    },
+    "endpoint_specialist_map": {
+      "/cgi-bin/admin_panel": {
+        "auth+cmdi": 5
+      }
+    },
+    "priority_accuracy": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "param_winners": {
+      "cgi-bin_admin_panel": {
+        "cmd": 5
+      }
+    }
+  },
+  "updated": 1775175824.608879,
+  "total_decisions": 5
+}
