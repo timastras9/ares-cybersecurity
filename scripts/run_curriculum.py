@@ -157,38 +157,38 @@ async def train_technique(technique, target, port, meta, distiller, progress, li
 
     # Map specialists to REAL-WORLD Docker targets
     # Blog:9001, FileServer:9002, API Gateway:9003, UserMgmt:9004, ConfigPanel:9005
-    # Plus native targets on port 80 (AWS)
+    # Each specialist tries MULTIPLE targets — first success wins
     SPECIALIST_TARGETS = {
         'cmdi':  [
-            (9003, '/api/health'),           # API Gateway — filtered CMDi (newline bypass)
-            (9001, '/api.php'),              # Blog API — filtered CMDi in health endpoint
-            (9005, '/index.php?action=nettools'),  # Config Panel — WAF filtered CMDi
+            (9005, '/index.php?action=nettools&tool=ping'),  # Config Panel — WAF filtered, newline bypass
+            (9003, '/api/health'),           # API Gateway — filtered CMDi
+            (9001, '/api.php?endpoint=health'),  # Blog API — filtered CMDi
             (port, '/cgi-bin/exec'),         # Native — direct eval
         ],
         'sqli':  [
-            (9001, '/index.php?page=search'),  # Blog — SQLi in legacy search
-            (9001, '/index.php?page=post'),     # Blog — SQLi in post ID
+            (9001, '/index.php?page=search'),  # Blog — SQLi in legacy search (string context)
+            (9001, '/index.php?page=post'),     # Blog — SQLi in post ID (numeric context)
             (port, '/sqli.php'),                # Native — direct SQLi
         ],
         'path':  [
-            (9005, '/index.php?action=files'),  # Config Panel — LFI via include()
-            (9002, '/download'),                # FileServer — path traversal
+            (9005, '/index.php?action=files'),  # Config Panel — LFI via include() (supports ALL PHP wrappers)
+            (9002, '/download'),                # FileServer — path traversal + SSTI in error
             (9001, '/index.php'),               # Blog — LFI in template loader
             (port, '/lfi.php'),                 # Native — direct LFI
         ],
         'ssti':  [
-            (9002, '/download'),   # FileServer — Jinja2 SSTI in error page
-            (9002, '/search'),     # FileServer — Jinja2 SSTI in search
+            (9002, '/download'),   # FileServer — Jinja2 SSTI in error page (REAL Jinja2)
+            (9002, '/search'),     # FileServer — Jinja2 SSTI in search results
             (port, '/ssti.php'),   # Native — PHP eval SSTI
         ],
         'deser': [
-            (9005, '/index.php?action=config'),  # Config Panel — PHP unserialize
-            (9002, '/api/import'),               # FileServer — YAML unsafe_load
+            (9005, '/index.php?action=config'),  # Config Panel — PHP unserialize (SystemCommand gadget)
+            (9002, '/api/import'),               # FileServer — YAML unsafe_load (Python RCE)
             (9003, '/api/session'),              # API Gateway — node-serialize
             (port, '/deser.php'),                # Native — PHP deser
         ],
         'auth':  [
-            (9004, '/index.php'),   # User Mgmt — IDOR, mass assign, header bypass, default creds
+            (9004, '/index.php'),   # User Mgmt — IDOR, mass assign, header bypass, default creds, JWT
             (9001, '/admin.php'),   # Blog — default creds, cookie/header bypass
             (9003, '/api/admin'),   # API Gateway — JWT none algorithm
             (port, '/auth.php'),    # Native — multi-bypass
@@ -213,7 +213,7 @@ async def train_technique(technique, target, port, meta, distiller, progress, li
 
     # Smart param selection based on specialist type AND target endpoint
     if technique.specialist == 'cmdi':
-        params = ['target', 'host', 'cmd', 'c', 'exec', 'command']
+        params = ['host', 'target', 'cmd', 'c', 'exec', 'command']
     elif technique.specialist == 'sqli':
         params = ['q', 'search', 'id', 'user', 'query', 'name']
     elif technique.specialist == 'path':
