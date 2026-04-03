@@ -429,8 +429,8 @@ PHPEOF
 # Enable allow_url_include for data:// and php://input wrappers
 # Find and update ALL php.ini files
 for ini in $(find /etc -name "php.ini" 2>/dev/null); do
-    sudo sed -i 's/allow_url_include\s*=\s*Off/allow_url_include = On/g' "$ini"
-    sudo sed -i 's/allow_url_include\s*=\s*0/allow_url_include = On/g' "$ini"
+    sudo sed -i 's/allow_url_include.*=.*Off/allow_url_include = On/g' "$ini"
+    sudo sed -i 's/allow_url_include.*=.*0/allow_url_include = On/g' "$ini"
 done
 # Also set via php.d drop-in (works on Amazon Linux)
 echo "allow_url_include = On" | sudo tee /etc/php.d/99-ares.ini > /dev/null 2>&1
@@ -654,8 +654,8 @@ sudo mysql -e "GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;" 2>/
 sudo mysql -e "FLUSH PRIVILEGES;" 2>/dev/null
 
 # Enable remote access
-sudo sed -i 's/bind-address\s*=.*/bind-address = 0.0.0.0/' /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null
-sudo sed -i 's/bind-address\s*=.*/bind-address = 0.0.0.0/' /etc/my.cnf 2>/dev/null
+sudo sed -i 's/bind-address.*=.*/bind-address = 0.0.0.0/' /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null
+sudo sed -i 's/bind-address.*=.*/bind-address = 0.0.0.0/' /etc/my.cnf 2>/dev/null
 # Add bind-address if not present
 grep -q 'bind-address' /etc/my.cnf.d/mariadb-server.cnf 2>/dev/null || echo -e "[mysqld]\nbind-address = 0.0.0.0" | sudo tee -a /etc/my.cnf.d/mariadb-server.cnf
 # Disable secure_file_priv to allow INTO OUTFILE
