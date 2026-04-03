@@ -74,7 +74,7 @@ async def fetch(target: str, port: int, path: str, **kwargs) -> tuple:
 
 async def crawl(target: str, port: int) -> dict:
     """Discover everything on the target. Returns {path: body_sample}."""
-    # Standard wordlist — covers most web apps
+    # Standard wordlist — covers most web apps + WordPress + APIs
     paths = [
         '/', '/index.php', '/index.html', '/admin', '/admin/', '/admin.php',
         '/login', '/login.php', '/api', '/api/', '/api/v1', '/api/status',
@@ -85,7 +85,16 @@ async def crawl(target: str, port: int) -> dict:
         '/search', '/upload', '/download', '/config',
         '/.backup/', '/.backup/config.php.bak',
         '/flag.txt', '/console', '/debug', '/info.php',
+        # WordPress REST API discovery
+        '/wp-json/', '/wp-json/wp/v2/posts', '/wp-json/wp/v2/users',
+        '/index.php?rest_route=/',  # Alternative REST route format
+        '/xmlrpc.php', '/wp-cron.php',
+        '/readme.html', '/license.txt',
+        '/wp-content/', '/wp-content/uploads/',
+        '/wp-content/debug.log',
     ]
+
+    # WordPress REST API discovery moved to crawl() function
 
     live = {}
     for path in paths:
@@ -94,6 +103,28 @@ async def crawl(target: str, port: int) -> dict:
             live[path] = {'status': st, 'body': body[:500], 'size': len(body)}
             if rce:
                 live[path]['rce'] = True
+
+    # After initial crawl, if WordPress detected, enumerate REST API namespaces
+    if any('wp-' in p or 'wordpress' in str(v.get('body', '')).lower()
+           for p, v in live.items()):
+        st, body, rce = await fetch(target, port, '/index.php?rest_route=/')
+        if st == 200 and 'namespaces' in body:
+            try:
+                api_data = json.loads(body)
+                for ns in api_data.get('namespaces', []):
+                    st2, body2, _ = await fetch(target, port, f'/index.php?rest_route=/{ns}')
+                    if st2 == 200:
+                        live[f'/rest:{ns}'] = {'status': st2, 'body': body2[:500], 'size': len(body2)}
+                        for route in re.findall(r'"(/[^"]+)"', body2):
+                            if any(w in route for w in ['diagnostic', 'backup', 'config', 'debug', 'health', 'exec']):
+                                st3, body3, rce3 = await fetch(target, port, f'/index.php?rest_route={route}')
+                                if st3 == 200:
+                                    live[f'/rest_api:{route}'] = {'status': st3, 'body': body3[:500], 'size': len(body3)}
+                                    if rce3:
+                                        live[f'/rest_api:{route}']['rce'] = True
+            except:
+                pass
+
     return live
 
 

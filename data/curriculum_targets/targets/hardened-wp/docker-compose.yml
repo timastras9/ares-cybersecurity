@@ -1,0 +1,34 @@
+# ARES Hardened WordPress Target
+# Mimics a production WordPress + WooCommerce + LiteSpeed security profile
+# This is the hardest target in the curriculum
+#
+# docker-compose -f targets/hardened-wp/docker-compose.yml up -d
+
+services:
+  wordpress:
+    build: .
+    ports:
+      - "9010:80"
+    depends_on:
+      - wp-db
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: WpDb!S3cur3_2026
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_TABLE_PREFIX: xk7_
+    restart: unless-stopped
+
+  wp-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: R00tDb!P@ss_2026
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: WpDb!S3cur3_2026
+    volumes:
+      - wp_data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  wp_data:
