@@ -1,117 +1,115 @@
 {
   "meta_q_table": {
     "wyes_sweb_tunk_isome_dnone_tr0": {
-      "cmdi": -0.9999999999999998
+      "cmdi": 54.98425920095396,
+      "sqli": 45.38583412507488,
+      "path": 45.38583412507488,
+      "ssti": 45.38583412507488,
+      "deser": 45.38583412507488,
+      "auth": 45.38583412507488,
+      "brute": 45.38583412507488
     }
   },
-  "meta_epsilon": 0.3,
-  "meta_generation": 0,
   "specialists": {
     "cmdi": {
       "q_table": {
         "fnone_eraw_onix_pexec_runk": {
-          "semicolon_inject": -9.362932759625155,
-          "pipe_inject": -9.264252598469103,
-          "double_pipe": -9.246490169461014,
-          "ampersand_inject": -9.243292932239557,
-          "double_ampersand": -9.242717429539695,
-          "backtick_inject": -8.892613839045882,
-          "dollar_paren": -8.829595192755585,
-          "newline_inject": -9.718251836423077,
-          "crlf_inject": -9.71825183642303,
-          "env_var_inject": -9.168251836423025,
-          "wildcard_inject": -7.518251836423021,
-          "concatenation": -9.91115587715877,
-          "hex_encode": -9.91115587715877,
-          "base64_wrap": -9.91115587715877,
-          "probe_filter": -9.91115587715877
+          "semicolon_inject": -6.396966647102514,
+          "pipe_inject": -6.396966647102514,
+          "double_pipe": -6.396966647102514,
+          "ampersand_inject": -6.396966647102514,
+          "double_ampersand": -6.396966647102514,
+          "backtick_inject": -6.396966647102514,
+          "dollar_paren": -6.396966647102514,
+          "newline_inject": -6.396966647102514,
+          "crlf_inject": -6.396966647102514,
+          "env_var_inject": -6.396966647102514,
+          "wildcard_inject": -1.443750395071877,
+          "concatenation": -6.396967646320264,
+          "hex_encode": -6.39711538717044,
+          "base64_wrap": -6.39711538717044,
+          "probe_filter": -6.39711538717044
+        },
+        "fnone_eraw_onix_punk_runk": {
+          "semicolon_inject": 23.091058939297714,
+          "pipe_inject": 23.091053325505122,
+          "double_pipe": 23.091053325505122,
+          "ampersand_inject": 23.091053325505122,
+          "double_ampersand": 23.091053325505122,
+          "backtick_inject": 23.091053325505122,
+          "dollar_paren": 23.091053325505122,
+          "newline_inject": 23.091053325505122,
+          "crlf_inject": 23.091053325505122,
+          "env_var_inject": 23.091053325505122,
+          "wildcard_inject": 23.091053325505122,
+          "concatenation": 23.091053325505122,
+          "hex_encode": 23.091053325505122,
+          "base64_wrap": 23.091053325505122,
+          "probe_filter": 23.091053325505122,
+          "header_bypass(X-Debug)": 32.029237647485274
+        },
+        "fnone_eraw_onix_pgen_runk": {
+          "wildcard_inject": 27.620227940750418,
+          "semicolon_inject": 19.001447612605254,
+          "pipe_inject": 19.001447612605254,
+          "double_pipe": 19.001447612605254,
+          "ampersand_inject": 19.001447612605254,
+          "double_ampersand": 19.001447612605254,
+          "backtick_inject": 19.001447612605254,
+          "dollar_paren": 19.001447612605254,
+          "newline_inject": 19.001447612605254,
+          "crlf_inject": 19.001447612605254,
+          "env_var_inject": 19.001447612605254,
+          "concatenation": 19.001447612605254,
+          "hex_encode": 19.001447612605254,
+          "base64_wrap": 19.001447612605254,
+          "probe_filter": 19.001447612605254
         }
       },
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [
-        true
-      ],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "sqli": {
       "q_table": {},
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "path": {
       "q_table": {},
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "ssti": {
       "q_table": {},
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "deser": {
       "q_table": {},
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "auth": {
       "q_table": {
         "aunk_sno_lno_runk": {
-          "forced_browsing": 31.722821617688247
+          "forced_browsing": 60.93918961058331,
+          "header_auth_bypass": 29.25306435763595
         }
       },
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "specialty_knowledge": {}
+      "success_history": []
     },
     "brute": {
       "q_table": {},
       "epsilon": 0.3,
       "learning_rate": 0.2,
-      "generation": 0,
-      "success_history": [],
-      "specialty_knowledge": {}
+      "success_history": []
     }
   }
 }
