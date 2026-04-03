@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(line_buffering=True)
 
 from engine.exploit_taxonomy import ALL_TECHNIQUES, SPECIALIST_TECHNIQUES, stats as taxonomy_stats
-from engine.metrics_db import MetricsDB
+from engine import metrics_db
 
 PROGRESS_FILE = Path('data/curriculum_progress.json')
 RESULTS_FILE = Path('data/curriculum_results.json')
