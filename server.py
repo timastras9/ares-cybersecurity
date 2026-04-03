@@ -567,6 +567,120 @@ async def list_exploits_api(service: str = ""):
     return {"exploits": list_exploits(service), "total": len(list_exploits(service))}
 
 
+@app.get("/api/curriculum")
+async def get_curriculum_status():
+    """Get curriculum training progress for dashboard."""
+    from engine.exploit_taxonomy import ALL_TECHNIQUES, SPECIALIST_TECHNIQUES, stats as tax_stats
+    from pathlib import Path
+    import json
+
+    progress = {}
+    progress_file = Path('data/curriculum_progress.json')
+    if progress_file.exists():
+        try:
+            progress = json.load(open(progress_file))
+        except:
+            pass
+
+    results_file = Path('data/curriculum_results.json')
+    session_results = []
+    if results_file.exists():
+        try:
+            session_results = json.load(open(results_file))
+        except:
+            pass
+
+    tax = tax_stats()
+    tech_progress = progress.get('techniques', {})
+
+    per_specialist = {}
+    for sid, techs in SPECIALIST_TECHNIQUES.items():
+        total = len(techs)
+        passed = sum(1 for t in techs if tech_progress.get(t.id, {}).get('status') in ('PASSED', 'MASTERED'))
+        mastered = sum(1 for t in techs if tech_progress.get(t.id, {}).get('status') == 'MASTERED')
+        training = sum(1 for t in techs if tech_progress.get(t.id, {}).get('status') == 'TRAINING')
+        per_specialist[sid] = {
+            'total': total,
+            'passed': passed,
+            'mastered': mastered,
+            'training': training,
+            'not_started': total - passed - training,
+            'percent': round(passed / max(1, total) * 100, 1),
+        }
+
+    total_techniques = len(ALL_TECHNIQUES)
+    total_passed = sum(s['passed'] for s in per_specialist.values())
+    total_mastered = sum(s['mastered'] for s in per_specialist.values())
+
+    return {
+        'taxonomy': tax,
+        'per_specialist': per_specialist,
+        'total_techniques': total_techniques,
+        'total_passed': total_passed,
+        'total_mastered': total_mastered,
+        'overall_percent': round(total_passed / max(1, total_techniques) * 100, 1),
+        'session_history': session_results[-50:],
+        'last_updated': progress.get('last_updated', 0),
+    }
+
+
+@app.get("/api/specialist/convergence")
+async def get_specialist_convergence():
+    """Get specialist Q-table convergence data for dashboard."""
+    from pathlib import Path
+    import json
+
+    model_path = Path('data/models/specialist_qtables.json')
+    if not model_path.exists():
+        return {'error': 'no models'}
+
+    try:
+        data = json.load(open(model_path))
+        convergence = {}
+        for sid, spec_data in data.get('specialists', {}).items():
+            q = spec_data.get('q_table', {})
+            convergence[sid] = {
+                'q_table_size': sum(len(v) for v in q.values()) if isinstance(q, dict) else 0,
+                'epsilon': spec_data.get('epsilon', 0.3),
+                'success_history': spec_data.get('success_history', [])[-50:],
+            }
+        convergence['meta'] = {
+            'q_table_size': sum(len(v) for v in data.get('meta_q_table', {}).values()),
+        }
+        return convergence
+    except:
+        return {'error': 'parse error'}
+
+
+@app.get("/api/distillation")
+async def get_distillation_status():
+    """Get knowledge distillation status for dashboard."""
+    from pathlib import Path
+    import json
+
+    dist_path = Path('data/distillation/decisions.json')
+    if not dist_path.exists():
+        return {'total_decisions': 0, 'successes': 0}
+
+    try:
+        data = json.load(open(dist_path))
+        decisions = data.get('decisions', [])
+        successes = [d for d in decisions if d.get('rce_achieved')]
+        return {
+            'total_decisions': len(decisions),
+            'successes': len(successes),
+            'success_rate': round(len(successes) / max(1, len(decisions)), 3),
+            'avg_time': round(sum(d.get('rce_time', 0) for d in successes) / max(1, len(successes)), 1),
+            'playbook': data.get('playbook', {}),
+            'recent': [{'specialist': d.get('specialist_used', ''),
+                        'chain': d.get('rce_chain', ''),
+                        'time': round(d.get('rce_time', 0), 1)}
+                       for d in successes[-10:]],
+        }
+    except:
+        return {'error': 'parse error'}
+
+
 @app.post("/api/ops/harden")
 async def ops_harden():
     """Run hardening audit."""
