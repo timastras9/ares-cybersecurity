@@ -878,6 +878,24 @@ async def cmd_reset_target(args):
     print(f"  \033[91mCould not reset - no working RCE path found\033[0m")
 
 
+async def cmd_zeroday_hunt(args):
+    """Zero-day discovery: probe, predict, evolve novel exploits."""
+    if not args:
+        print("  Usage: ares.py zeroday-hunt <target> [port]")
+        print("  Probes target behavior, predicts vulns, evolves novel payloads.")
+        return
+    target = args[0].replace("http://", "").replace("https://", "").rstrip("/")
+    if ':' in target:
+        parts = target.rsplit(':', 1)
+        target, port = parts[0], int(parts[1])
+    else:
+        port = int(args[1]) if len(args) > 1 else 80
+
+    from engine.zero_day_engine import ZeroDayEngine
+    engine = ZeroDayEngine(target, port)
+    await engine.hunt()
+
+
 async def cmd_harden_loop(args):
     """Run adversarial red-blue hardening loop."""
     if not args:
@@ -928,6 +946,7 @@ COMMANDS = {
     "reset": cmd_reset_target,
     "train": cmd_train,
     "harden": cmd_harden_loop,
+    "zeroday-hunt": cmd_zeroday_hunt,
 }
 
 
