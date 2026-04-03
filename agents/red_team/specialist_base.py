@@ -85,6 +85,17 @@ class SpecialistAgent(AgentBase):
         self.success_history: list[bool] = []
         self.attack_history: list[SpecialistResult] = []
 
+        # Neural Q-learner (replaces dict Q-table for action selection)
+        from engine.neural_q import NeuralQLearner
+        self.neural_q = NeuralQLearner(
+            specialist_id=self.SPECIALIST_ID,
+            action_list=self.AVAILABLE_ACTIONS,
+        )
+        # Try to load existing model
+        from pathlib import Path
+        model_path = Path(f'data/models/neural/{self.SPECIALIST_ID}_dqn.pt')
+        self.neural_q.load(model_path)
+
     # --- Abstract methods each specialist must implement ---
 
     @abstractmethod
@@ -116,7 +127,22 @@ class SpecialistAgent(AgentBase):
         """Main entry point. Called by MetaCoordinator."""
         start = time.time()
         state = self.get_specialist_state_key(context)
-        technique = self.select_technique(state)
+
+        # Build context features for neural Q-learner
+        neural_context = {
+            'endpoints': context.endpoints,
+            'services': context.services,
+            'specialty_knowledge': self.specialty_knowledge,
+            'attempt_count': len(self.attack_history),
+            'last_fitness': self.attack_history[-1].fitness_score if self.attack_history else 0,
+            'last_success': 1.0 if (self.success_history and self.success_history[-1]) else 0,
+            'tech_stack': str(context.headers),
+        }
+
+        # Use neural Q-network for action selection
+        technique = self.neural_q.select_action(
+            state, self.AVAILABLE_ACTIONS, context=neural_context
+        )
         payload = self.build_payload(technique, context)
 
         # Execute payload (subclasses can override execute_payload)
@@ -126,14 +152,17 @@ class SpecialistAgent(AgentBase):
         result.payload_used = payload.raw
         result.duration = time.time() - start
 
-        # Q-learning update
+        # Neural Q-learning update
         next_state = self.get_specialist_state_key(context)
+        self.neural_q.update(
+            state, technique, result.reward, next_state,
+            done=result.success,
+            context=neural_context,
+        )
+
+        # Also update legacy Q-table (keeps both in sync)
         self.update_q_value(state, technique, result.reward, next_state)
         self.replay_buffer.store(state, technique, result.reward, next_state)
-
-        # Mini-batch replay every 10 attacks
-        if len(self.attack_history) % 10 == 0:
-            self.replay_buffer.replay_update(self, batch_size=32)
 
         # Update domain knowledge
         self.specialty_knowledge.update(result.learned_facts)
@@ -192,20 +221,36 @@ class SpecialistAgent(AgentBase):
     # --- Convergence reporting ---
 
     def get_convergence_status(self) -> dict:
-        """Report Q-table convergence metrics for this specialist."""
+        """Report convergence metrics for this specialist."""
         recent = self.success_history[-50:]
+        neural_stats = self.neural_q.get_stats()
         return {
             'specialist': self.SPECIALIST_ID,
             'specialist_name': self.SPECIALIST_NAME,
+            'model_type': 'DQN',
+            'model_parameters': neural_stats['parameters'],
+            'training_steps': neural_stats['training_steps'],
+            'avg_loss': round(neural_stats['avg_loss'], 4),
+            'replay_buffer': neural_stats['replay_buffer_size'],
             'q_table_size': sum(len(v) for v in self.q_table.values()),
             'recent_success_rate': sum(recent) / max(1, len(recent)),
             'total_attacks': len(self.attack_history),
             'curriculum_level': self.curriculum_level,
-            'epsilon': round(self.epsilon, 4),
-            'learning_rate': round(self.learning_rate, 4),
+            'epsilon': round(neural_stats['epsilon'], 4),
+            'learning_rate': round(neural_stats['learning_rate'], 6),
             'hall_of_fame_size': len(self.payload_hall_of_fame),
             'knowledge_keys': list(self.specialty_knowledge.keys()),
         }
+
+    def save_model(self):
+        """Save neural model to .pt file."""
+        from pathlib import Path
+        self.neural_q.save(Path(f'data/models/neural/{self.SPECIALIST_ID}_dqn.pt'))
+
+    def load_model(self) -> bool:
+        """Load neural model from .pt file."""
+        from pathlib import Path
+        return self.neural_q.load(Path(f'data/models/neural/{self.SPECIALIST_ID}_dqn.pt'))
 
     def _get_evolved_variant(self, technique: str) -> Optional[Payload]:
         """Check hall of fame for a high-fitness evolved variant."""
