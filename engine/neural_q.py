@@ -1,19 +1,52 @@
-"""ARES - Neural Q-Network
-Replaces dictionary Q-tables with a proper neural network model.
-Each specialist gets its own DQN that maps state features -> action Q-values.
+"""ARES - Neural Q-Network (Deep Reinforcement Learning Core)
+================================================================
+This is the ML brain behind every specialist agent. Instead of a simple
+dictionary that maps state->action->value (Q-table), each specialist now
+has a PyTorch neural network that LEARNS patterns and GENERALIZES to
+unseen situations.
 
-Architecture:
-  Input:  State feature vector (encoded from recon observations)
-  Hidden: 3 layers, 256->128->64 neurons, ReLU + dropout
-  Output: Q-value for each action in the specialist's action set
+WHY NEURAL INSTEAD OF Q-TABLE?
+  Q-table: {'state_A': {'action_1': 5.0, 'action_2': -1.0}}
+  - Only knows states it has seen before
+  - Can't generalize to new targets
+  - Gets huge as state space grows
 
-Training:
-  - Experience replay buffer feeds mini-batches
-  - Target network for stable learning (soft update)
-  - Huber loss for robustness
-  - Adam optimizer with cosine annealing LR
+  Neural DQN: state_features -> neural_net -> action_q_values
+  - Learns PATTERNS across states
+  - Can make good decisions for NEVER-SEEN-BEFORE targets
+  - Fixed size (~60K parameters) regardless of how many states exist
 
-Save format: PyTorch .pt files in data/models/
+ARCHITECTURE (Dueling Double DQN):
+  Input:  64-dim feature vector (from StateEncoder)
+          - 8 state key dimensions
+          - 8 endpoint features (cgi-bin? .php? api? admin?)
+          - 8 response features (WAF? auth page? errors? last fitness?)
+          - 8 tech stack features (PHP? Python? Java? Node? Apache? Nginx?)
+          - 8 service features (SSH? FTP? MySQL? Redis? SMB?)
+          - 8 knowledge features (file_read? path_disclosed? ssti_confirmed?)
+          - 16 hashed state key features (for generalization)
+
+  Hidden: 256 -> 128 -> 64 neurons
+          - ReLU activation (non-linearity)
+          - 10% dropout (prevent overfitting)
+
+  Output: Dueling architecture splits into:
+          - Value stream: "how good is this state?" (1 value)
+          - Advantage stream: "how much better is each action?" (N values)
+          - Q(s,a) = V(s) + A(s,a) - mean(A(s,:))
+
+TRAINING:
+  - Experience replay: stores 10,000 (state, action, reward, next_state) tuples
+  - Mini-batch: samples 32 random experiences each step (breaks correlation)
+  - Double DQN: uses policy net to SELECT action, target net to EVALUATE
+  - Target network: slow copy (tau=0.005) of policy net (stabilizes learning)
+  - Huber loss: robust to outlier rewards (better than MSE)
+  - Adam optimizer: adaptive learning rate
+  - Cosine annealing: LR decays smoothly from 0.001 to 0.00001
+  - Gradient clipping: max norm 1.0 (prevents exploding gradients)
+
+SAVE FORMAT: PyTorch .pt files (~470 KB per specialist)
+  Contains: network weights, optimizer state, epsilon, training steps, loss
 """
 
 from __future__ import annotations
