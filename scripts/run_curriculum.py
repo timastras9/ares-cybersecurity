@@ -155,8 +155,9 @@ async def train_technique(technique, target, port, meta, distiller, progress, li
     if live_endpoints is None:
         live_endpoints = await discover_endpoints(target, port)
 
-    # Map each specialist to its PURPOSE-BUILT vulnerable endpoint
-    # These were deployed by deploy_curriculum.py
+    # Map each specialist to its PURPOSE-BUILT vulnerable endpoints
+    # Includes both native targets (port 80) and Docker targets (8081-8085)
+    # The curriculum runner tries each in order until one works
     SPECIALIST_ENDPOINTS = {
         'cmdi':  ['/cgi-bin/exec', '/cgi-bin/filtered'],
         'sqli':  ['/sqli.php'],
@@ -164,8 +165,34 @@ async def train_technique(technique, target, port, meta, distiller, progress, li
         'ssti':  ['/ssti.php'],
         'deser': ['/deser.php'],
         'auth':  ['/auth.php'],
-        'brute': [],  # Service exploits, not web endpoints
+        'brute': [],
     }
+
+    # Docker container targets (if deployed via docker-compose)
+    # technique.id prefix -> (host:port, endpoint_path)
+    DOCKER_TARGETS = {
+        # Flask/Jinja2 SSTI (port 8082)
+        'ssti.jinja2': (target, 8082, '/ssti'),
+        'ssti.detect': (target, 8082, '/ssti'),
+        # Python pickle/YAML deserialization (port 8082)
+        'deser.python': (target, 8082, '/deserialize'),
+        'deser.python.yaml': (target, 8082, '/yaml'),
+        # Java deserialization (port 8083)
+        'deser.java': (target, 8083, '/deserialize'),
+        # Node.js prototype pollution (port 8084)
+        'deser.node': (target, 8084, '/prototype'),
+        # PostgreSQL SQLi (port 8085)
+        'sqli.blind.time_postgres': (target, 8085, '/sqli.php'),
+        'sqli.rce.copy_program': (target, 8085, '/sqli.php'),
+        'svc.postgres': (target, 8085, '/sqli.php'),
+    }
+
+    # Check if a technique has a Docker target
+    def get_docker_endpoint(technique_id):
+        for prefix, (host, dport, path) in DOCKER_TARGETS.items():
+            if technique_id.startswith(prefix):
+                return host, dport, path
+        return None, None, None
     relevant_eps = SPECIALIST_ENDPOINTS.get(technique.specialist, [])
     # Add any discovered endpoints as fallbacks
     relevant_eps += [e for e in live_endpoints.keys() if e not in relevant_eps]
