@@ -11,6 +11,7 @@ from __future__ import annotations
 from agents.red_team.specialist_base import (
     SpecialistAgent, AttackContext, SpecialistResult, Payload
 )
+from engine.exploit_taxonomy import get_all_payloads
 
 
 class BruteSpecialist(SpecialistAgent):
@@ -19,14 +20,15 @@ class BruteSpecialist(SpecialistAgent):
     ATTACK_CLASS = 'brute_force'
 
     AVAILABLE_ACTIONS = [
-        'ssh_brute',            # SSH password brute force
-        'ftp_brute',            # FTP password brute force
-        'http_form_brute',      # Web login form brute force
-        'smb_brute',            # SMB/Windows brute force
-        'credential_spray',     # one password across many users
-        'token_prediction',     # predictable session/reset tokens
-        'password_pattern',     # target-specific password patterns
-        'hash_crack_offline',   # crack harvested hashes
+        'ssh_brute', 'ftp_brute', 'http_form_brute', 'smb_brute',
+        'credential_spray', 'token_prediction',
+        'password_pattern', 'hash_crack_offline',
+        # Extended — service exploits from taxonomy
+        'ftp_anonymous', 'http_basic_brute',
+        'redis_unauth', 'redis_lua_escape',
+        'mysql_default', 'mysql_udf',
+        'postgres_copy',
+        'docker_escape', 'smb_eternalblue',
     ]
 
     SEED_PAYLOADS = [

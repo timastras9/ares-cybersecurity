@@ -13,6 +13,7 @@ import json
 from agents.red_team.specialist_base import (
     SpecialistAgent, AttackContext, SpecialistResult, Payload
 )
+from engine.exploit_taxonomy import get_all_payloads
 
 
 class AuthSpecialist(SpecialistAgent):
@@ -21,18 +22,16 @@ class AuthSpecialist(SpecialistAgent):
     ATTACK_CLASS = 'auth_bypass'
 
     AVAILABLE_ACTIONS = [
-        'default_creds',       # admin:admin, root:root, etc.
-        'credential_stuff',    # try known leaked creds
-        'jwt_none_alg',        # JWT with alg=none
-        'jwt_key_confusion',   # RS256 -> HS256 with public key
-        'parameter_pollution',  # duplicate params to bypass checks
-        'forced_browsing',     # access admin pages directly
-        'idor_probe',          # change user/object IDs
-        'session_fixation',    # force known session ID
-        'cookie_manipulation', # modify auth cookies
-        'header_auth_bypass',  # X-Forwarded-For, X-Original-URL
-        'mass_assignment',     # add role=admin to registration
-        'registration_abuse',  # register as admin via param injection
+        'default_creds', 'credential_stuff',
+        'jwt_none_alg', 'jwt_key_confusion', 'jwt_kid_inject',
+        'parameter_pollution', 'forced_browsing',
+        'idor_probe', 'session_fixation',
+        'cookie_manipulation', 'header_auth_bypass',
+        'mass_assignment', 'registration_abuse',
+        # Extended from taxonomy
+        'path_auth_bypass', 'verb_tampering',
+        'ip_whitelist_bypass', 'debug_header',
+        'token_extraction', 'credential_chain',
     ]
 
     SEED_PAYLOADS = [
