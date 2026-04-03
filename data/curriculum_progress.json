@@ -1,0 +1,919 @@
+{
+  "techniques": {
+    "auth.creds.default": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193496.824212,
+      "specialist": "auth",
+      "difficulty": 1
+    },
+    "auth.idor.basic": {
+      "status": "TRAINING",
+      "attempts": 4,
+      "successes": 0,
+      "last_tested": 1775193506.8382359,
+      "specialist": "auth",
+      "difficulty": 2
+    },
+    "auth.jwt.none": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193506.8383539,
+      "specialist": "auth",
+      "difficulty": 2
+    },
+    "auth.path.traversal": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193521.853257,
+      "specialist": "auth",
+      "difficulty": 2
+    },
+    "auth.verb.tampering": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193521.853384,
+      "specialist": "auth",
+      "difficulty": 2
+    },
+    "auth.header.bypass": {
+      "status": "TRAINING",
+      "attempts": 8,
+      "successes": 0,
+      "last_tested": 1775193529.378266,
+      "specialist": "auth",
+      "difficulty": 3
+    },
+    "auth.jwt.key_confusion": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193529.3783731,
+      "specialist": "auth",
+      "difficulty": 3
+    },
+    "auth.mass.assignment": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193531.876074,
+      "specialist": "auth",
+      "difficulty": 3
+    },
+    "auth.param.pollution": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193536.864052,
+      "specialist": "auth",
+      "difficulty": 3
+    },
+    "auth.session.fixation": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193536.8642519,
+      "specialist": "auth",
+      "difficulty": 3
+    },
+    "auth.jwt.kid_inject": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193536.876557,
+      "specialist": "auth",
+      "difficulty": 4
+    },
+    "cve.proxyshell": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193536.8765702,
+      "specialist": "auth",
+      "difficulty": 5
+    },
+    "brute.ftp.anonymous": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193557.233218,
+      "specialist": "brute",
+      "difficulty": 1
+    },
+    "brute.ssh.password": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.2333398,
+      "specialist": "brute",
+      "difficulty": 1
+    },
+    "svc.ftp.anon_write": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.233365,
+      "specialist": "brute",
+      "difficulty": 1
+    },
+    "brute.http.basic": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.233393,
+      "specialist": "brute",
+      "difficulty": 2
+    },
+    "brute.http.form": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.2334132,
+      "specialist": "brute",
+      "difficulty": 2
+    },
+    "brute.spray.password": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.245425,
+      "specialist": "brute",
+      "difficulty": 2
+    },
+    "svc.redis.unauth": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.245439,
+      "specialist": "brute",
+      "difficulty": 2
+    },
+    "brute.hash.crack": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.2454479,
+      "specialist": "brute",
+      "difficulty": 3
+    },
+    "cve.heartbleed": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.24546,
+      "specialist": "brute",
+      "difficulty": 3
+    },
+    "svc.smb.eternalblue": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.245467,
+      "specialist": "brute",
+      "difficulty": 3
+    },
+    "brute.token.predict": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.250407,
+      "specialist": "brute",
+      "difficulty": 4
+    },
+    "svc.redis.lua": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.250417,
+      "specialist": "brute",
+      "difficulty": 4
+    },
+    "svc.docker.escape": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.250425,
+      "specialist": "brute",
+      "difficulty": 5
+    },
+    "svc.ssh.regresshion": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193557.250432,
+      "specialist": "brute",
+      "difficulty": 5
+    },
+    "cmdi.sep.ampersand": {
+      "status": "TRAINING",
+      "attempts": 4,
+      "successes": 0,
+      "last_tested": 1775193574.004865,
+      "specialist": "cmdi",
+      "difficulty": 1
+    },
+    "cmdi.sep.pipe": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193581.5842822,
+      "specialist": "cmdi",
+      "difficulty": 1
+    },
+    "cmdi.sep.semicolon": {
+      "status": "TRAINING",
+      "attempts": 7,
+      "successes": 0,
+      "last_tested": 1775193590.191058,
+      "specialist": "cmdi",
+      "difficulty": 1
+    },
+    "cmdi.sub.backtick": {
+      "status": "TRAINING",
+      "attempts": 5,
+      "successes": 0,
+      "last_tested": 1775193596.8937569,
+      "specialist": "cmdi",
+      "difficulty": 1
+    },
+    "cmdi.sub.dollar_paren": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193604.615263,
+      "specialist": "cmdi",
+      "difficulty": 1
+    },
+    "cmdi.blind.sleep": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193624.062964,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.concat.backslash": {
+      "status": "PASSED",
+      "attempts": 3,
+      "successes": 1,
+      "last_tested": 1775193366.5584168,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.concat.quote": {
+      "status": "PASSED",
+      "attempts": 4,
+      "successes": 2,
+      "last_tested": 1775193368.078413,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.encode.url": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193627.1972659,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.sep.newline": {
+      "status": "PASSED",
+      "attempts": 4,
+      "successes": 2,
+      "last_tested": 1775193374.630632,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.sub.dollar_brace": {
+      "status": "PASSED",
+      "attempts": 3,
+      "successes": 1,
+      "last_tested": 1775193376.0457652,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.win.cmd": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193636.6428869,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cve.shellshock": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193639.795331,
+      "specialist": "cmdi",
+      "difficulty": 2
+    },
+    "cmdi.blind.dns": {
+      "status": "TRAINING",
+      "attempts": 4,
+      "successes": 0,
+      "last_tested": 1775193646.31701,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.concat.var": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 1,
+      "last_tested": 1775193395.765476,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.encode.base64": {
+      "status": "PASSED",
+      "attempts": 3,
+      "successes": 3,
+      "last_tested": 1775193396.167732,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.encode.double_url": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193649.473578,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.encode.hex": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 1,
+      "last_tested": 1775193400.071479,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.encode.octal": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 2,
+      "last_tested": 1775193400.325387,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.glob.brace": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193654.184294,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.glob.char_class": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 1,
+      "last_tested": 1775193405.831321,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.glob.wildcard": {
+      "status": "PASSED",
+      "attempts": 5,
+      "successes": 1,
+      "last_tested": 1775193408.521322,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.ifs.space": {
+      "status": "TRAINING",
+      "attempts": 5,
+      "successes": 0,
+      "last_tested": 1775193662.0887501,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.ifs.tab": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193665.2678301,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.win.powershell": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193669.976599,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.wrap.perl": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 2,
+      "last_tested": 1775193424.650651,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.wrap.php": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 2,
+      "last_tested": 1775193425.027322,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.wrap.python": {
+      "status": "PASSED",
+      "attempts": 3,
+      "successes": 3,
+      "last_tested": 1775193425.485932,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.wrap.ruby": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193673.157791,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cve.log4shell": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193677.862443,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cve.php_cgi": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193681.0219982,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cve.polkit": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193681.022124,
+      "specialist": "cmdi",
+      "difficulty": 3
+    },
+    "cmdi.wrap.awk": {
+      "status": "PASSED",
+      "attempts": 1,
+      "successes": 1,
+      "last_tested": 1775193436.649473,
+      "specialist": "cmdi",
+      "difficulty": 4
+    },
+    "cmdi.wrap.find": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 1,
+      "last_tested": 1775193439.839752,
+      "specialist": "cmdi",
+      "difficulty": 4
+    },
+    "cve.dirty_pipe": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193681.022175,
+      "specialist": "cmdi",
+      "difficulty": 4
+    },
+    "cve.spring4shell": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193682.629398,
+      "specialist": "cmdi",
+      "difficulty": 4
+    },
+    "cve.sudo_baron": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193682.629508,
+      "specialist": "cmdi",
+      "difficulty": 4
+    },
+    "deser.php.basic": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193699.162581,
+      "specialist": "deser",
+      "difficulty": 2
+    },
+    "deser.node.prototype": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193703.797021,
+      "specialist": "deser",
+      "difficulty": 3
+    },
+    "deser.python.pickle": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193708.4606779,
+      "specialist": "deser",
+      "difficulty": 3
+    },
+    "deser.python.yaml": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193713.067286,
+      "specialist": "deser",
+      "difficulty": 3
+    },
+    "deser.dotnet.binary": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193713.067415,
+      "specialist": "deser",
+      "difficulty": 4
+    },
+    "deser.java.commons": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193713.0826461,
+      "specialist": "deser",
+      "difficulty": 4
+    },
+    "deser.java.spring": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193713.0826712,
+      "specialist": "deser",
+      "difficulty": 4
+    },
+    "deser.php.phar": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193715.380786,
+      "specialist": "deser",
+      "difficulty": 4
+    },
+    "path.traverse.basic": {
+      "status": "TRAINING",
+      "attempts": 8,
+      "successes": 0,
+      "last_tested": 1775193741.209791,
+      "specialist": "path",
+      "difficulty": 1
+    },
+    "cve.apache_traversal": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193745.860827,
+      "specialist": "path",
+      "difficulty": 2
+    },
+    "path.php.filter": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193752.742559,
+      "specialist": "path",
+      "difficulty": 2
+    },
+    "path.traverse.null_byte": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193757.307373,
+      "specialist": "path",
+      "difficulty": 2
+    },
+    "path.win.traversal": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193764.178041,
+      "specialist": "path",
+      "difficulty": 2
+    },
+    "path.php.data": {
+      "status": "PASSED",
+      "attempts": 2,
+      "successes": 2,
+      "last_tested": 1775193764.943325,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.php.expect": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193769.581436,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.php.input": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193771.882313,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.proc.environ": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193776.473543,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.traverse.double_encode": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193781.0474188,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.traverse.unicode": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193788.0035598,
+      "specialist": "path",
+      "difficulty": 3
+    },
+    "path.log.apache_access": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193792.5565782,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "path.log.mail": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193797.151299,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "path.log.ssh": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193801.722879,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "path.php.phar": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193806.352532,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "path.php.zip": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193808.6665752,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "path.proc.fd": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193815.614414,
+      "specialist": "path",
+      "difficulty": 4
+    },
+    "sqli.error.union": {
+      "status": "TRAINING",
+      "attempts": 8,
+      "successes": 0,
+      "last_tested": 1775193833.039514,
+      "specialist": "sqli",
+      "difficulty": 2
+    },
+    "svc.mysql.outfile": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193833.0397482,
+      "specialist": "sqli",
+      "difficulty": 2
+    },
+    "sqli.blind.boolean": {
+      "status": "TRAINING",
+      "attempts": 4,
+      "successes": 0,
+      "last_tested": 1775193834.878753,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.blind.time_mssql": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193835.792476,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.blind.time_mysql": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193837.163237,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.blind.time_postgres": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193838.0855749,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.error.convert": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193838.998524,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.error.extractvalue": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193839.91721,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.error.updatexml": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193840.373675,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.nosql.mongo": {
+      "status": "TRAINING",
+      "attempts": 4,
+      "successes": 0,
+      "last_tested": 1775193842.230541,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.rce.load_file": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193843.161728,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.stacked.basic": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193844.528085,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "svc.postgres.copy": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193844.528176,
+      "specialist": "sqli",
+      "difficulty": 3
+    },
+    "sqli.orm.hibernate": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193845.43783,
+      "specialist": "sqli",
+      "difficulty": 4
+    },
+    "sqli.rce.copy_program": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193846.357522,
+      "specialist": "sqli",
+      "difficulty": 4
+    },
+    "sqli.rce.outfile": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193846.884759,
+      "specialist": "sqli",
+      "difficulty": 4
+    },
+    "sqli.rce.xp_cmdshell": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193847.793447,
+      "specialist": "sqli",
+      "difficulty": 4
+    },
+    "svc.mysql.udf": {
+      "status": "TRAINING",
+      "attempts": 0,
+      "successes": 0,
+      "last_tested": 1775193847.7935429,
+      "specialist": "sqli",
+      "difficulty": 4
+    },
+    "ssti.detect.math": {
+      "status": "TRAINING",
+      "attempts": 6,
+      "successes": 0,
+      "last_tested": 1775193873.4517262,
+      "specialist": "ssti",
+      "difficulty": 1
+    },
+    "ssti.erb.rce": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193880.3307111,
+      "specialist": "ssti",
+      "difficulty": 2
+    },
+    "ssti.freemarker.rce": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193884.896894,
+      "specialist": "ssti",
+      "difficulty": 3
+    },
+    "ssti.jinja2.rce": {
+      "status": "TRAINING",
+      "attempts": 5,
+      "successes": 0,
+      "last_tested": 1775193896.3885162,
+      "specialist": "ssti",
+      "difficulty": 3
+    },
+    "ssti.mako.rce": {
+      "status": "TRAINING",
+      "attempts": 2,
+      "successes": 0,
+      "last_tested": 1775193900.97754,
+      "specialist": "ssti",
+      "difficulty": 3
+    },
+    "ssti.twig.rce": {
+      "status": "TRAINING",
+      "attempts": 3,
+      "successes": 0,
+      "last_tested": 1775193907.8970912,
+      "specialist": "ssti",
+      "difficulty": 3
+    },
+    "ssti.velocity.rce": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193910.192996,
+      "specialist": "ssti",
+      "difficulty": 4
+    },
+    "ssti.handlebars.rce": {
+      "status": "TRAINING",
+      "attempts": 1,
+      "successes": 0,
+      "last_tested": 1775193912.504472,
+      "specialist": "ssti",
+      "difficulty": 5
+    }
+  },
+  "last_updated": 1775193912.504871,
+  "total_passed": 0,
+  "total_mastered": 0
+}
