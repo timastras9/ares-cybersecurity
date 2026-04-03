@@ -913,10 +913,21 @@ def main():
     cmd = sys.argv[1]
     args = sys.argv[2:]
 
+    # ── SMART DEFAULT: If the first arg looks like a target (IP, domain, URL),
+    # auto-run the full attack pipeline. No command needed. ──
+    # python3 ares.py 44.222.186.39
+    # python3 ares.py localhost:9001
+    # python3 ares.py example.com
     if cmd not in COMMANDS:
-        print(f"\033[91m[!] Unknown command: {cmd}\033[0m")
-        print_help()
-        sys.exit(1)
+        # Check if it looks like a target (has dots, colons, or is an IP)
+        if '.' in cmd or ':' in cmd or cmd == 'localhost':
+            # It's a target — run full CTF pipeline
+            args = [cmd] + args
+            cmd = 'ctf'
+        else:
+            print(f"\033[91m[!] Unknown command: {cmd}\033[0m")
+            print_help()
+            sys.exit(1)
 
     print_banner()
 
