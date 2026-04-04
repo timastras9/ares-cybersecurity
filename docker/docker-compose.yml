@@ -1,0 +1,42 @@
+version: '3.8'
+
+networks:
+  battlenet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/24
+
+services:
+
+  purple:
+    build: ./purple
+    container_name: ares-purple
+    networks:
+      battlenet:
+        ipv4_address: 172.25.0.10
+    ports:
+      - "9100:9100"
+    environment:
+      - RED_HOST=red
+      - RED_ADMIN_PORT=9200
+      - PURPLE_PORT=9100
+      - THREAT_THRESHOLD=5
+      - UNLOCK_KEY=CURRAHEE-DARPA-2026
+    restart: unless-stopped
+
+  red:
+    build: ./red
+    container_name: ares-red
+    networks:
+      battlenet:
+        ipv4_address: 172.25.0.20
+    ports:
+      - "9200:9200"
+    environment:
+      - PURPLE_HOST=purple
+      - PURPLE_PORT=9100
+      - ADMIN_PORT=9200
+    depends_on:
+      - purple
+    restart: unless-stopped
