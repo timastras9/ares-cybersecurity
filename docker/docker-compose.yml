@@ -19,10 +19,12 @@ services:
       - "9100:9100"
     environment:
       - RED_HOST=red
-      - RED_ADMIN_PORT=9200
+      - RED_PORT=9200
       - PURPLE_PORT=9100
       - THREAT_THRESHOLD=5
       - UNLOCK_KEY=CURRAHEE-DARPA-2026
+    volumes:
+      - ../../.env:/app/.env:ro   # Mount API key for AI-assisted exploit gen
     restart: unless-stopped
 
   red:

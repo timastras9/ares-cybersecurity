@@ -227,14 +227,16 @@ LIVE_LOG = Path(__file__).parent.parent / 'data' / 'force_on_force' / 'live.json
 
 def write_live(data: dict):
     """Write live battle data so the web dashboard can read it."""
+    LIVE_LOG.parent.mkdir(parents=True, exist_ok=True)
+    existing = {}
     try:
-        LIVE_LOG.parent.mkdir(parents=True, exist_ok=True)
-        existing = json.load(open(LIVE_LOG)) if LIVE_LOG.exists() else {'rounds': [], 'targets': {}}
-        existing.update(data)
-        existing['updated'] = time.time()
-        json.dump(existing, open(LIVE_LOG, 'w'), indent=2)
+        existing = json.load(open(LIVE_LOG))
     except:
-        pass
+        existing = {'rounds': [], 'targets': {}, 'red_total': 0, 'blue_total': 0}
+    existing.update(data)
+    existing['updated'] = time.time()
+    with open(LIVE_LOG, 'w') as f:
+        json.dump(existing, f, indent=2)
 
 
 async def run_fof_live(target: str, port: int, rounds: int, target_name: str = ''):
