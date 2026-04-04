@@ -37,6 +37,8 @@ services:
       - PURPLE_HOST=purple
       - PURPLE_PORT=9100
       - ADMIN_PORT=9200
+    cap_add:
+      - NET_ADMIN        # Required for iptables (Purple locks Red at OS level)
     depends_on:
       - purple
     restart: unless-stopped

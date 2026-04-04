@@ -3,6 +3,7 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake build-essential git libssl-dev pkg-config \
+    iptables iproute2 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs \
@@ -17,7 +18,7 @@ RUN git clone --depth 1 https://github.com/open-quantum-safe/liboqs.git /tmp/lib
 
 ENV LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
 
-RUN pip install --no-cache-dir liboqs-python requests
+RUN pip install --no-cache-dir liboqs-python requests pyyaml
 COPY attack_service.py .
 EXPOSE 9200
 CMD ["python3", "-u", "attack_service.py"]
