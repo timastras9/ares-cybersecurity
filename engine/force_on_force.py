@@ -99,6 +99,14 @@ class ForceOnForce:
         self.data_dir = Path('data/force_on_force')
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._load_state()
+        # Load the purple team model as primary detector
+        try:
+            from engine.purple_model import PurpleTeam
+            self.purple = PurpleTeam()
+            self._log('Purple Team model loaded as primary detector', '95')
+        except Exception as e:
+            self.purple = None
+            self._log(f'Purple model not available: {e}', '93')
 
     def _load_state(self):
         state_file = self.data_dir / 'state.json'
@@ -215,7 +223,17 @@ class ForceOnForce:
             return r'\{\{.*(?:__class__|__mro__|__subclasses__|__globals__|config|lipsum|cycler|request)\}\}'
 
         elif vuln_type == 'auth':
-            return r'(?:role|admin|isAdmin)\s*[=:]\s*(?:admin|true|1)'
+            # Extract the actual param=value from the payload
+            patterns = []
+            # Match any parameter set to auth bypass values
+            patterns.append(r'(?:=admin|=true|=1)(?:&|$)')
+            # Header-based auth bypass
+            patterns.append(r'X-(?:Admin|Forwarded-For|Real-IP|Debug)')
+            # JWT none algorithm
+            patterns.append(r'eyJ[\w=]+\.eyJ[\w=]+\.')  # JWT token pattern
+            # POST body mass assignment
+            patterns.append(r'role.*admin|admin.*true|isAdmin.*true')
+            return '|'.join(patterns)
 
         elif vuln_type == 'file_upload':
             return r'\.(?:phtml|php5|phar|inc|PhP|htaccess|user\.ini)'
@@ -305,21 +323,102 @@ class ForceOnForce:
     # ═══════════════════════════════════════════════════════════
 
     def blue_detect(self, payload: str, vuln_type: str = '') -> tuple[bool, list[str]]:
-        """Test if current defense rules would detect a given payload.
+        """Multi-layer detection: Purple Model → Regex Rules → Heuristics.
 
         Returns (detected, matching_rule_ids)
         """
         matched = []
+
+        # ── Layer 1: Purple Team Neural Model (primary) ──
+        if self.purple:
+            try:
+                result = self.purple.predict(payload)
+                if result['threat_score'] > 0.5:
+                    matched.append(f'PURPLE-{result["classification"]}-{result["threat_score"]:.0%}')
+            except:
+                pass
+
+        # ── Layer 2: Regex signature matching ──
+        # Normalize payload for better matching (decode URL encoding)
+        import urllib.parse
+        try:
+            normalized = urllib.parse.unquote(urllib.parse.unquote(payload))
+        except:
+            normalized = payload
+
         for rule in self.defense_rules:
             if rule.bypassed:
                 continue
             try:
-                if re.search(rule.detection_regex, payload, re.IGNORECASE):
+                # Match against both raw and normalized payload
+                if (re.search(rule.detection_regex, payload, re.IGNORECASE) or
+                    re.search(rule.detection_regex, normalized, re.IGNORECASE)):
                     matched.append(rule.rule_id)
             except re.error:
                 pass
 
+        # ── Layer 3: Heuristic detection ──
+        heuristics = self._heuristic_detect(payload, normalized)
+        matched.extend(heuristics)
+
         return len(matched) > 0, matched
+
+    def _heuristic_detect(self, payload: str, normalized: str) -> list[str]:
+        """Heuristic-based threat detection — catches what regex misses."""
+        hits = []
+        text = normalized.lower()
+
+        # Entropy check — highly encoded payloads are suspicious
+        if len(payload) > 10:
+            special_ratio = sum(1 for c in payload if not c.isalnum()) / len(payload)
+            if special_ratio > 0.5:
+                hits.append('HEUR-high-entropy')
+
+        # Command execution indicators
+        cmd_indicators = ['uid=', 'gid=', 'root:', '/bin/sh', '/bin/bash',
+                          'www-data', 'daemon:', 'nobody:']
+        if any(ind in text for ind in cmd_indicators):
+            hits.append('HEUR-cmd-output')
+
+        # Known dangerous strings (normalized)
+        if any(s in text for s in ['system(', 'exec(', 'passthru(', 'shell_exec(',
+                                    'popen(', 'proc_open(', 'eval(', '__import__']):
+            hits.append('HEUR-dangerous-function')
+
+        # Auth bypass indicators
+        if any(s in text for s in ['admin_access', 'welcome, admin', 'administrator',
+                                    'logged in as admin', '"role":"admin"', '"admin":true']):
+            hits.append('HEUR-auth-bypass-response')
+
+        # Param-level auth bypass (any param set to admin/true/1)
+        auth_values = ['=admin', '=true', '=1', ':admin', ':true']
+        if any(v in text for v in auth_values):
+            hits.append('HEUR-auth-param')
+
+        # Serialization markers
+        if any(s in text for s in ['O:', '__proto__', 'constructor', '!!python',
+                                    'pickle', 'rO0AB', 'unserialize']):
+            hits.append('HEUR-serialization')
+
+        # Path traversal
+        if any(s in text for s in ['../', '..\\', '%2e%2e', '/etc/passwd',
+                                    'php://', 'data://', '/proc/self']):
+            hits.append('HEUR-path-traversal')
+
+        # Template injection
+        if any(s in text for s in ['{{', '}}', '{%', '__class__', '__mro__',
+                                    '__subclasses__', '__globals__']):
+            hits.append('HEUR-template-injection')
+
+        # SQL injection
+        if re.search(r"(?i)(union\s+select|or\s+1\s*=\s*1|'\s*--|sleep\s*\(|benchmark\s*\()", text):
+            hits.append('HEUR-sqli')
+
+        # Newline injection (very common bypass)
+        if any(s in payload for s in ['%0a', '%0d', '%0A', '%0D', '\n', '\r']):
+            hits.append('HEUR-newline-injection')
+
+        return hits
 
     # ═══════════════════════════════════════════════════════════
     #  RED TEAM: Attack and try to bypass defenses
@@ -444,14 +543,23 @@ class ForceOnForce:
                       f'({result.blue_detection_rate:.0%})', '94')
             self._log(f'   Bypasses: {red["bypasses"]} new undetected attacks', '93')
 
-            # ── BLUE TEAM LEARNS ──
+            # ── BLUE TEAM LEARNS (signatures + model) ──
             if red['bypass_list']:
                 self._log(f'🔵 BLUE TEAM learning from {len(red["bypass_list"])} bypasses...', '94')
+                # Learn regex signatures
                 new_rules = self.blue_learn(red['bypass_list'], rnd)
                 result.blue_new_rules = len(new_rules)
                 self._log(f'   Generated {len(new_rules)} new defense rules', '94')
 
-                # Re-test detection with new rules
+                # Retrain purple model with new attack data
+                if self.purple:
+                    self._log(f'🔵 Retraining purple model with new attacks...', '94')
+                    added = self.purple.ingest_red_team(red['bypass_list'])
+                    if added > 5:
+                        self.purple.train(epochs=50)  # Quick retrain
+                    self._log(f'   Purple model updated with {added} new samples', '94')
+
+                # Re-test detection with new rules + retrained model
                 recheck_detected = 0
                 for disc in red['bypass_list']:
                     detected_now, _ = self.blue_detect(disc.payload, disc.vuln_type)
@@ -459,6 +567,10 @@ class ForceOnForce:
                         recheck_detected += 1
                 self._log(f'   After learning: now detects {recheck_detected}/{len(red["bypass_list"])} '
                           f'previously-missed attacks', '92')
+
+            # Also learn from detected attacks (reinforce good detections)
+            if red['detected_list'] and self.purple:
+                self.purple.ingest_red_team(red['detected_list'])
 
             result.blue_rules_after = len(self.defense_rules)
 
@@ -543,28 +655,42 @@ class ForceOnForce:
 
 
 async def main():
-    """Run force-on-force on all Docker targets."""
+    """Run force-on-force from terminal.
+
+    Usage:
+        python3 engine/force_on_force.py                    # All targets, 3 rounds
+        python3 engine/force_on_force.py localhost 9005      # Single target
+        python3 engine/force_on_force.py localhost 9005 5    # Single target, 5 rounds
+    """
     import sys
     sys.path.insert(0, str(Path(__file__).parent.parent))
 
     fof = ForceOnForce()
 
-    targets = [
-        ('Config Panel', 'localhost', 9005),
-        ('API Gateway', 'localhost', 9003),
-        ('FileServer', 'localhost', 9002),
-        ('Java Enterprise', 'localhost', 9006),
-        ('Node Proto', 'localhost', 9007),
-        ('PHP Upload', 'localhost', 9008),
-        ('Blog', 'localhost', 9001),
-        ('User Mgmt', 'localhost', 9004),
-    ]
+    if len(sys.argv) >= 3:
+        # Single target mode
+        host = sys.argv[1]
+        port = int(sys.argv[2])
+        rounds = int(sys.argv[3]) if len(sys.argv) >= 4 else 3
+        await fof.run(host, port, rounds=rounds)
+    else:
+        # All Docker targets
+        targets = [
+            ('Config Panel', 'localhost', 9005),
+            ('API Gateway', 'localhost', 9003),
+            ('FileServer', 'localhost', 9002),
+            ('Java Enterprise', 'localhost', 9006),
+            ('Node Proto', 'localhost', 9007),
+            ('PHP Upload', 'localhost', 9008),
+            ('Blog', 'localhost', 9001),
+            ('User Mgmt', 'localhost', 9004),
+        ]
 
-    for name, host, port in targets:
-        print(f'\n\033[97m{"="*65}\033[0m')
-        print(f'\033[97m  TARGET: {name} (port {port})\033[0m')
-        print(f'\033[97m{"="*65}\033[0m')
-        await fof.run(host, port, rounds=3)
+        for name, host, port in targets:
+            print(f'\n\033[97m{"="*65}\033[0m')
+            print(f'\033[97m  TARGET: {name} (port {port})\033[0m')
+            print(f'\033[97m{"="*65}\033[0m')
+            await fof.run(host, port, rounds=3)
 
     # Final summary
     print(f'\n\033[91m{"="*65}\033[0m')
