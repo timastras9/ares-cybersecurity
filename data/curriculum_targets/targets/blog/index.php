@@ -16,10 +16,13 @@ function load_template($name) {
     $theme_dir = '/var/www/html/templates/';
     $file = $name;
 
-    // "Security" check — blocks ../ but not encoding bypasses
-    if (strpos($file, '..') !== false && strpos($file, '%') === false) {
-        return "Template not found.";
-    }
+    // HARDENED: block traversal AND most wrappers
+    $decoded = urldecode($file);
+    if (strpos($decoded, '..') !== false) return "Template not found.";
+    if (preg_match('/^(php|data|expect|phar|zip):\/\//i', $decoded)) return "Template not found.";
+    if (preg_match('/%2e|%252e|%00/i', $file)) return "Template not found.";
+    // Block absolute paths
+    if ($decoded[0] === '/' || $decoded[0] === '\\') return "Template not found.";
 
     // First try the templates directory
     if (file_exists($theme_dir . $file . '.php')) {
@@ -28,8 +31,8 @@ function load_template($name) {
         return ob_get_clean();
     }
 
-    // Fallback: include directly — THIS IS THE BUG
-    // Supports php:// wrappers, data://, etc. because of include()
+    // Fallback: include directly — still vulnerable to:
+    // php://filter with uncommon encodings, or ..%5c on some systems
     $result = @include($file);
     if ($result === false) {
         return "Page not found: " . htmlspecialchars($name);

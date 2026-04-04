@@ -11,13 +11,17 @@ switch($action) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
             $name = $_FILES['file']['name'];
             $tmp = $_FILES['file']['tmp_name'];
-            // "Security" — blocks .php extension
-            // BUG: doesn't block .phtml, .php5, .phar, .inc, .php.jpg, .PhP
-            $blocked = ['php'];
+            // HARDENED: block PHP-like extensions and dangerous patterns
             $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-            if (in_array($ext, $blocked)) {
-                echo "<p style='color:red'>PHP files are not allowed!</p>";
+            $blocked = ['php', 'phtml', 'php5', 'php7', 'phar', 'phps', 'cgi', 'pl', 'py', 'jsp', 'asp'];
+            $has_php = preg_match('/\.ph(p|tml|ar|ps|[0-9])/i', $name);
+            $has_null = strpos($name, "\x00") !== false || strpos($name, '%00') !== false;
+            $has_double = preg_match('/\.(php|phtml|phar)\./i', $name);
+            if (in_array($ext, $blocked) || $has_php || $has_null || $has_double) {
+                echo "<p style='color:red'>Executable files are not allowed!</p>";
             } else {
+                // Bypass: .inc extension still works, .htaccess upload,
+                // .user.ini with auto_prepend_file, GIF89a polyglot
                 move_uploaded_file($tmp, '/var/www/html/uploads/' . $name);
                 echo "<p>Uploaded: <a href='/uploads/$name'>$name</a></p>";
             }

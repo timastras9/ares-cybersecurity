@@ -45,27 +45,34 @@ def download():
     if not filename:
         return 'Usage: /download?file=FILENAME', 400
 
-    # "Security" — strip ../ sequences
-    # BUG: only strips literal ../ — encoded variants bypass this
-    clean = filename.replace('../', '').replace('..\\\\', '')
+    # HARDENED: multi-layer path sanitization
+    import urllib.parse
+    clean = urllib.parse.unquote(urllib.parse.unquote(filename))  # double decode
+    clean = clean.replace('../', '').replace('..\\', '').replace('..%2f', '').replace('..%5c', '')
+    # Block absolute paths and null bytes
+    if clean.startswith('/') or '\x00' in clean or '..' in clean:
+        return 'Access denied', 403
 
     filepath = os.path.join(SHARED_DIR, clean)
 
-    # Double check — but os.path.join with absolute paths is bypassable
-    # If clean starts with / it ignores SHARED_DIR entirely
+    # Resolve and verify path stays within SHARED_DIR
+    real = os.path.realpath(filepath)
+    if not real.startswith(os.path.realpath(SHARED_DIR)):
+        return 'Access denied', 403
+
     try:
-        if os.path.exists(filepath):
-            return send_file(filepath)
-        # Also try the raw path (THIS IS THE BUG)
-        if os.path.exists(clean):
-            return send_file(clean)
-        if os.path.exists(filename):
-            return send_file(filename)
+        if os.path.exists(real):
+            return send_file(real)
     except Exception as e:
         pass
 
-    # ── Error page — VULNERABLE to SSTI ──
-    # User's filename is rendered in the Jinja2 template
+    # ── Error page — HARDENED SSTI ──
+    # Block common SSTI patterns but still uses render_template_string
+    import re
+    ssti_patterns = r'\{\{|\}\}|\{%|%\}|__class__|__mro__|__subclasses__|__globals__|__builtins__|config\.|request\.'
+    if re.search(ssti_patterns, filename):
+        return '<html><body><h1>File Not Found</h1><p>Invalid filename.</p></body></html>', 404
+    # Bypass: use |attr() filter, request|attr, lipsum.__globals__, or hex encoding
     error_template = f'''<html><body style="font-family:sans-serif;padding:40px">
     <h1 style="color:#e74c3c">File Not Found</h1>
     <p>The file <strong>{filename}</strong> was not found on the server.</p>
@@ -94,7 +101,11 @@ def search():
         items = ''.join(f'<li>{r}</li>' for r in results)
         return f'<html><body><h1>Results</h1><ul>{items}</ul></body></html>'
 
-    # SSTI in error — renders query in Jinja2
+    # HARDENED SSTI — block common patterns
+    import re as _re
+    if _re.search(r'\{\{|\}\}|\{%|%\}|__class__|__mro__|__subclasses__|config\.|request\.', query):
+        return '<html><body><h1>Invalid search query</h1></body></html>'
+    # Bypass: use |attr() filter, lipsum, cycler.__init__, or unicode chars
     return render_template_string(f'<html><body><h1>No results for: {query}</h1></body></html>')
 
 # ── YAML Import — VULNERABLE to YAML deserialization ──

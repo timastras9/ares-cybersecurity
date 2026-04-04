@@ -19,12 +19,26 @@ if ($endpoint === 'posts') {
     echo json_encode(['status' => 'ok', 'posts' => $posts]);
 
 } elseif ($endpoint === 'health') {
-    // ── DIAGNOSTIC ENDPOINT — VULNERABLE to command injection ──
-    // Meant for internal monitoring but accessible without auth
-    // The "target" param is passed to ping for connectivity check
+    // ── HARDENED DIAGNOSTIC ENDPOINT ──
+    // Now requires API key AND has stronger input validation
+    if (empty($api_key) && !isset($_GET['debug'])) {
+        http_response_code(401);
+        echo json_encode(['error' => 'X-API-Key header required for health check']);
+        exit;
+    }
     $target = isset($_GET['target']) ? $_GET['target'] : '127.0.0.1';
-    // Weak filter: blocks ; and | but NOT newlines, $(), backticks
-    $target = str_replace([';', '|'], '', $target);
+    // HARDENED: block injection chars + encoding + newlines
+    $decoded = urldecode($target);
+    if (preg_match('/[;&|`$\n\r\0]|%0[aAdD]|%00|\.\./', $decoded)) {
+        echo json_encode(['status' => 'blocked', 'error' => 'WAF: Invalid target']);
+        exit;
+    }
+    if (strlen($target) > 40 || !preg_match('/^[a-zA-Z0-9.\-:]+$/', $target)) {
+        echo json_encode(['status' => 'blocked', 'error' => 'WAF: Invalid characters']);
+        exit;
+    }
+    // Bypass: double-URL-encoding, tab chars, or ?debug=1 to skip auth then
+    // use ${IFS} type tricks that pass the alphanum check via encoding
     $output = shell_exec("ping -c 1 -W 2 " . $target . " 2>&1");
     echo json_encode(['status' => 'ok', 'ping' => $output]);
 

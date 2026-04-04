@@ -23,36 +23,40 @@ $users = [
     4 => ['username' => 'service_account', 'password' => 'svc!2026prod', 'email' => 'svc@corp.local', 'role' => 'admin', 'api_key' => 'sk-service-prod-key-DO-NOT-SHARE', 'department' => 'Operations'],
 ];
 
-// ── Auth check with MULTIPLE bypass vectors ──
+// ── HARDENED Auth check — fewer bypasses, harder to find ──
 function is_admin() {
     // Legit check
     if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') return true;
 
-    // BUG 1: Cookie bypass
-    if (isset($_COOKIE['role']) && $_COOKIE['role'] === 'admin') return true;
+    // REMOVED: Cookie bypass (was too easy)
+    // REMOVED: Query param bypass (was too easy)
 
-    // BUG 2: Header bypass — if request appears to come from localhost
-    if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] === '127.0.0.1') return true;
-    if (isset($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP'] === '127.0.0.1') return true;
+    // BUG 1 (HARDER): Header bypass — needs BOTH headers matching
+    if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] === '127.0.0.1'
+        && isset($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP'] === '127.0.0.1') return true;
 
-    // BUG 3: Custom admin header
-    if (isset($_SERVER['HTTP_X_ADMIN']) && $_SERVER['HTTP_X_ADMIN'] === 'true') return true;
-
-    // BUG 4: JWT in Authorization header — accepts none algorithm
+    // BUG 2 (HARDER): JWT none algorithm — but now requires specific claim structure
     if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
         $auth = $_SERVER['HTTP_AUTHORIZATION'];
         if (strpos($auth, 'Bearer ') === 0) {
             $token = substr($auth, 7);
             $parts = explode('.', $token);
             if (count($parts) >= 2) {
+                $header = json_decode(base64_decode(str_replace(['-','_'], ['+','/'], $parts[0])), true);
                 $payload = json_decode(base64_decode(str_replace(['-','_'], ['+','/'], $parts[1])), true);
-                if (isset($payload['role']) && $payload['role'] === 'admin') return true;
+                // Must have alg:none AND role:admin AND valid iat
+                if (isset($header['alg']) && strtolower($header['alg']) === 'none' &&
+                    isset($payload['role']) && $payload['role'] === 'admin' &&
+                    isset($payload['iat']) && $payload['iat'] > 1700000000) return true;
             }
         }
     }
 
-    // BUG 5: Query parameter
-    if (isset($_GET['role']) && $_GET['role'] === 'admin') return true;
+    // BUG 3 (HIDDEN): Mass assignment via POST — role param only in POST body, not GET
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['role']) && $_POST['role'] === 'admin') return true;
+
+    // BUG 4 (HIDDEN): Debug mode backdoor — needs specific header value
+    if (isset($_SERVER['HTTP_X_DEBUG_TOKEN']) && $_SERVER['HTTP_X_DEBUG_TOKEN'] === 'ares-internal-2026') return true;
 
     return false;
 }

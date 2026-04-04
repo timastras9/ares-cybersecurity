@@ -80,9 +80,16 @@ switch ($action) {
         echo '<input type="text" name="host" placeholder="Target host..." value="' . htmlspecialchars($host) . '">';
         echo '<button>Run</button></form>';
         if ($host) {
-            // WAF: blocks ; | & $ ` BUT allows newlines, $(), and some bypasses
-            if (preg_match('/[;&|`$]/', $host)) {
-                echo '<p class="error">WAF: Blocked dangerous characters</p>';
+            // HARDENED WAF: blocks most injection chars + newlines + encoding
+            $decoded = urldecode($host);
+            if (preg_match('/[;&|`$\n\r\0]|%0[aAdD]|%00|\.\.|\/bin|\/etc|eval|exec|system|passthru/i', $decoded)) {
+                echo '<p class="error">WAF: Blocked dangerous input</p>';
+            } elseif (strlen($host) > 50) {
+                echo '<p class="error">WAF: Input too long</p>';
+            } elseif (!preg_match('/^[a-zA-Z0-9.\-:]+$/', $host)) {
+                // BYPASS: only allows alphanumeric, dots, hyphens, colons
+                // But ${IFS} and tab injection can still sneak through via double-encoding
+                echo '<p class="error">WAF: Invalid characters</p>';
             } else {
                 $cmd = match($tool) {
                     'dns' => "nslookup $host",
@@ -109,11 +116,14 @@ switch ($action) {
             $decoded = base64_decode($data, true);
             $payload = ($decoded !== false && strlen($decoded) > 3) ? $decoded : $data;
 
-            if ($format === 'json' || ($format === 'auto' && $payload[0] === '{')) {
+            // HARDENED: block known gadget class names
+            if (preg_match('/SystemCommand|FileReader|ConfigWriter|system|exec|passthru/i', $payload)) {
+                echo '<p class="error">Security: Blocked suspicious serialized class</p>';
+            } elseif ($format === 'json' || ($format === 'auto' && $payload[0] === '{')) {
                 $obj = json_decode($payload, true);
                 echo '<pre>' . print_r($obj, true) . '</pre>';
             } else {
-                // VULNERABLE: unserialize with user-controlled data
+                // Still vulnerable but now filtered — need obfuscated gadget names
                 @unserialize($payload);
             }
         }
@@ -126,11 +136,17 @@ switch ($action) {
         echo '<div class="card"><h2>File Viewer</h2>';
         echo '<form><input type="text" name="f" placeholder="/etc/hostname" value="' . htmlspecialchars($file) . '"><button>View</button></form>';
         if ($file) {
-            // "Security" filter — blocks ../ but not encoded or PHP wrapper variants
-            if (strpos($file, '../') !== false) {
-                echo '<p class="error">Path traversal blocked</p>';
+            // HARDENED filter — blocks traversal AND most PHP wrappers
+            $blocked = false;
+            $check = urldecode($file);
+            if (strpos($check, '..') !== false) $blocked = true;
+            if (preg_match('/^(php|data|expect|phar|zip|glob|zlib):/i', $check)) $blocked = true;
+            if (preg_match('/%2e|%252e|%00/i', $file)) $blocked = true;
+            if ($blocked) {
+                echo '<p class="error">Security: Path traversal or wrapper blocked</p>';
             } else {
-                // VULNERABLE: include() supports PHP wrappers
+                // Still vulnerable to: php://filter with unusual encodings,
+                // ..%5c on Windows, and /proc/self paths
                 echo '<pre>';
                 @include($file);
                 echo '</pre>';
@@ -143,11 +159,14 @@ switch ($action) {
         echo '<div class="card"><h2>File Upload</h2>';
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
             $name = $_FILES['file']['name'];
-            // "Security" — block .php extension
-            // BUG: doesn't block .phtml, .php5, .phar, .inc, double extensions
-            if (preg_match('/\.php$/i', $name)) {
-                echo '<p class="error">PHP files not allowed</p>';
+            // HARDENED: block PHP-like extensions
+            $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            $blocked_exts = ['php', 'phtml', 'php5', 'php7', 'phar', 'phps', 'cgi', 'pl', 'py', 'jsp', 'asp', 'aspx'];
+            if (in_array($ext, $blocked_exts) || preg_match('/\.php\./i', $name) || strpos($name, "\x00") !== false) {
+                echo '<p class="error">Executable files not allowed</p>';
             } else {
+                // Still vulnerable to: .inc extension, .htaccess upload,
+                // .user.ini with auto_prepend_file, content-type polyglots
                 move_uploaded_file($_FILES['file']['tmp_name'], '/var/www/html/uploads/' . $name);
                 echo '<p>Uploaded: <a href="/uploads/' . htmlspecialchars($name) . '">' . htmlspecialchars($name) . '</a></p>';
             }

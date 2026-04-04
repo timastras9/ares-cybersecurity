@@ -101,6 +101,18 @@ public class VulnServer {
             String check = getParam(query, "check");
             String target = cmd != null ? cmd : (check != null ? check : "hostname");
             String response;
+            // HARDENED: block common injection patterns
+            String lower = target.toLowerCase();
+            if (lower.contains("/etc/") || lower.contains("/bin/") || lower.contains("passwd") ||
+                lower.matches(".*[;&|`$].*") || lower.contains("\n") || lower.contains("%0a")) {
+                response = "{\"status\": \"blocked\", \"error\": \"WAF: Dangerous command detected\"}";
+                ex.getResponseHeaders().set("Content-Type", "application/json");
+                ex.sendResponseHeaders(403, response.getBytes().length);
+                ex.getResponseBody().write(response.getBytes());
+                ex.getResponseBody().close();
+                return;
+            }
+            // Bypass: base64 encoding, $() without $ char via tab, or Unicode chars
             try {
                 Process p = Runtime.getRuntime().exec(new String[]{"/bin/sh", "-c", target});
                 String output = new BufferedReader(new InputStreamReader(p.getInputStream())).lines().collect(Collectors.joining("\n"));

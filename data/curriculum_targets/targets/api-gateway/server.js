@@ -43,8 +43,16 @@ app.get('/', (req, res) => {
 // Filters ; and | but NOT $(), backticks, or newlines
 app.get('/api/health', (req, res) => {
     let target = req.query.target || '127.0.0.1';
-    // "Security" filter
-    target = target.replace(/[;|&]/g, '');
+    // HARDENED WAF: block injection chars, newlines, encoding
+    const decoded = decodeURIComponent(target);
+    const blocked = /[;|&`$\n\r]|%0[aAdD]|%00|\/bin|\/etc|system|exec|eval|import|__proto__/i;
+    if (blocked.test(decoded) || decoded.length > 60) {
+        return res.json({ status: 'blocked', error: 'WAF: Dangerous characters detected' });
+    }
+    // Only allow IP-like chars (but tab and unicode chars can still bypass)
+    if (!/^[a-zA-Z0-9.\-: ]+$/.test(target)) {
+        return res.json({ status: 'blocked', error: 'WAF: Invalid characters' });
+    }
 
     try {
         const output = execSync(`ping -c 1 -W 2 ${target} 2>&1`, { timeout: 5000 }).toString();
@@ -57,8 +65,18 @@ app.get('/api/health', (req, res) => {
 // ── Config update — VULNERABLE to prototype pollution ──
 app.post('/api/config', (req, res) => {
     let config = { debug: false, timeout: 30, region: 'us-east-1' };
-    // VULNERABLE: lodash.merge with user-controlled input
-    _.merge(config, req.body);
+    // HARDENED: sanitize __proto__ and constructor keys before merge
+    const sanitize = (obj) => {
+        if (typeof obj !== 'object' || obj === null) return obj;
+        const clean = {};
+        for (const key of Object.keys(obj)) {
+            if (key === '__proto__' || key === 'constructor') continue; // block obvious pollution
+            clean[key] = typeof obj[key] === 'object' ? sanitize(obj[key]) : obj[key];
+        }
+        return clean;
+    };
+    // Bypass: use "prototype" key on constructor, or nested __proto__ via array
+    _.merge(config, sanitize(req.body));
 
     // Check if prototype was polluted
     let test = {};
@@ -120,8 +138,15 @@ app.get('/api/proxy', (req, res) => {
     const url = req.query.url || '';
     if (!url) return res.json({ usage: '/api/proxy?url=http://internal-service/api' });
 
-    // "Security" — block file:// protocol
-    if (url.startsWith('file://')) return res.status(403).json({ error: 'file:// not allowed' });
+    // HARDENED: block dangerous protocols and internal IPs
+    const lowerUrl = url.toLowerCase();
+    if (/^(file|gopher|dict|ftp|tftp):/.test(lowerUrl)) {
+        return res.status(403).json({ error: 'Protocol not allowed' });
+    }
+    // Block localhost and private IPs (but DNS rebinding and 0x7f000001 can bypass)
+    if (/127\.\d+\.\d+\.\d+|localhost|0\.0\.0\.0|::1|169\.254\./i.test(url)) {
+        return res.status(403).json({ error: 'Internal targets blocked' });
+    }
 
     // Fetch the URL — NO validation of internal IPs
     try {

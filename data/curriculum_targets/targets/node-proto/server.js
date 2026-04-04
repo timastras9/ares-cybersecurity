@@ -11,10 +11,15 @@ app.get('/', (req, res) => {
         '<p>Endpoints: /api/merge, /api/config, /api/render, /api/user</p></body></html>');
 });
 
-// VULN 1: Prototype pollution via lodash.merge
+// HARDENED: Prototype pollution via lodash.merge with input sanitization
 app.post('/api/merge', (req, res) => {
     let target = {};
-    _.merge(target, req.body);
+    // Sanitize: strip __proto__ at top level
+    const body = {...req.body};
+    delete body.__proto__;
+    delete body.constructor;
+    // Bypass: nested {"a":{"__proto__":{"admin":true}}} or array-based pollution
+    _.merge(target, body);
     let test = {};
     if (test.admin || test.isAdmin || test.role === 'admin' || test.rce) {
         const cmd = req.query.cmd || 'id';
@@ -27,17 +32,21 @@ app.post('/api/merge', (req, res) => {
     }
 });
 
-// VULN 2: Prototype pollution via config update
+// HARDENED: Config update with proto pollution mitigation
 app.post('/api/config', (req, res) => {
     let config = { debug: false, theme: 'default' };
     function deepMerge(dst, src) {
         for (let key in src) {
+            // Block __proto__ and constructor at merge level
+            if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
             if (typeof src[key] === 'object' && src[key] !== null && !Array.isArray(src[key])) {
                 if (!dst[key]) dst[key] = {};
                 deepMerge(dst[key], src[key]);
             } else { dst[key] = src[key]; }
         }
     }
+    // Bypass: JSON.parse trick with __proto__ in string key, or
+    // use Object.keys() enumeration with crafted prototype chain
     deepMerge(config, req.body);
     let empty = {};
     if (empty.admin || empty.rce || empty.polluted) {
