@@ -69,7 +69,164 @@ STATE = {
     'probe_count': 0,
 }
 
-PQC_MANAGER = None
+PQC_MANAGER  = None
+PF_AVAILABLE = False
+PROXY_MODE   = os.environ.get('PF_INTEGRATION', '0') == '1'
+
+# Track blocked IPs
+STATE['blocked_ips'] = {}
+STATE['pf_active'] = False
+STATE['proxy_mode'] = False
+
+
+# ═══════════════════════════════════════════════════════════════
+#  PF FIREWALL INTEGRATION
+# ═══════════════════════════════════════════════════════════════
+
+def pf_block_ip(ip: str, signals: list):
+    """Add IP to pf ares_blocked table — kernel-level block."""
+    global PF_AVAILABLE
+    if not PF_AVAILABLE:
+        return
+    try:
+        result = subprocess.run(
+            ['pfctl', '-t', 'ares_blocked', '-T', 'add', ip],
+            capture_output=True, text=True, timeout=2
+        )
+        if result.returncode == 0:
+            reason = ', '.join(signals[:3])
+            STATE['blocked_ips'][ip] = {
+                'time': time.time(),
+                'reason': reason,
+                'ts': datetime.now().strftime('%H:%M:%S'),
+            }
+            log.warning(f'[PF BLOCK] {ip} — {reason}')
+            # Add to live log
+            STATE['live_log'].insert(0, {
+                'ts': datetime.now().strftime('%H:%M:%S'),
+                'msg': f'pf blocked {ip}: {reason}',
+                'level': 'BLOCK'
+            })
+            STATE['live_log'] = STATE['live_log'][:50]
+    except Exception as e:
+        log.debug(f'pf block failed: {e}')
+
+
+def pf_unblock_ip(ip: str):
+    """Remove IP from pf block table."""
+    try:
+        subprocess.run(['pfctl', '-t', 'ares_blocked', '-T', 'delete', ip],
+                       capture_output=True, timeout=2)
+        STATE['blocked_ips'].pop(ip, None)
+        log.info(f'[PF UNBLOCK] {ip}')
+    except:
+        pass
+
+
+def check_pf():
+    """Check if pf is available and ARES anchor is loaded."""
+    global PF_AVAILABLE
+    try:
+        result = subprocess.run(['pfctl', '-s', 'all'],
+                                capture_output=True, text=True, timeout=2)
+        if 'ares' in result.stdout or 'ares' in result.stderr:
+            PF_AVAILABLE = True
+            STATE['pf_active'] = True
+            log.info('pf firewall integration ACTIVE — kernel-level blocking enabled')
+        else:
+            log.info('pf anchor not loaded — run: sudo bash scripts/firewall_setup.sh install')
+            PF_AVAILABLE = False
+    except FileNotFoundError:
+        log.info('pfctl not found (non-macOS) — firewall blocking disabled')
+        PF_AVAILABLE = False
+    except Exception as e:
+        PF_AVAILABLE = False
+
+
+import subprocess
+from datetime import datetime
+
+
+# ═══════════════════════════════════════════════════════════════
+#  TRANSPARENT PROXY (intercepts all HTTP on port 8888)
+# ═══════════════════════════════════════════════════════════════
+
+class TransparentProxyHandler(BaseHTTPRequestHandler):
+    """Transparent HTTP proxy — all browser traffic flows through this.
+    Purple model inspects every request before forwarding.
+    Set system proxy to 127.0.0.1:8888 to activate.
+    """
+
+    def do_CONNECT(self):
+        """Handle HTTPS CONNECT tunneling (passes through for now)."""
+        host, port = self.path.split(':')
+        analysis = analyze_threat(self.path, 'CONNECT', {}, '', self.client_address[0])
+        if analysis['action'] == 'BLOCK':
+            self.send_error(403, 'Blocked by ARES Purple Guard')
+            pf_block_ip(self.client_address[0], analysis['signals'])
+            return
+        # Pass through for HTTPS
+        import socket
+        try:
+            remote = socket.create_connection((host, int(port)), timeout=10)
+            self.send_response(200, 'Connection Established')
+            self.end_headers()
+            self._tunnel(self.connection, remote)
+        except:
+            self.send_error(502, 'Bad Gateway')
+
+    def _handle_http(self):
+        import urllib.request, urllib.error
+        url = self.path
+        if not url.startswith('http'):
+            url = f'http://{self.headers.get("host","localhost")}{self.path}'
+
+        ip = self.client_address[0]
+        headers = {k.lower(): v for k, v in self.headers.items()}
+        length = int(headers.get('content-length', 0))
+        body = self.rfile.read(length).decode('utf-8', errors='replace') if length else ''
+
+        analysis = analyze_threat(url, self.command, headers, body, ip)
+        log_attack(ip, self.command, url, headers, body, analysis)
+
+        if analysis['action'] == 'BLOCK':
+            pf_block_ip(ip, analysis['signals'])
+            self.send_error(403, 'Blocked by ARES Purple Guard')
+            return
+
+        # Forward request
+        try:
+            fwd_headers = {k: v for k, v in self.headers.items()
+                          if k.lower() not in ('proxy-connection', 'proxy-authorization')}
+            req = urllib.request.Request(url, headers=fwd_headers,
+                                         data=body.encode() if body else None,
+                                         method=self.command)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                self.send_response(resp.status)
+                for k, v in resp.headers.items():
+                    if k.lower() not in ('transfer-encoding',):
+                        self.send_header(k, v)
+                self.end_headers()
+                self.wfile.write(resp.read())
+        except Exception as e:
+            self.send_error(502, str(e)[:50])
+
+    def do_GET(self):   self._handle_http()
+    def do_POST(self):  self._handle_http()
+    def do_PUT(self):   self._handle_http()
+
+    def _tunnel(self, client, remote):
+        import select
+        while True:
+            r, _, _ = select.select([client, remote], [], [], 5)
+            if not r: break
+            for s in r:
+                data = s.recv(4096)
+                if not data: return
+                (remote if s is client else client).sendall(data)
+
+    def log_message(self, fmt, *args): pass
+
 
 # ═══════════════════════════════════════════════════════════════
 #  PQC KEY MANAGEMENT
@@ -321,6 +478,10 @@ class HoneypotHandler(BaseHTTPRequestHandler):
         analysis = analyze_threat(path, method, headers, body, ip)
         log_attack(ip, method, path, headers, body, analysis)
 
+        # Block at pf level if installed and HIGH threat
+        if analysis['action'] == 'BLOCK' and ip not in ('127.0.0.1', '::1'):
+            pf_block_ip(ip, analysis['signals'])
+
         # Respond based on action
         if analysis['action'] == 'BLOCK':
             self.send_response(403)
@@ -405,7 +566,7 @@ def monitor_docker_targets():
 #  WEB DASHBOARD
 # ═══════════════════════════════════════════════════════════════
 
-DASHBOARD_HTML = '''<!DOCTYPE html>
+DASHBOARD_HTML = r'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -623,6 +784,37 @@ footer { text-align:center; padding:15px; color:#8b949e; font-size:10px; border-
   </div>
 </div>
 
+<!-- Blocked IPs + Firewall Status -->
+<div class="grid grid-2" style="padding-top:0">
+  <div class="card card-red">
+    <h3>🔒 Blocked IPs (pf Firewall)</h3>
+    <div id="pf-status" style="font-size:11px;color:#8b949e;margin-bottom:8px">Checking pf...</div>
+    <div id="blocked-list" class="feed" style="max-height:160px">
+      <div style="color:#8b949e;font-size:11px;padding:10px;text-align:center">No IPs blocked yet</div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <input id="block-ip" placeholder="IP to block..." style="flex:1;background:#0d1117;border:1px solid #30363d;color:#e0e7ff;padding:5px 8px;border-radius:4px;font-size:11px">
+      <button onclick="blockIP()" style="background:#ff3e3e;color:white;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:11px">BLOCK</button>
+    </div>
+  </div>
+  <div class="card card-purple">
+    <h3>⚙ Firewall Configuration</h3>
+    <div style="font-size:11px;color:#8b949e;line-height:1.8">
+      <div>Honeypot: <span style="color:#2dff6e">:8080</span></div>
+      <div>Proxy: <span style="color:#3e9fff" id="proxy-port">:8887</span></div>
+      <div>Dashboard: <span style="color:#9f3eff">:8888</span></div>
+      <div style="margin-top:8px;padding:8px;background:#0d1117;border-radius:4px;font-size:10px">
+        <div style="color:#ffaa3e;margin-bottom:4px">To enable full firewall:</div>
+        <code style="color:#2dff6e">sudo bash scripts/firewall_setup.sh install</code>
+      </div>
+      <div style="margin-top:8px;padding:8px;background:#0d1117;border-radius:4px;font-size:10px">
+        <div style="color:#ffaa3e;margin-bottom:4px">Set system proxy to:</div>
+        <code style="color:#3e9fff">127.0.0.1 : 8887</code>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer>ARES Purple Guard v1.0 | ML-KEM-1024 + ML-DSA-65 | Active Cyber Defense</footer>
 
 <script>
@@ -686,6 +878,32 @@ function renderTargets(targets) {
     </div>`).join('');
 }
 
+async function blockIP() {
+  const ip = document.getElementById('block-ip').value.trim();
+  if(!ip) return;
+  await fetch('/api/block', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip})});
+  document.getElementById('block-ip').value = '';
+}
+
+async function unblockIP(ip) {
+  await fetch('/api/unblock', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip})});
+}
+
+function renderBlockedIPs(ips) {
+  const el = document.getElementById('blocked-list');
+  if(!ips||!Object.keys(ips).length) {
+    el.innerHTML = '<div style="color:#8b949e;font-size:11px;padding:10px;text-align:center">No IPs blocked</div>';
+    return;
+  }
+  el.innerHTML = Object.entries(ips).map(([ip,info])=>`
+    <div class="feed-item">
+      <span style="color:#ff3e3e">${ip}</span>
+      <span style="flex:1;color:#8b949e;font-size:10px">${info.reason||''}</span>
+      <span style="color:#8b949e;font-size:10px">${info.ts||''}</span>
+      <button onclick="unblockIP('${ip}')" style="background:#21262d;color:#8b949e;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;font-size:9px;margin-left:6px">UNBLOCK</button>
+    </div>`).join('');
+}
+
 async function poll() {
   try {
     const r = await fetch('/api/stats');
@@ -717,10 +935,20 @@ async function poll() {
     document.getElementById('pat-count').textContent  = fmt(d.pattern_count||0);
     document.getElementById('probe-count').textContent= fmt(d.probe_count||0);
 
-    // Feed, types, targets
+    // Feed, types, targets, blocked IPs
     renderFeed(d.recent_attacks||[]);
     renderTypeChart(d.attacks_by_type||{});
     renderTargets(d.docker_targets||{});
+    renderBlockedIPs(d.blocked_ips||{});
+
+    // pf / firewall status
+    const pfEl = document.getElementById('pf-status');
+    if(d.pf_active) {
+      pfEl.innerHTML = '<span style="color:#2dff6e">● pf ACTIVE — kernel-level blocking</span>';
+    } else {
+      pfEl.innerHTML = '<span style="color:#ffaa3e">● pf not loaded — app-level blocking only</span>';
+    }
+    document.getElementById('proxy-port').style.color = d.proxy_mode ? '#2dff6e' : '#8b949e';
 
   } catch(e) {}
   setTimeout(poll, 2000);
@@ -734,24 +962,52 @@ poll();
 class DashboardHandler(BaseHTTPRequestHandler):
     """Serves the live dashboard and stats API."""
 
+    def do_POST(self):
+        length = int(self.headers.get('Content-Length', 0))
+        body = self.rfile.read(length).decode()
+        try: data = json.loads(body)
+        except: data = {}
+
+        if self.path == '/api/unblock':
+            ip = data.get('ip', '')
+            if ip:
+                pf_unblock_ip(ip)
+                self._respond(200, {'status': 'unblocked', 'ip': ip})
+            else:
+                self._respond(400, {'error': 'no ip'})
+        elif self.path == '/api/block':
+            ip = data.get('ip', '')
+            if ip:
+                pf_block_ip(ip, ['manual_block'])
+                self._respond(200, {'status': 'blocked', 'ip': ip})
+            else:
+                self._respond(400, {'error': 'no ip'})
+        else:
+            self._respond(404, {'error': 'not found'})
+
+    def _respond(self, code, data):
+        body = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Content-Length', len(body))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.path == '/api/stats':
-            body = json.dumps(STATE).encode()
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Content-Length', len(body))
-            self.end_headers()
-            self.wfile.write(body)
+            self._respond(200, STATE, json_type=True)
         elif self.path == '/api/keys':
-            # Return full keys (only accessible locally)
             keys = {
                 'kem_algorithm': STATE['pqc_algorithm'],
                 'fingerprint': STATE['pqc_fingerprint'],
                 'kem_public_key': STATE['pqc_public_key_b64'],
                 'sig_public_key': STATE['pqc_sig_public_key_b64'],
                 'status': STATE['pqc_status'],
+                'pf_active': STATE['pf_active'],
+                'blocked_ips': STATE['blocked_ips'],
                 'generated': datetime.now().isoformat(),
+                'note': 'Secret keys in memory only — never written to disk',
             }
             body = json.dumps(keys, indent=2).encode()
             self.send_response(200)
@@ -766,6 +1022,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', len(body))
             self.end_headers()
             self.wfile.write(body)
+
+    def _respond(self, code, data, json_type=False):
+        body = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, fmt, *args):
         pass
@@ -793,11 +1058,28 @@ def main():
     print('\n  Loading purple team neural model...')
     threading.Thread(target=load_purple_model, daemon=True).start()
 
-    # Start honeypot
+    # Check pf firewall integration
+    check_pf()
+    if STATE['pf_active']:
+        print(f'  \033[92m✓ pf firewall integration active — kernel-level blocking\033[0m')
+    else:
+        print(f'  \033[93m  pf not active — run: sudo bash scripts/firewall_setup.sh install\033[0m')
+
+    # Start honeypot on HONEYPOT_PORT
     print(f'\n  Starting honeypot on port {HONEYPOT_PORT}...')
     honeypot = HTTPServer(('0.0.0.0', HONEYPOT_PORT), HoneypotHandler)
     threading.Thread(target=honeypot.serve_forever, daemon=True).start()
     print(f'  Honeypot listening on ::{HONEYPOT_PORT}')
+
+    # Start transparent proxy on DASHBOARD_PORT - 1 (e.g., 8887)
+    proxy_port = DASHBOARD_PORT - 1
+    try:
+        proxy = HTTPServer(('0.0.0.0', proxy_port), TransparentProxyHandler)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        STATE['proxy_mode'] = True
+        print(f'  Transparent proxy on ::{proxy_port} (set as system HTTP proxy)')
+    except:
+        print(f'  \033[93m  Proxy port {proxy_port} unavailable\033[0m')
 
     # Start Docker target monitor
     threading.Thread(target=monitor_docker_targets, daemon=True).start()
@@ -808,11 +1090,15 @@ def main():
     dashboard_thread = threading.Thread(target=dashboard.serve_forever, daemon=True)
     dashboard_thread.start()
 
+    proxy_port = DASHBOARD_PORT - 1
     print(f'\n\033[95m{"="*60}\033[0m')
-    print(f'  \033[92m✓ Purple Guard is ACTIVE\033[0m')
+    print(f'  \033[92m✓ ARES Purple Guard FULLY OPERATIONAL\033[0m')
     print(f'\n  Dashboard:  \033[96mhttp://localhost:{DASHBOARD_PORT}\033[0m')
     print(f'  Keys API:   \033[96mhttp://localhost:{DASHBOARD_PORT}/api/keys\033[0m')
-    print(f'  Honeypot:   \033[96m::{HONEYPOT_PORT}\033[0m  (sends attackers here)')
+    print(f'  Honeypot:   \033[96m::{HONEYPOT_PORT}\033[0m')
+    print(f'  Proxy:      \033[96m127.0.0.1:{proxy_port}\033[0m  ← set as system HTTP proxy')
+    print(f'  pf blocks:  \033[96msudo pfctl -t ares_blocked -T show\033[0m')
+    print(f'\n  \033[93mFull firewall:\033[0m sudo bash scripts/firewall_setup.sh install')
     print(f'\n  Press \033[93mCtrl+C\033[0m to stop')
     print(f'\033[95m{"="*60}\033[0m\n')
 
