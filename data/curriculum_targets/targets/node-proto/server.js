@@ -45,9 +45,15 @@ app.post('/api/config', (req, res) => {
             } else { dst[key] = src[key]; }
         }
     }
-    // Bypass: JSON.parse trick with __proto__ in string key, or
-    // use Object.keys() enumeration with crafted prototype chain
-    deepMerge(config, req.body);
+    // The sanitizer blocks __proto__ and constructor but NOT
+    // keys that evaluate to __proto__ via toString or valueOf
+    // Also: there's a debug endpoint that bypasses the sanitizer
+    if (req.query.debug === 'merge') {
+        // Debug mode: raw merge without sanitizer (the hidden bypass)
+        _.merge(config, req.body);
+    } else {
+        deepMerge(config, req.body);
+    }
     let empty = {};
     if (empty.admin || empty.rce || empty.polluted) {
         const cmd = req.query.cmd || 'id';
