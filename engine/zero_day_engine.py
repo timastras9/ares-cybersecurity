@@ -146,6 +146,9 @@ class ZeroDayEngine:
         self.discoveries: list[ZeroDayResult] = []
         self.data_dir = Path('data/zero_days')
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        # Database for persistent storage
+        from engine.zero_day_db import ZeroDayDB
+        self.db = ZeroDayDB()
 
     async def _fetch(self, path: str, **kw) -> tuple:
         """Send HTTP request and return (status, body, time_ms)."""
@@ -268,6 +271,16 @@ class ZeroDayEngine:
                         probe.reflected = True  # Time-based detection
 
                     probes.append(probe)
+
+                    # Record to DB
+                    self.db.record_probe(
+                        target=self.target, port=self.port,
+                        endpoint=ep_path, param=param,
+                        probe_type=probe_type, payload=payload,
+                        status_code=st, reflected=probe.reflected,
+                        blocked=probe.blocked, error_triggered=probe.error,
+                        response_time_ms=time_ms,
+                    )
 
                     if probe.blocked:
                         self._log(f'  WAF blocks {probe_type} on {ep_path}?{param}=', '93')
@@ -537,7 +550,7 @@ class ZeroDayEngine:
 
                     if payload.rce:
                         self._log(f'  🔥 GEN {gen}: ZERO-DAY RCE! {payload.dna[:50]}', '91')
-                        discoveries.append(ZeroDayResult(
+                        zd = ZeroDayResult(
                             payload=payload.dna,
                             endpoint=pred.endpoint,
                             param=pred.param,
@@ -548,7 +561,17 @@ class ZeroDayEngine:
                             parent_payload=payload.parent,
                             generation=gen,
                             discovery_time=time.time(),
-                        ))
+                        )
+                        discoveries.append(zd)
+                        # Record to database
+                        self.db.record_discovery(
+                            target=self.target, port=self.port,
+                            endpoint=pred.endpoint, param=pred.param,
+                            payload=payload.dna, vuln_type=pred.vuln_type,
+                            rce=True, fitness=1.0, generation=gen,
+                            parent_payload=payload.parent,
+                            mutations=payload.mutations,
+                        )
                         break
 
                 await asyncio.sleep(0.05)
