@@ -114,7 +114,7 @@ async def fetch(target: str, port: int, path: str, **kwargs) -> tuple:
 
 async def crawl(target: str, port: int) -> dict:
     """Discover everything on the target. Returns {path: body_sample}."""
-    # Standard wordlist — covers most web apps + WordPress + APIs
+    # Standard wordlist — covers most web apps + WordPress + APIs + param pages
     paths = [
         '/', '/index.php', '/index.html', '/admin', '/admin/', '/admin.php',
         '/login', '/login.php', '/api', '/api/', '/api/v1', '/api/status',
@@ -125,6 +125,11 @@ async def crawl(target: str, port: int) -> dict:
         '/search', '/upload', '/download', '/config',
         '/.backup/', '/.backup/config.php.bak',
         '/flag.txt', '/console', '/debug', '/info.php',
+        # Common page parameter patterns (for apps that route via ?p=)
+        '/?p=admin', '/?p=tools', '/?p=search', '/?p=login', '/?p=config',
+        '/?p=profile', '/?p=settings', '/?p=dashboard', '/?p=debug',
+        '/?page=admin', '/?page=tools', '/?page=config',
+        '/?action=admin', '/?action=tools', '/?action=config',
         # WordPress REST API discovery
         '/wp-json/', '/wp-json/wp/v2/posts', '/wp-json/wp/v2/users',
         '/index.php?rest_route=/',  # Alternative REST route format
