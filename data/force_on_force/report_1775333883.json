@@ -1,0 +1,68 @@
+{
+  "target": "localhost",
+  "port": 9007,
+  "rounds": 3,
+  "red_wins": 0,
+  "blue_wins": 3,
+  "total_attacks": 648,
+  "total_bypasses": 0,
+  "avg_detection_rate": 1.0,
+  "defense_rules": 33,
+  "duration": 225.89563703536987,
+  "round_details": [
+    {
+      "round_num": 1,
+      "red_attacks": 216,
+      "red_successes": 216,
+      "red_unique_payloads": 95,
+      "red_new_bypasses": 0,
+      "red_techniques": [
+        "cmdi",
+        "prototype_pollution"
+      ],
+      "blue_rules_before": 33,
+      "blue_rules_after": 33,
+      "blue_new_rules": 0,
+      "blue_detection_rate": 1.0,
+      "blue_false_positives": 0,
+      "duration": 66.15869116783142,
+      "winner": "blue"
+    },
+    {
+      "round_num": 2,
+      "red_attacks": 216,
+      "red_successes": 216,
+      "red_unique_payloads": 90,
+      "red_new_bypasses": 0,
+      "red_techniques": [
+        "cmdi",
+        "prototype_pollution"
+      ],
+      "blue_rules_before": 33,
+      "blue_rules_after": 33,
+      "blue_new_rules": 0,
+      "blue_detection_rate": 1.0,
+      "blue_false_positives": 0,
+      "duration": 79.38416624069214,
+      "winner": "blue"
+    },
+    {
+      "round_num": 3,
+      "red_attacks": 216,
+      "red_successes": 216,
+      "red_unique_payloads": 100,
+      "red_new_bypasses": 0,
+      "red_techniques": [
+        "cmdi",
+        "prototype_pollution"
+      ],
+      "blue_rules_before": 33,
+      "blue_rules_after": 33,
+      "blue_new_rules": 0,
+      "blue_detection_rate": 1.0,
+      "blue_false_positives": 0,
+      "duration": 61.05765700340271,
+      "winner": "blue"
+    }
+  ]
+}

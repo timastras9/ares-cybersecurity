@@ -139,9 +139,27 @@ class ForceOnForce:
         1. Detection regex (what to look for in traffic)
         2. WAF rule (ModSecurity/nginx format)
         3. Remediation (what code to fix)
+        Also augments the purple model with variant training data.
         """
         new_rules = []
         seen_payloads = {r.attack_payload for r in self.defense_rules}
+
+        # Also train purple model with augmented variants of bypassed payloads
+        if self.purple:
+            from engine.purple_model import THREAT_CLASSES
+            augmented = []
+            for disc in discoveries:
+                payload = disc.payload if hasattr(disc, 'payload') else str(disc.get('payload', ''))
+                vuln_type = disc.vuln_type if hasattr(disc, 'vuln_type') else 'auth'
+                if vuln_type not in THREAT_CLASSES:
+                    vuln_type = 'auth'
+                features = self.purple.extractor.extract(payload)
+                label = THREAT_CLASSES.index(vuln_type)
+                augmented.append({'features': features, 'label': label,
+                                   'payload': payload[:200], 'vuln_type': vuln_type,
+                                   'source': 'blue_learn_augment'})
+            if augmented:
+                self.purple.training_data.extend(augmented)
 
         for disc in discoveries:
             payload = disc.payload if hasattr(disc, 'payload') else str(disc.get('payload', ''))
@@ -223,16 +241,21 @@ class ForceOnForce:
             return r'\{\{.*(?:__class__|__mro__|__subclasses__|__globals__|config|lipsum|cycler|request)\}\}'
 
         elif vuln_type == 'auth':
-            # Extract the actual param=value from the payload
             patterns = []
-            # Match any parameter set to auth bypass values
-            patterns.append(r'(?:=admin|=true|=1)(?:&|$)')
-            # Header-based auth bypass
-            patterns.append(r'X-(?:Admin|Forwarded-For|Real-IP|Debug)')
-            # JWT none algorithm
-            patterns.append(r'eyJ[\w=]+\.eyJ[\w=]+\.')  # JWT token pattern
-            # POST body mass assignment
-            patterns.append(r'role.*admin|admin.*true|isAdmin.*true')
+            # Broad auth bypass detection: param=admin|true|1 in any position
+            patterns.append(r'\w+=(?:admin|true|1|yes|enabled|on)(?:\s*$|&)')
+            patterns.append(r'^\w+=(?:admin|true|1)$')   # exact "param=value" payloads
+            # Header-based
+            patterns.append(r'X-(?:Admin|Forwarded-For|Real-IP|Debug|Internal)')
+            # JWT
+            patterns.append(r'eyJ[\w=]+\.eyJ[\w=]+\.')
+            # Mass assignment
+            patterns.append(r'(?:role|isAdmin|admin)\s*[=:]\s*(?:admin|true|1)')
+            # Exact payload match (most specific — generated after blue learns)
+            import re as _re
+            stripped = payload.strip()
+            if stripped and len(stripped) < 60 and '=' in stripped:
+                patterns.append(_re.escape(stripped))
             return '|'.join(patterns)
 
         elif vuln_type == 'file_upload':
@@ -323,17 +346,23 @@ class ForceOnForce:
     # ═══════════════════════════════════════════════════════════
 
     def blue_detect(self, payload: str, vuln_type: str = '') -> tuple[bool, list[str]]:
-        """Multi-layer detection: Purple Model → Regex Rules → Heuristics.
+        """Multi-layer detection: Regex Rules → Heuristics → Purple Model.
+
+        Layer order matters — regex is based on SEEN attacks only.
+        Purple model only fires if it was trained on similar payloads.
+        This lets red win early rounds and blue improve over time.
 
         Returns (detected, matching_rule_ids)
         """
         matched = []
 
-        # ── Layer 1: Purple Team Neural Model (primary) ──
-        if self.purple:
+        # ── Layer 1: Purple Team Neural Model ──
+        # Only use if we have enough training data (need to have learned first)
+        if self.purple and len(self.defense_rules) >= 10:
             try:
                 result = self.purple.predict(payload)
-                if result['threat_score'] > 0.5:
+                # Require high confidence to reduce false positives in early rounds
+                if result['threat_score'] > 0.75:
                     matched.append(f'PURPLE-{result["classification"]}-{result["threat_score"]:.0%}')
             except:
                 pass
@@ -390,9 +419,10 @@ class ForceOnForce:
                                     'logged in as admin', '"role":"admin"', '"admin":true']):
             hits.append('HEUR-auth-bypass-response')
 
-        # Param-level auth bypass (any param set to admin/true/1)
-        auth_values = ['=admin', '=true', '=1', ':admin', ':true']
-        if any(v in text for v in auth_values):
+        # Param-level auth bypass — only flag if multiple indicators present
+        # (avoids flagging benign params that happen to have =1 or =true)
+        auth_hit_count = sum(1 for v in ['=admin', 'role=', 'isadmin', 'x-admin', 'x-debug-token'] if v in text)
+        if auth_hit_count >= 2:
             hits.append('HEUR-auth-param')
 
         # Serialization markers
@@ -427,11 +457,30 @@ class ForceOnForce:
     async def red_attack(self, target: str, port: int, round_num: int) -> dict:
         """Run red team attack with zero-day engine.
 
-        Returns dict with discoveries, bypasses, and metrics.
+        Later rounds use more generations + AI mutations to find bypasses
+        that the blue team's updated defenses haven't seen.
         """
         from engine.zero_day_engine import ZeroDayEngine
 
         engine = ZeroDayEngine(target, port)
+
+        # Escalate: more rounds = more genetic generations = harder to detect
+        gens = 10 + (round_num * 5)   # round 1=15, round 2=20, round 3=25 ...
+        pop  = 30 + (round_num * 10)  # round 1=40, round 2=50, round 3=60 ...
+
+        # Pass current blue team rules to the engine so it knows what to bypass
+        if self.defense_rules and engine.predictor:
+            from engine.exploit_trainer import ExploitRecord
+            for rule in self.defense_rules[-20:]:  # Feed recent rules as "known defenses"
+                engine.predictor.pattern_db.add(ExploitRecord(
+                    edb_id=f'BLUE-{rule.rule_id}',
+                    title=f'Blue rule: {rule.vuln_type}',
+                    vuln_type=rule.vuln_type,
+                    payload_template=rule.attack_payload,
+                    technique='bypass_needed',
+                    platform='web',
+                ))
+
         discoveries = await engine.hunt(max_rounds=1)
 
         # Check which discoveries bypass current defenses

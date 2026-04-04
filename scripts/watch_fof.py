@@ -288,7 +288,7 @@ async def run_fof_live(target: str, port: int, rounds: int, target_name: str = '
                 sv = os.dup(1)
                 os.dup2(dn, 1)
                 try:
-                    fof.purple.train(epochs=30)
+                    fof.purple.train(epochs=100)
                 finally:
                     os.dup2(sv, 1)
                     os.close(dn)
