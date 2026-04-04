@@ -709,8 +709,25 @@ async def cmd_ctf(args):
                 print(f"\n  \033[92m✓ PHASE 2: CAPTURED via AI attack!\033[0m")
                 print(f"  \033[92m  Chain: {rce_chain}\033[0m")
             else:
-                print(f"\n  \033[91m  AI attack did not achieve RCE\033[0m")
-                print(f"  \033[90m  Run 'ares.py train {target}' to improve specialists\033[0m")
+                # Phase 2b: Zero-day discovery engine
+                print(f"\n\033[91m  ▶ PHASE 2b: ZERO-DAY DISCOVERY ENGINE\033[0m")
+                print(f"  [*] Behavioral probing + vulnerability prediction")
+                print(f"  [*] Genetic payload mutation + POST form injection")
+                print()
+                try:
+                    from engine.zero_day_engine import ZeroDayEngine
+                    zd_engine = ZeroDayEngine(target, port)
+                    zd_results = await zd_engine.hunt()
+                    if zd_results:
+                        captured = True
+                        rce_chain = f'zero_day: {zd_results[0].payload[:50]} on {zd_results[0].endpoint}'
+                        print(f"\n  \033[92m✓ PHASE 2b: ZERO-DAY DISCOVERED!\033[0m")
+                        print(f"  \033[92m  {rce_chain}\033[0m")
+                    else:
+                        print(f"\n  \033[91m  No zero-days found\033[0m")
+                        print(f"  \033[90m  Run 'ares.py train {target}' to improve specialists\033[0m")
+                except Exception as e:
+                    print(f"  \033[91m  Zero-day engine error: {str(e)[:80]}\033[0m")
         except Exception as e:
             print(f"  \033[91m  AI attack error: {str(e)[:80]}\033[0m")
 

@@ -89,3 +89,27 @@ services:
       - "6380:6379"
     command: redis-server --protected-mode no
     restart: unless-stopped
+
+  # Java Enterprise Portal (Log4j-style + SpEL + command exec)
+  # Port 9006
+  java-enterprise:
+    build: ./targets/java-log4j
+    ports:
+      - "9006:8080"
+    restart: unless-stopped
+
+  # Node.js Prototype Pollution target
+  # Port 9007
+  node-proto:
+    build: ./targets/node-proto
+    ports:
+      - "9007:3000"
+    restart: unless-stopped
+
+  # PHP File Upload Bypass target
+  # Port 9008
+  php-upload:
+    build: ./targets/php-upload
+    ports:
+      - "9008:80"
+    restart: unless-stopped
