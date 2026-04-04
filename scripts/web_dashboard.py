@@ -87,16 +87,24 @@ def get_stats():
     except:
         pass
 
-    # Force-on-force state
+    # Force-on-force state — read live log first, fallback to state.json
     try:
+        live_file = Path('data/force_on_force/live.json')
         state_file = Path('data/force_on_force/state.json')
-        if state_file.exists():
-            data = json.load(open(state_file))
-            stats['force_on_force']['defense_rules'] = len(data.get('rules', []))
-            rounds = data.get('rounds', [])
-            stats['force_on_force']['rounds'] = rounds[-20:]  # Last 20
-            stats['force_on_force']['total_red'] = sum(1 for r in rounds if r.get('winner') == 'red')
-            stats['force_on_force']['total_blue'] = sum(1 for r in rounds if r.get('winner') == 'blue')
+        fof_data = {}
+        if live_file.exists():
+            fof_data = json.load(open(live_file))
+        elif state_file.exists():
+            d = json.load(open(state_file))
+            fof_data = {'rounds': d.get('rounds', []), 'defense_rules': len(d.get('rules', []))}
+
+        rounds = fof_data.get('rounds', [])
+        stats['force_on_force']['defense_rules'] = fof_data.get('defense_rules', 0)
+        stats['force_on_force']['rounds'] = rounds[-30:]
+        stats['force_on_force']['total_red'] = fof_data.get('red_total', sum(1 for r in rounds if r.get('winner') == 'red'))
+        stats['force_on_force']['total_blue'] = fof_data.get('blue_total', sum(1 for r in rounds if r.get('winner') == 'blue'))
+        stats['force_on_force']['current_target'] = fof_data.get('current_target', '')
+        stats['force_on_force']['current_round'] = fof_data.get('current_round', 0)
     except:
         pass
 
@@ -209,13 +217,22 @@ HTML = '''<!DOCTYPE html>
   </div>
 </div>
 
+<!-- Live Status Bar -->
+<div style="background:#161b22;border-bottom:1px solid #21262d;padding:10px 30px;display:flex;gap:30px;align-items:center;font-size:13px">
+  <div><span style="color:#8b949e">TARGET: </span><span style="color:#3e9fff;font-weight:bold" id="current-target">—</span></div>
+  <div><span style="color:#8b949e">ROUND: </span><span style="color:#ffaa3e;font-weight:bold" id="current-round">—</span></div>
+  <div><span style="color:#8b949e">RULES: </span><span style="color:#2dff6e;font-weight:bold" id="live-rules">0</span></div>
+  <div style="flex:1"></div>
+  <div style="color:#8b949e;font-size:11px" id="last-update">—</div>
+</div>
+
 <!-- Score -->
 <div class="grid grid-full" style="padding-bottom:0">
   <div class="card">
     <div class="score-vs">
-      <div><span class="red" id="red-score">0</span><div class="label">RED TEAM</div></div>
+      <div><span class="red" id="red-score">0</span><div class="label">RED TEAM WINS</div></div>
       <div class="vs">VS</div>
-      <div><span class="blue" id="blue-score">0</span><div class="label">BLUE TEAM</div></div>
+      <div><span class="blue" id="blue-score">0</span><div class="label">BLUE TEAM WINS</div></div>
     </div>
   </div>
 </div>
@@ -300,11 +317,19 @@ function makeBars(data, container, colorClass, maxVal) {
 }
 
 function updateDashboard(stats) {
-  document.getElementById('update-time').textContent = new Date().toLocaleTimeString();
+  const now = new Date().toLocaleTimeString();
+  document.getElementById('update-time').textContent = now;
+  document.getElementById('last-update').textContent = 'Updated ' + now;
+
+  // Live status
+  const fof = stats.force_on_force;
+  document.getElementById('current-target').textContent = fof.current_target || 'Waiting...';
+  document.getElementById('current-round').textContent = fof.current_round > 0 ? `${fof.current_round}/${stats.force_on_force.rounds.length > 0 ? Math.max(...stats.force_on_force.rounds.map(r=>r.round||0)) : '?'}` : '—';
+  document.getElementById('live-rules').textContent = fof.defense_rules || 0;
 
   // Scores
-  document.getElementById('red-score').textContent = stats.force_on_force.total_red;
-  document.getElementById('blue-score').textContent = stats.force_on_force.total_blue;
+  document.getElementById('red-score').textContent = fof.total_red || 0;
+  document.getElementById('blue-score').textContent = fof.total_blue || 0;
 
   // Big numbers
   document.getElementById('zd-total').textContent = formatNumber(stats.zero_day_db.rce);

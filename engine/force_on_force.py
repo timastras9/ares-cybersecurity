@@ -464,9 +464,11 @@ class ForceOnForce:
 
         engine = ZeroDayEngine(target, port)
 
-        # Escalate: more rounds = more genetic generations = harder to detect
-        gens = 10 + (round_num * 5)   # round 1=15, round 2=20, round 3=25 ...
-        pop  = 30 + (round_num * 10)  # round 1=40, round 2=50, round 3=60 ...
+        # Escalate: later rounds use more generations and bigger population
+        # Round 1: fast scan (red wins by volume)
+        # Round 2+: genetic evolution targeting known blue defenses
+        gens = 10 + (round_num * 8)   # R1=18 R2=26 R3=34 R4=42 R5=50
+        pop  = 30 + (round_num * 15)  # R1=45 R2=60 R3=75 R4=90 R5=105
 
         # Pass current blue team rules to the engine so it knows what to bypass
         if self.defense_rules and engine.predictor:

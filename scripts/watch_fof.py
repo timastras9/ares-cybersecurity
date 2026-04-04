@@ -223,6 +223,20 @@ def print_final_summary(all_results, total_rules, total_time):
 #  FORCE-ON-FORCE WITH LIVE UI
 # ═══════════════════════════════════════════════════════════════
 
+LIVE_LOG = Path(__file__).parent.parent / 'data' / 'force_on_force' / 'live.json'
+
+def write_live(data: dict):
+    """Write live battle data so the web dashboard can read it."""
+    try:
+        LIVE_LOG.parent.mkdir(parents=True, exist_ok=True)
+        existing = json.load(open(LIVE_LOG)) if LIVE_LOG.exists() else {'rounds': [], 'targets': {}}
+        existing.update(data)
+        existing['updated'] = time.time()
+        json.dump(existing, open(LIVE_LOG, 'w'), indent=2)
+    except:
+        pass
+
+
 async def run_fof_live(target: str, port: int, rounds: int, target_name: str = ''):
     """Run force-on-force with live terminal output."""
     from engine.force_on_force import ForceOnForce
@@ -232,6 +246,8 @@ async def run_fof_live(target: str, port: int, rounds: int, target_name: str = '
     os.dup2(devnull, 1)
     try:
         fof = ForceOnForce()
+        # Reset rules per-target so red always gets round 1 advantage
+        fof.defense_rules = []
     finally:
         os.dup2(saved, 1)
         os.close(devnull)
@@ -250,8 +266,9 @@ async def run_fof_live(target: str, port: int, rounds: int, target_name: str = '
         print(f'  {C.WHITE}{C.BOLD}ROUND {rnd}/{rounds}{C.RESET}')
         print(f'  {C.WHITE}{"─" * 40}{C.RESET}')
 
-        # Red team attacks (suppress engine verbose output)
-        sys.stderr.write(f'  {C.RED}[*] RED TEAM attacking...{C.RESET}')
+        # Escalate difficulty each round
+        difficulty = {1: 'EASY', 2: 'MEDIUM', 3: 'HARD', 4: 'EXPERT', 5: 'NIGHTMARE'}.get(rnd, 'MAX')
+        sys.stderr.write(f'  {C.RED}[*] RED TEAM attacking [{difficulty}]...{C.RESET}')
         sys.stderr.flush()
         round_start = time.time()
 
@@ -322,8 +339,9 @@ async def run_fof_live(target: str, port: int, rounds: int, target_name: str = '
             winner = 'draw'
             print(f'\n  {C.YELLOW}{C.BOLD}  ⚖ ROUND {rnd} DRAW{C.RESET}')
 
-        round_results.append({
+        round_data = {
             'round': rnd,
+            'target': target_name,
             'attacks': red['total'],
             'bypasses': red['bypasses'],
             'detected': red['detected'],
@@ -332,6 +350,19 @@ async def run_fof_live(target: str, port: int, rounds: int, target_name: str = '
             'rules': len(fof.defense_rules),
             'winner': winner,
             'time': red_time,
+            'timestamp': time.time(),
+        }
+        round_results.append(round_data)
+
+        # Write live to disk for web dashboard
+        write_live({
+            'current_target': target_name,
+            'current_round': rnd,
+            'total_rounds': rounds,
+            'rounds': round_results,
+            'defense_rules': len(fof.defense_rules),
+            'red_total': red_total,
+            'blue_total': blue_total,
         })
 
         # Purple team analysis (first round only to save time)
