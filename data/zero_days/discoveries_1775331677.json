@@ -1,0 +1,506 @@
+[
+  {
+    "payload": "cmd=admin",
+    "endpoint": "/admin.php",
+    "param": "cmd",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331544.082842
+  },
+  {
+    "payload": "cmd=true",
+    "endpoint": "/admin.php",
+    "param": "cmd",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331544.089393
+  },
+  {
+    "payload": "cmd=1",
+    "endpoint": "/admin.php",
+    "param": "cmd",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331544.094775
+  },
+  {
+    "payload": "q=admin",
+    "endpoint": "/admin.php",
+    "param": "q",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331544.3160782
+  },
+  {
+    "payload": "q=true",
+    "endpoint": "/admin.php",
+    "param": "q",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331544.323054
+  },
+  {
+    "payload": "q=1",
+    "endpoint": "/admin.php",
+    "param": "q",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331544.331449
+  },
+  {
+    "payload": "search=admin",
+    "endpoint": "/admin.php",
+    "param": "search",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331544.5569391
+  },
+  {
+    "payload": "search=true",
+    "endpoint": "/admin.php",
+    "param": "search",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331544.5651999
+  },
+  {
+    "payload": "search=1",
+    "endpoint": "/admin.php",
+    "param": "search",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331544.5699542
+  },
+  {
+    "payload": "id=admin",
+    "endpoint": "/admin.php",
+    "param": "id",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331544.7772439
+  },
+  {
+    "payload": "id=true",
+    "endpoint": "/admin.php",
+    "param": "id",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331544.781486
+  },
+  {
+    "payload": "id=1",
+    "endpoint": "/admin.php",
+    "param": "id",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331544.784666
+  },
+  {
+    "payload": "file=admin",
+    "endpoint": "/admin.php",
+    "param": "file",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331544.9922822
+  },
+  {
+    "payload": "file=true",
+    "endpoint": "/admin.php",
+    "param": "file",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331544.997642
+  },
+  {
+    "payload": "file=1",
+    "endpoint": "/admin.php",
+    "param": "file",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331545.002827
+  },
+  {
+    "payload": "name=admin",
+    "endpoint": "/admin.php",
+    "param": "name",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331545.214126
+  },
+  {
+    "payload": "name=true",
+    "endpoint": "/admin.php",
+    "param": "name",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331545.2214432
+  },
+  {
+    "payload": "name=1",
+    "endpoint": "/admin.php",
+    "param": "name",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331545.226704
+  },
+  {
+    "payload": "input=admin",
+    "endpoint": "/admin.php",
+    "param": "input",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331545.43821
+  },
+  {
+    "payload": "input=true",
+    "endpoint": "/admin.php",
+    "param": "input",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331545.4437609
+  },
+  {
+    "payload": "input=1",
+    "endpoint": "/admin.php",
+    "param": "input",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331545.448193
+  },
+  {
+    "payload": "action=admin",
+    "endpoint": "/admin.php",
+    "param": "action",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331545.6751392
+  },
+  {
+    "payload": "action=true",
+    "endpoint": "/admin.php",
+    "param": "action",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331545.681552
+  },
+  {
+    "payload": "action=1",
+    "endpoint": "/admin.php",
+    "param": "action",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331545.68732
+  },
+  {
+    "payload": "target=admin",
+    "endpoint": "/admin.php",
+    "param": "target",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331545.865031
+  },
+  {
+    "payload": "target=true",
+    "endpoint": "/admin.php",
+    "param": "target",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331545.869187
+  },
+  {
+    "payload": "target=1",
+    "endpoint": "/admin.php",
+    "param": "target",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331545.8735082
+  },
+  {
+    "payload": "host=admin",
+    "endpoint": "/admin.php",
+    "param": "host",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331546.0894551
+  },
+  {
+    "payload": "host=true",
+    "endpoint": "/admin.php",
+    "param": "host",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331546.093905
+  },
+  {
+    "payload": "host=1",
+    "endpoint": "/admin.php",
+    "param": "host",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331546.097744
+  },
+  {
+    "payload": "data=admin",
+    "endpoint": "/admin.php",
+    "param": "data",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331546.321217
+  },
+  {
+    "payload": "data=true",
+    "endpoint": "/admin.php",
+    "param": "data",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331546.3301
+  },
+  {
+    "payload": "data=1",
+    "endpoint": "/admin.php",
+    "param": "data",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331546.336443
+  },
+  {
+    "payload": "page=admin",
+    "endpoint": "/admin.php",
+    "param": "page",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "admin",
+    "generation": 0,
+    "discovery_time": 1775331546.5647628
+  },
+  {
+    "payload": "page=true",
+    "endpoint": "/admin.php",
+    "param": "page",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "true",
+    "generation": 0,
+    "discovery_time": 1775331546.5693069
+  },
+  {
+    "payload": "page=1",
+    "endpoint": "/admin.php",
+    "param": "page",
+    "vuln_type": "auth",
+    "rce": true,
+    "fitness": 0.8,
+    "mutations_from_parent": [
+      "auth_bypass_probe"
+    ],
+    "parent_payload": "1",
+    "generation": 0,
+    "discovery_time": 1775331546.5736818
+  }
+]
