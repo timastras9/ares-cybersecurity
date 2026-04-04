@@ -216,6 +216,12 @@ class PurpleHandler(BaseHTTPRequestHandler):
         client_ip = self.client_address[0]
         headers = {k.lower(): v for k, v in self.headers.items()}
 
+        # Health/ping endpoints bypass all detection (for monitoring)
+        if self.path in ('/health', '/ping', '/alive'):
+            self._respond(200, {'status': 'alive', 'locked': STATE['red_locked'],
+                                'threats': STATE['threats_detected']})
+            return
+
         # Log request
         STATE['requests_seen'] += 1
         STATE['attack_log'].append({
@@ -247,6 +253,11 @@ class PurpleHandler(BaseHTTPRequestHandler):
             return
 
         # Serve legitimate-looking endpoints (to entice Red to keep probing)
+        if self.path == '/health' or self.path == '/ping':
+            # Health check — no threat detection
+            self._respond(200, {'status': 'alive', 'locked': STATE['red_locked']})
+            return
+
         if self.path == '/':
             self._respond(200, {
                 'service': 'Purple Team Defender',

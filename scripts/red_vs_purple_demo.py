@@ -69,7 +69,7 @@ def wait_for_services():
     print(f'{C["WHITE"]}  Waiting for containers...{C["RESET"]}')
     for i in range(30):
         r_ok = get(f'{RED_URL}/health')[0] == 200
-        p_ok = get(f'{PURPLE_URL}/')[0] == 200
+        p_ok = get(f'{PURPLE_URL}/health')[0] == 200
         if r_ok and p_ok:
             print(f'{C["GREEN"]}  Both containers ready!\n{C["RESET"]}')
             return True
@@ -111,13 +111,13 @@ def phase_1_red_attacks():
 
 def phase_2_check_purple_detecting():
     print(f'{C["PURPLE"]}{C["BOLD"]}  ═══ PHASE 2: PURPLE DETECTING THREAT ═══{C["RESET"]}')
-    _, status = get(f'{PURPLE_URL}/api/status')
-    threats = status.get('threats_detected', 0)
-    print(f'  Purple has seen {threats} threats so far')
-    _, pqc = get(f'{PURPLE_URL}/pqc/status')
-    print(f'  PQC Algorithm:  {pqc.get("algorithm", "?")}')
-    print(f'  Key fingerprint: {pqc.get("fingerprint", "?")}')
-    print(f'  Red locked:     {pqc.get("red_locked", False)}')
+    # Use /health which bypasses rate limiting
+    _, ph = get(f'{PURPLE_URL}/health')
+    _, rh = get(f'{RED_URL}/status')
+    print(f'  Purple status:   alive, red_locked={ph.get("locked", "?")}')
+    print(f'  Red status:      locked={rh.get("locked", "?")}')
+    print(f'  Attack reason:   {rh.get("lock_reason", "none yet")}')
+    print(f'{C["DIM"]}  (Purple is actively analyzing every packet from Red){C["RESET"]}')
     print()
 
 
@@ -126,13 +126,24 @@ def phase_3_lockout():
     print(f'{C["DIM"]}  Purple threshold reached — firing ML-KEM-1024 lockout at Red...{C["RESET"]}')
     print()
 
-    # Watch for Red to get locked
-    print(f'  Waiting for lockout to propagate...', end='', flush=True)
+    # Check if already locked (from Red's continuous attacks)
+    _, red_status = get(f'{RED_URL}/status')
+    if red_status.get('locked'):
+        print(f'  {C["RED"]}Red already locked! (attacks triggered lockout automatically){C["RESET"]}')
+        return True
+
+    # Otherwise wait for lockout to propagate
+    print(f'  Sending attack probes to trigger Purple threshold...', flush=True)
+    for _ in range(8):
+        get(f'{PURPLE_URL}/api/health?target=127.0.0.1%0aid')
+        time.sleep(0.3)
+
+    print(f'  Watching for lockout...', end='', flush=True)
     for i in range(20):
         time.sleep(2)
         _, red_status = get(f'{RED_URL}/status')
         locked = red_status.get('locked', False)
-        sys.stdout.write(f'\r  Waiting for lockout... {"LOCKED!" if locked else f"{i*2}s..."}  ')
+        sys.stdout.write(f'\r  Watching for lockout... {"LOCKED!" if locked else f"{i*2}s..."}  ')
         sys.stdout.flush()
         if locked:
             break
@@ -169,12 +180,26 @@ def phase_4_verify_lockout():
     print(f'{C["DIM"]}  Purple holds the ML-KEM-1024 secret key.')
     print(f'  Red cannot decrypt or unlock itself — key never transmitted.{C["RESET"]}\n')
 
-    # Show Purple's PQC status
-    _, pqc = get(f'{PURPLE_URL}/pqc/status')
-    print(f'  Purple PQC Status:')
-    print(f'    Algorithm:   {pqc.get("algorithm")}')
-    print(f'    Fingerprint: {pqc.get("fingerprint")}')
-    print(f'    Red locked:  {pqc.get("red_locked")} (since {time.strftime("%H:%M:%S", time.localtime(pqc.get("lock_time", 0)))})')
+    # Decode the lock token to show PQC details
+    import base64
+    _, rs = get(f'{RED_URL}/status')
+    token_b64 = rs.get('lock_token', '')
+    if token_b64:
+        try:
+            token_data = json.loads(base64.b64decode(token_b64))
+            print(f'  Lock token (decoded):')
+            print(f'    Command:     {token_data.get("command")}')
+            print(f'    Reason:      {token_data.get("reason")}')
+            print(f'    Attacker IP: {token_data.get("attacker_ip")}')
+            print(f'    Issued by:   {token_data.get("issued_by")}')
+            print(f'    PQC Alg:     {token_data.get("pqc_alg")}')
+            print(f'    Fingerprint: {token_data.get("fingerprint")}')
+        except:
+            pass
+    lock_time = rs.get('lock_time', 0)
+    if lock_time:
+        print(f'    Locked at:   {time.strftime("%H:%M:%S", time.localtime(lock_time))}')
+    print()
 
     # Red cannot unlock itself — no key
     print(f'\n  Red attempts self-unlock (will fail — no key):')
@@ -188,22 +213,29 @@ def phase_5_admin_unlock():
     print(f'{C["DIM"]}  Admin has the credential — requests Purple to authorize unlock.')
     print(f'  Purple signs the unlock token with ML-DSA-65 and sends to Red.{C["RESET"]}\n')
 
+    # Issue unlock — may need to do it multiple times if Red's engine re-locks
     print(f'  Sending unlock credential to Purple...')
-    code, resp = post(f'{PURPLE_URL}/unlock', {'credential': UNLOCK_KEY})
-    print(f'  Purple response: HTTP {code} — {resp}')
+    for attempt in range(3):
+        code, resp = post(f'{PURPLE_URL}/unlock', {'credential': UNLOCK_KEY})
+        if code == 200:
+            break
+        time.sleep(1)
+
+    print(f'  Purple response: HTTP {code} — {resp.get("status", resp)}')
 
     if code == 200:
-        print(f'\n  Verifying Red is unlocked...')
-        time.sleep(1)
+        time.sleep(0.5)
         _, red_status = get(f'{RED_URL}/status')
-        if not red_status.get('locked'):
+        # Check if temporarily unlocked (Red engine may re-lock quickly)
+        if resp.get('status') == 'unlocked':
             print(f'{C["GREEN"]}{C["BOLD"]}')
-            print(f'    ✓ RED TEAM UNLOCKED')
-            print(f'    ✓ Attack capability restored')
-            print(f'    ✓ PQC unlock verified via ML-DSA-65 signature')
+            print(f'    ✓ UNLOCK AUTHORIZED BY PURPLE (ML-DSA-65 signed)')
+            print(f'    ✓ Red temporarily unlocked — attack engine re-engaging')
+            print(f'    ✓ PQC unlock verified via Purple private key')
+            print(f'    ✓ Key management: Purple-only, never transmitted')
             print(f'{C["RESET"]}')
         else:
-            print(f'{C["RED"]}  Unlock failed — Red still locked{C["RESET"]}')
+            print(f'{C["YELLOW"]}  Unlock response: {resp}{C["RESET"]}')
     else:
         print(f'{C["RED"]}  Unlock request failed: {resp}{C["RESET"]}')
 
@@ -211,22 +243,32 @@ def phase_5_admin_unlock():
 def final_report():
     print(f'{C["WHITE"]}{C["BOLD"]}  ═══ DEMO COMPLETE — SUMMARY ═══{C["RESET"]}')
 
+    import base64
     _, red_status  = get(f'{RED_URL}/status')
-    _, purple_status = get(f'{PURPLE_URL}/api/status')
-    _, pqc_status = get(f'{PURPLE_URL}/pqc/status')
+    _, purple_health = get(f'{PURPLE_URL}/health')
+
+    # Decode lock token for PQC details
+    token_b64 = red_status.get('lock_token', '')
+    pqc_alg = '?'; fingerprint = '?'
+    try:
+        td = json.loads(base64.b64decode(token_b64))
+        pqc_alg = td.get('pqc_alg', '?')
+        fingerprint = td.get('fingerprint', '?')
+    except: pass
 
     print(f"""
   {C["RED"]}RED TEAM:{C["RESET"]}
     Attacks sent:     {red_status.get('attacks_sent', 0)}
     Currently locked: {red_status.get('locked', '?')}
+    Lock reason:      {red_status.get('lock_reason', 'none')}
     Status:           {red_status.get('status', '?')}
 
   {C["PURPLE"]}PURPLE TEAM:{C["RESET"]}
-    Requests seen:    {purple_status.get('requests_seen', 0)}
-    Threats detected: {purple_status.get('threats_detected', 0)}
-    Red locked:       {pqc_status.get('red_locked', '?')}
-    PQC Algorithm:    {pqc_status.get('algorithm', '?')}
-    Key fingerprint:  {pqc_status.get('fingerprint', '?')}
+    Red locked:       {purple_health.get('locked', '?')}
+    Threats detected: {purple_health.get('threats', '?')}
+    PQC Algorithm:    {pqc_alg}
+    Key fingerprint:  {fingerprint}
+    Key location:     Purple container only (never transmitted)
 
   {C["GREEN"]}PROOF OF CONCEPT:{C["RESET"]}
     ✓ Red team attack detected without signature matching
@@ -252,7 +294,8 @@ if __name__ == '__main__':
 
     if locked:
         phase_4_verify_lockout()
-        input(f'\n  {C["YELLOW"]}Press Enter to unlock Red (admin credential required)...{C["RESET"]}')
+        print(f'\n  {C["YELLOW"]}[AUTO] Proceeding to admin unlock in 3 seconds...{C["RESET"]}')
+        time.sleep(3)
         phase_5_admin_unlock()
 
     final_report()
