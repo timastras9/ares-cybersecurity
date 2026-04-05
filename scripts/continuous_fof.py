@@ -212,11 +212,14 @@ async def run_target_battle(fof, name: str, host: str, port: int,
             'rounds': round_results, 'discoveries': all_discoveries}
 
 
-async def main(targets: list, rounds_per_target: int, max_cycles: int):
-    """Infinite arms race — improve both sides every cycle."""
+async def main(targets: list, rounds_per_target: int, max_cycles: int,
+               parallel: bool = True):
+    """Infinite arms race — improve both sides every cycle.
+    With parallel=True, all targets run simultaneously for max speed.
+    """
+    import concurrent.futures
     from engine.force_on_force import ForceOnForce
 
-    # Load FOF with purple model
     dn = open(os.devnull, 'w')
     old = sys.stdout; sys.stdout = dn
     try: fof = ForceOnForce()
@@ -226,28 +229,43 @@ async def main(targets: list, rounds_per_target: int, max_cycles: int):
     total_blue = 0
     all_attacks = []
     cycle_stats = []
+    thread_pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
     cycle = 1
     while max_cycles == 0 or cycle <= max_cycles:
         banner(cycle)
-
-        # Improve Red
         gens, pop = improve_red(cycle)
 
-        # Run all targets this cycle
         cycle_red = 0
         cycle_blue = 0
         cycle_discoveries = []
 
-        for name, host, port in targets:
-            result = await run_target_battle(fof, name, host, port, rounds_per_target, cycle)
-            cycle_red  += result['red_wins']
-            cycle_blue += result['blue_wins']
-            cycle_discoveries.extend(result.get('discoveries', []))
+        if parallel and len(targets) > 1:
+            # Run all targets concurrently — major speedup
+            print(f'  {C["CYAN"]}Running {len(targets)} targets in parallel...{C["RESET"]}\n')
+            tasks = [
+                run_target_battle(fof, name, host, port, rounds_per_target, cycle)
+                for name, host, port in targets
+            ]
+            results = await asyncio.gather(*tasks)
+            for result in results:
+                cycle_red  += result['red_wins']
+                cycle_blue += result['blue_wins']
+                cycle_discoveries.extend(result.get('discoveries', []))
+        else:
+            for name, host, port in targets:
+                result = await run_target_battle(fof, name, host, port, rounds_per_target, cycle)
+                cycle_red  += result['red_wins']
+                cycle_blue += result['blue_wins']
+                cycle_discoveries.extend(result.get('discoveries', []))
 
-        # Improve Purple with everything learned this cycle
+        # Improve Purple — run model retraining in thread pool (non-blocking)
         if cycle_discoveries:
-            improve_purple(fof, cycle_discoveries, cycle)
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(
+                thread_pool,
+                lambda: improve_purple(fof, cycle_discoveries, cycle)
+            )
 
         total_red  += cycle_red
         total_blue += cycle_blue
@@ -288,6 +306,7 @@ if __name__ == '__main__':
     parser.add_argument('--targets', help='Comma-separated ports, e.g. 9005,9003')
     parser.add_argument('--rounds', type=int, default=3, help='Rounds per target (default: 3)')
     parser.add_argument('--cycles', type=int, default=0, help='Total cycles, 0=infinite (default: 0)')
+    parser.add_argument('--sequential', action='store_true', help='Run targets one at a time (default: parallel)')
     args = parser.parse_args()
 
     targets = ALL_TARGETS
@@ -299,4 +318,4 @@ if __name__ == '__main__':
     print(f'  Targets: {len(targets)} | Rounds/target: {args.rounds} | Cycles: {"∞" if args.cycles==0 else args.cycles}')
     print(f'  Dashboard: http://localhost:8888\n')
 
-    asyncio.run(main(targets, args.rounds, args.cycles))
+    asyncio.run(main(targets, args.rounds, args.cycles, parallel=not args.sequential))

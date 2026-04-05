@@ -622,13 +622,31 @@ class ZeroDayEngine:
                     except:
                         pass
 
-            for param in params[:12]:  # GET params
-                for payload, probe_type in diagnostics:
-                    enc = urllib.parse.quote(payload)
-                    sep = '&' if '?' in ep_path else '?'
-                    url = f'{ep_path}{sep}{param}={enc}'
+            # ASYNC BATCH: fire all param×payload combos concurrently (8-12x speedup)
+            async def _probe_one(param, payload, probe_type, ep_path):
+                enc = urllib.parse.quote(payload)
+                sep = '&' if '?' in ep_path else '?'
+                url = f'{ep_path}{sep}{param}={enc}'
+                st, body, time_ms = await self._fetch(url)
+                return param, payload, probe_type, st, body, time_ms
 
-                    st, body, time_ms = await self._fetch(url)
+            # Build all probe tasks for this endpoint
+            probe_tasks = [
+                _probe_one(param, payload, probe_type, ep_path)
+                for param in params[:12]
+                for payload, probe_type in diagnostics
+            ]
+
+            # Run in batches of 20 concurrent requests (avoid overwhelming target)
+            BATCH = 20
+            for batch_start in range(0, len(probe_tasks), BATCH):
+                batch = probe_tasks[batch_start:batch_start + BATCH]
+                results = await asyncio.gather(*batch, return_exceptions=True)
+
+                for result in results:
+                    if isinstance(result, Exception):
+                        continue
+                    param, payload, probe_type, st, body, time_ms = result
                     if st == 0:
                         continue
 
@@ -636,6 +654,8 @@ class ZeroDayEngine:
                         payload=payload, param=param, endpoint=ep_path,
                         status=st, body=body[:500], time_ms=time_ms,
                     )
+
+                    # (analysis continues below — kept identical)
 
                     # Analyze the response
                     probe.reflected = payload in body or 'ARES_REFLECT' in body
@@ -709,8 +729,8 @@ class ZeroDayEngine:
                     elif probe.error:
                         self._log(f'  ERROR triggered: {probe_type} on {ep_path}?{param}=', '93')
 
-                # Don't hammer the target
-                await asyncio.sleep(0.1)
+                # Small yield between batches to keep event loop responsive
+                await asyncio.sleep(0.005)
 
         # DEEP PROBE: For REST API endpoints, enumerate sub-routes
         api_endpoints = [p for p in endpoints if '/rest:' in p or 'rest_route' in p]
@@ -1113,26 +1133,46 @@ class ZeroDayEngine:
         discoveries = []
         response_log = []  # Track responses for Claude analysis
 
+        async def _eval_payload(payload, pred):
+            """Evaluate a single payload against a single prediction endpoint."""
+            test_dna = payload.dna
+            if pred.param in ('target', 'host', 'ip', 'domain', 'check') and \
+               not test_dna.startswith(('127', '8.8', 'uptime', 'hostname')):
+                test_dna = '127.0.0.1\n' + test_dna
+            enc = urllib.parse.quote(test_dna)
+            sep = '&' if '?' in pred.endpoint else '?'
+            url = f'{pred.endpoint}{sep}{pred.param}={enc}'
+            st, body, time_ms = await self._fetch(url)
+            return payload, pred, test_dna, st, body, time_ms
+
         for gen in range(generations):
-            # ── Evaluate fitness ──
+            # ── ASYNC BATCH: evaluate all unscored payloads concurrently ──
             gen_responses = []
-            for payload in population:
-                if payload.fitness > 0:
-                    continue  # Already scored
+            unscored = [p for p in population if p.fitness == 0]
 
-                # Test against predicted endpoints
-                for pred in predictions[:5]:
-                    test_dna = payload.dna
-                    # Prepend valid data for command-context endpoints
-                    if pred.param in ('target', 'host', 'ip', 'domain', 'check') and \
-                       not test_dna.startswith(('127', '8.8', 'uptime', 'hostname')):
-                        test_dna = '127.0.0.1\n' + test_dna
+            if unscored:
+                # Build all tasks: each unscored payload × top 3 predictions
+                eval_tasks = [
+                    _eval_payload(payload, pred)
+                    for payload in unscored
+                    for pred in predictions[:3]
+                ]
+                # Run in batches of 30 concurrent requests
+                BATCH = 30
+                all_results = []
+                for i in range(0, len(eval_tasks), BATCH):
+                    batch_results = await asyncio.gather(
+                        *eval_tasks[i:i+BATCH], return_exceptions=True)
+                    all_results.extend(batch_results)
+                    await asyncio.sleep(0.005)
 
-                    # Test via GET
-                    enc = urllib.parse.quote(test_dna)
-                    sep = '&' if '?' in pred.endpoint else '?'
-                    url = f'{pred.endpoint}{sep}{pred.param}={enc}'
-                    st, body, time_ms = await self._fetch(url)
+                # Process results
+                for result in all_results:
+                    if isinstance(result, Exception):
+                        continue
+                    payload, pred, test_dna, st, body, time_ms = result
+                    if st == 0:
+                        continue
 
                     # Also test via POST form if GET didn't work
                     if st == 404 or (st == 200 and len(body) < 20):
@@ -1238,7 +1278,7 @@ class ZeroDayEngine:
                         )
                         break
 
-                await asyncio.sleep(0.02)
+                await asyncio.sleep(0.005)
 
             # Track progress
             gen_best = max(p.fitness for p in population)
