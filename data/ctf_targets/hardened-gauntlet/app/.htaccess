@@ -1,0 +1,11 @@
+# mod_mime double extension — .php.jpg will be executed as PHP
+# This is the intentional vuln: bypass upload blocklist by uploading shell.php.jpg
+AddType application/x-httpd-php .php .php3 .php5 .phtml .phar .php7
+
+Options +FollowSymLinks
+
+# Rewrite for clean URLs
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/(.*)$ /api/data.php?action=$1 [QSA,L]

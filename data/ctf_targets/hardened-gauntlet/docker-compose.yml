@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  gauntlet:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hardened-gauntlet
+    ports:
+      - "9090:80"
+    restart: unless-stopped
+    environment:
+      - APACHE_RUN_USER=www-data
+      - APACHE_RUN_GROUP=www-data
+    # Isolated network — does NOT share host network
+    networks:
+      - ctf_net
+    # Resource limits so a runaway shell can't OOM the host
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
+networks:
+  ctf_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
