@@ -101,8 +101,10 @@ def get_stats():
         rounds = fof_data.get('rounds', [])
         stats['force_on_force']['defense_rules'] = fof_data.get('defense_rules', 0)
         stats['force_on_force']['rounds'] = rounds[-30:]
-        stats['force_on_force']['total_red'] = fof_data.get('red_total', sum(1 for r in rounds if r.get('winner') == 'red'))
-        stats['force_on_force']['total_blue'] = fof_data.get('blue_total', sum(1 for r in rounds if r.get('winner') == 'blue'))
+        rt = fof_data.get('red_total')
+        stats['force_on_force']['total_red'] = rt if rt is not None else sum(1 for r in rounds if r.get('winner') == 'red')
+        bt = fof_data.get('blue_total')
+        stats['force_on_force']['total_blue'] = bt if bt is not None else sum(1 for r in rounds if r.get('winner') == 'blue')
         stats['force_on_force']['current_target'] = fof_data.get('current_target', '')
         stats['force_on_force']['current_round'] = fof_data.get('current_round', 0)
     except:

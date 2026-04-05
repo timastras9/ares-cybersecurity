@@ -124,7 +124,8 @@ def improve_purple(fof, new_attacks: list, cycle: int):
 
 
 async def run_target_battle(fof, name: str, host: str, port: int,
-                             rounds: int, cycle: int) -> dict:
+                             rounds: int, cycle: int,
+                             session_red: list = None, session_blue: list = None) -> dict:
     """Run one target through multiple rounds."""
     import io
     print(f'  {C["CYAN"]}▶ {name} (:{port}){C["RESET"]}')
@@ -189,18 +190,34 @@ async def run_target_battle(fof, name: str, host: str, port: int,
             'timestamp': time.time(),
         })
 
-        # Write live state
+        # Write live state — session totals only, fresh rounds each session
         try:
-            live = json.load(open('data/force_on_force/live.json')) if Path('data/force_on_force/live.json').exists() else {}
-            live_rounds = live.get('rounds', [])
-            live_rounds.extend(round_results[-1:])
+            sr = (session_red[0] if session_red else 0) + red_wins
+            sb = (session_blue[0] if session_blue else 0) + blue_wins
+            # Load existing session rounds (not old stale rounds)
+            existing = {}
+            try:
+                existing = json.load(open('data/force_on_force/live.json'))
+                # Only use rounds from this session (have 'session' key or match cycle)
+                # Only use rounds from this session
+                if existing.get('session') == 'new':
+                    live_rounds = existing.get('rounds', [])
+                else:
+                    live_rounds = []  # Old session, start fresh rounds
+            except:
+                live_rounds = []
+            # Append new round
+            live_rounds = [r for r in live_rounds if r.get('target')]  # filter empties
+            live_rounds.append(round_results[-1])
             json.dump({
                 'rounds': live_rounds[-50:],
                 'current_target': name,
                 'current_round': rnd,
                 'defense_rules': len(fof.defense_rules),
-                'red_total': live.get('red_total', 0) + (1 if winner == 'red' else 0),
-                'blue_total': live.get('blue_total', 0) + (1 if winner == 'blue' else 0),
+                'red_total': sr,
+                'blue_total': sb,
+                'cycle': cycle,
+                'session': 'new',
                 'updated': time.time(),
             }, open('data/force_on_force/live.json', 'w'))
         except:
@@ -231,6 +248,13 @@ async def main(targets: list, rounds_per_target: int, max_cycles: int,
     cycle_stats = []
     thread_pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
+    # Reset live.json for fresh session tracking
+    Path('data/force_on_force/live.json').write_text(json.dumps({
+        'rounds': [], 'red_total': 0, 'blue_total': 0,
+        'defense_rules': 0, 'current_target': 'Starting...', 'current_round': 0,
+        'cycle': 1, 'updated': time.time()
+    }))
+
     cycle = 1
     while max_cycles == 0 or cycle <= max_cycles:
         banner(cycle)
@@ -244,7 +268,7 @@ async def main(targets: list, rounds_per_target: int, max_cycles: int,
             # Run all targets concurrently — major speedup
             print(f'  {C["CYAN"]}Running {len(targets)} targets in parallel...{C["RESET"]}\n')
             tasks = [
-                run_target_battle(fof, name, host, port, rounds_per_target, cycle)
+                run_target_battle(fof, name, host, port, rounds_per_target, cycle, [total_red], [total_blue])
                 for name, host, port in targets
             ]
             results = await asyncio.gather(*tasks)
@@ -254,7 +278,7 @@ async def main(targets: list, rounds_per_target: int, max_cycles: int,
                 cycle_discoveries.extend(result.get('discoveries', []))
         else:
             for name, host, port in targets:
-                result = await run_target_battle(fof, name, host, port, rounds_per_target, cycle)
+                result = await run_target_battle(fof, name, host, port, rounds_per_target, cycle, [total_red], [total_blue])
                 cycle_red  += result['red_wins']
                 cycle_blue += result['blue_wins']
                 cycle_discoveries.extend(result.get('discoveries', []))
