@@ -1176,7 +1176,8 @@ class ZeroDayEngine:
 
                     # Also test via POST form if GET didn't work
                     if st == 404 or (st == 200 and len(body) < 20):
-                        post_body = f'{pred.param}={enc}'
+                        enc_post = urllib.parse.quote(test_dna)
+                        post_body = f'{pred.param}={enc_post}'
                         st, body, time_ms = await self._fetch(
                             pred.endpoint, method='POST', body=post_body,
                             headers={'Content-Type': 'application/x-www-form-urlencoded'})
