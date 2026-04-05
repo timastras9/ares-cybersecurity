@@ -54,6 +54,11 @@ Commands:
     # CTF Capture
     ctf <target> [port]        Auto-exploit RCE, plant CURRAHEE flag, own the site
 
+    # Purple vs Red (Defense Validation)
+    purple [target] [port] [rounds]   Purple team defends: neural model + WAF + PQC lockout
+    purple --scenarios                Offline scenario test only (no target needed)
+    pvr    [target] [port] [rounds]   Alias for purple
+
     # Mission
     mission <target>           Full mission: resolve + scan + vuln + report
 """
@@ -1309,6 +1314,43 @@ async def cmd_harden_loop(args):
     await loop.run_loop(target, port, max_cycles=cycles)
 
 
+async def cmd_purple(args):
+    """Purple vs Red — adversarial defense validation with active countermeasures.
+
+    Purple team defends live with neural model + WAF + PQC lockout.
+    Red team attacks with zero-day engine + genetic mutations.
+    Early stop when convergence reached. No Claude API calls.
+
+    Usage:
+        ares.py purple                          # Offline scenarios only
+        ares.py purple localhost 9090           # Live vs hardened-gauntlet
+        ares.py purple localhost 9090 10        # 10 live rounds
+        ares.py purple --scenarios              # Run offline scenario test only
+    """
+    import importlib.util, sys as _sys
+    spec = importlib.util.spec_from_file_location(
+        'purple_vs_red',
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'purple_vs_red.py'))
+    pvr_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pvr_mod)
+
+    pvr = pvr_mod.PurpleVsRed(no_api=True)
+
+    if not args or '--scenarios' in args or '-s' in args:
+        pvr.run_scenarios()
+        return
+
+    target = args[0].replace('http://', '').replace('https://', '').rstrip('/')
+    if ':' in target:
+        target, port_str = target.rsplit(':', 1)
+        port = int(port_str)
+    else:
+        port = int(args[1]) if len(args) > 1 else 80
+    rounds = int(args[2]) if len(args) > 2 else pvr_mod.PurpleVsRed.MAX_ROUNDS_DEFAULT
+
+    await pvr.run(target, port, rounds)
+
+
 COMMANDS = {
     "resolve": cmd_resolve,
     "recon": cmd_recon,
@@ -1341,6 +1383,8 @@ COMMANDS = {
     "train": cmd_train,
     "harden": cmd_harden_loop,
     "zeroday-hunt": cmd_zeroday_hunt,
+    "purple": cmd_purple,
+    "pvr": cmd_purple,
 }
 
 
