@@ -147,6 +147,9 @@ class ZeroDayEngine:
         self.predictions: list[Prediction] = []
         self.discoveries: list[ZeroDayResult] = []
         self.data_dir = Path('data/zero_days')
+        self._tip = None
+        self._tip_seeds = []
+        self._tip_vuln = {}
         self.data_dir.mkdir(parents=True, exist_ok=True)
         from engine.zero_day_db import ZeroDayDB
         self.db = ZeroDayDB()
@@ -1475,6 +1478,15 @@ class ZeroDayEngine:
                     seeds.append(p)
                     seen.add(p)
 
+        # ── INJECT TIP PRECISION SEEDS (highest priority — front of list) ──
+        # These are targeted payloads Claude generated for this specific stack
+        if hasattr(self, '_tip_seeds') and self._tip_seeds:
+            tip_seen = set(seeds)
+            for p in reversed(self._tip_seeds):  # reversed so first tip = front
+                if p and p not in tip_seen and len(p) > 3:
+                    seeds.insert(0, p)
+                    tip_seen.add(p)
+
         return seeds
 
     def _pick_mutation_op(self, vuln_type: str = 'cmdi') -> str:
@@ -1803,7 +1815,7 @@ class ZeroDayEngine:
         print(f'\n\033[91m{"="*60}\033[0m', flush=True)
         print(f'\033[91m  ARES ZERO-DAY DISCOVERY ENGINE v2.0\033[0m', flush=True)
         print(f'\033[91m  Target: {self.target}:{self.port}\033[0m', flush=True)
-        print(f'\033[91m  Mode: PUNCH THROUGH\033[0m', flush=True)
+        print(f'\033[91m  Mode: SURGICAL PRECISION\033[0m', flush=True)
         print(f'\033[91m{"="*60}\033[0m\n', flush=True)
 
         # Crawl if no endpoints given
@@ -1813,6 +1825,27 @@ class ZeroDayEngine:
             endpoints = await crawl(self.target, self.port)
             for ep, info in endpoints.items():
                 self._log(f'  [{info.get("status", "?")}] {ep}', '92')
+
+        # ── TARGET INTELLIGENCE PROFILE ──
+        # Understand the stack BEFORE probing so we only send relevant payloads
+        try:
+            from engine.target_intelligence import TargetIntelligenceEngine
+            tip_engine = TargetIntelligenceEngine(self.target, self.port)
+            self._tip = await tip_engine.build_tip(endpoints)
+            # Inject TIP payloads into the seed pool
+            if self._tip.targeted_payloads:
+                self._log(f'  TIP: {len(self._tip.targeted_payloads)} precision payloads loaded', '95')
+                # Add Claude's targeted payloads as high-priority seeds
+                self._tip_seeds = [p['payload'] for p in self._tip.targeted_payloads]
+                self._tip_vuln = self._tip.vuln_predictions[0] if self._tip.vuln_predictions else {}
+            else:
+                self._tip_seeds = []
+                self._tip_vuln = {}
+        except Exception as e:
+            self._log(f'  TIP error: {str(e)[:60]} — falling back to full scan', '93')
+            self._tip = None
+            self._tip_seeds = []
+            self._tip_vuln = {}
 
         for round_num in range(max_rounds):
             if round_num > 0:
