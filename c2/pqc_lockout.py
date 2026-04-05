@@ -186,20 +186,27 @@ class PQCLockout:
 
                 print(f'  [LOCKOUT] SSH install launched in background — polling...', flush=True)
 
-                # Poll until /tmp/ssh_ready appears (written by the script when done)
+                # Poll until /tmp/ssh_ready appears — max 45s total
                 installed = False
-                for attempt in range(30):  # up to ~60s of polling
-                    ready = await self._run('cat /tmp/ssh_ready 2>/dev/null')
-                    if ready and 'FAILED' not in ready:
+                for attempt in range(15):  # 15 * 3s = 45s max
+                    # Check ready file (written by script on success or failure)
+                    ready = str(await self._run('cat /tmp/ssh_ready 2>/dev/null') or '').strip()
+
+                    if 'INSTALLED' in ready or 'ALREADY' in ready:
                         installed = True
                         break
-                    # Non-blocking check — just retry
+                    if 'FAILED' in ready:
+                        # Install failed — no point waiting further
+                        print(f'  [LOCKOUT] SSH install failed (no pkg manager or no network)', flush=True)
+                        break
+
+                    # Also check directly for the binary
                     sshd_now = await self._run('which sshd 2>/dev/null')
                     if sshd_now and 'sshd' in sshd_now:
                         installed = True
                         break
-                    # Small yield to not hammer the endpoint
-                    await asyncio.sleep(2)
+
+                    await asyncio.sleep(3)
 
                 if installed:
                     print(f'  [LOCKOUT] OpenSSH installed via RCE', flush=True)
