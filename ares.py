@@ -685,6 +685,11 @@ async def cmd_ctf(args):
         if blitz_result.get("captured"):
             captured = True
             rce_chain = f"blitz: {blitz_result.get('exploit_used', 'go_tools')}"
+            flag = blitz_result.get("flag", "")
+            if flag:
+                print(f"\n  \033[92m{'='*60}\033[0m")
+                print(f"  \033[92m  ★ FLAG CAPTURED: {flag}\033[0m")
+                print(f"  \033[92m{'='*60}\033[0m")
             print(f"\n  \033[92m✓ PHASE 1: CAPTURED via Go blitz!\033[0m")
     except Exception as e:
         print(f"  \033[90m  Go tools unavailable or target unreachable: {str(e)[:60]}\033[0m")
@@ -1332,6 +1337,7 @@ async def cmd_purple(args):
         'purple_vs_red',
         os.path.join(os.path.dirname(os.path.abspath(__file__)), 'purple_vs_red.py'))
     pvr_mod = importlib.util.module_from_spec(spec)
+    _sys.modules['purple_vs_red'] = pvr_mod
     spec.loader.exec_module(pvr_mod)
 
     pvr = pvr_mod.PurpleVsRed(no_api=True)
