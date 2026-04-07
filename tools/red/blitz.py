@@ -764,6 +764,39 @@ async def blitz_attack(target: str, port: int = 80, use_tls: bool = False) -> di
             except Exception:
                 pass
 
+    # Multi-chain exploit: SQLi -> cred extract -> auth -> WAF bypass -> CMDi
+    if not exec_fn and not result.get("captured"):
+        _status("Multi-chain exploit engine (60s max)...", "33")
+        try:
+            from tools.red.chain_exploit import chain_attack
+            chain_result = await asyncio.wait_for(
+                chain_attack(target, port, use_tls), timeout=60)
+            if chain_result.get("captured"):
+                result["captured"] = True
+                result["flag"] = chain_result.get("flag", "")
+                exec_fn = chain_result.get("exec_fn")
+                result["findings"].append({
+                    "title": f"CHAIN EXPLOIT: {chain_result.get('chain', 'multi-step')}",
+                    "severity": "critical",
+                    "evidence": chain_result.get("chain", "")[:80],
+                })
+                if chain_result.get("flag"):
+                    result["findings"].append({
+                        "title": f"FLAG CAPTURED via chain: {chain_result['flag']}",
+                        "severity": "critical",
+                        "evidence": chain_result["flag"],
+                    })
+            for cred in chain_result.get("credentials", []):
+                result["secrets"].append(str(cred))
+            for ev in chain_result.get("evidence", []):
+                result["findings"].append({
+                    "title": f"Chain: {ev[:60]}",
+                    "severity": "high",
+                    "evidence": ev[:80],
+                })
+        except Exception as e:
+            _status(f"Chain exploit: {e}", "90")
+
     # Evolve novel exploits against discovered endpoints
     if not exec_fn and go_endpoints:
         _status("Evolving exploits via genetic algorithm...", "33")
