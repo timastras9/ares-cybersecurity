@@ -16,3 +16,9 @@ data/models/*.json
 data/beacons/
 data/proxies.json
 data/c2_logs/
+
+# Large binary files (exceed GitHub 100MB limit)
+*.db
+*.db-journal
+data/*.db
+data/models/neural/*.pt
