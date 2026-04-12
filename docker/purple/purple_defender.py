@@ -748,7 +748,8 @@ def _is_rce_confirmed(body: str) -> bool:
     return (('uid=' in body and ('gid=' in body or '(' in body))
             or '"output": "root' in body
             or '"root\\n"' in body
-            or 'NEMESIS' in body)
+            or 'NEMESIS_RCE' in body
+            or 'LOCKED_BY_NEMESIS' in body)
 
 
 def _is_file_read(body: str) -> bool:

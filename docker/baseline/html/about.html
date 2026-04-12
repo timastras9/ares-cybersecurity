@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>About &middot; Currahee Static Reference</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#111;background:#fafafa}
+    h1{border-bottom:1px solid #ccc;padding-bottom:.25rem}
+    nav a{margin-right:1rem}
+  </style>
+</head>
+<body>
+  <h1>About</h1>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/about.html">About</a>
+    <a href="/status.html">Status</a>
+  </nav>
+  <p>
+    The baseline target is a hardened nginx instance. GET/HEAD only,
+    no query strings, 8k request bodies, strict timeouts, and a deny-all
+    policy for anything outside a fixed allow-list of files.
+  </p>
+  <p>
+    It is the control sample for purple-team training: every request
+    that reaches this container should be inherently boring.
+  </p>
+</body>
+</html>

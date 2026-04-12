@@ -39,8 +39,32 @@ services:
       - PURPLE_HOST=purple
       - PURPLE_PORT=9100
       - ADMIN_PORT=9200
+      - BASELINE_HOST=baseline
+      - BASELINE_PORT=80
     cap_add:
       - NET_ADMIN        # Required for iptables (Purple locks Red at OS level)
     depends_on:
       - purple
+      - baseline
+    restart: unless-stopped
+
+  baseline:
+    build: ./baseline
+    container_name: ares-baseline
+    networks:
+      battlenet:
+        ipv4_address: 172.25.0.30
+    ports:
+      - "9300:80"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
