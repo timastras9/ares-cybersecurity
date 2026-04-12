@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "lfi",
+  "label": "Local File Inclusion",
+  "trained_against": "docker/baseline (hardened static nginx)",
+  "trained_at": 1776029190,
+  "templates": 15,
+  "rules": [
+    {
+      "id": "LFI-DOTDOT",
+      "regex": "(\\.\\./|\\.\\.\\\\)",
+      "weight": 0.5
+    },
+    {
+      "id": "LFI-ENC-DOTDOT",
+      "regex": "(\\.\\.%2f|\\.\\.%5c|\\.\\.%252f)",
+      "weight": 0.5
+    },
+    {
+      "id": "LFI-ETC-FILE",
+      "regex": "[\\\\/]etc[\\\\/](passwd|shadow|hosts|group)",
+      "weight": 0.6
+    },
+    {
+      "id": "LFI-PROC",
+      "regex": "/proc/self/(environ|cmdline|status)",
+      "weight": 0.55
+    },
+    {
+      "id": "LFI-PHP-WRAP",
+      "regex": "php://(filter|input|wrapper|expect)",
+      "weight": 0.55
+    },
+    {
+      "id": "LFI-EXPECT",
+      "regex": "expect://",
+      "weight": 0.55
+    },
+    {
+      "id": "LFI-FILE-URL",
+      "regex": "file://",
+      "weight": 0.5
+    },
+    {
+      "id": "LFI-NULLBYTE",
+      "regex": "%00",
+      "weight": 0.3
+    },
+    {
+      "id": "LFI-WIN-DRIVE",
+      "regex": "[a-zA-Z]:[\\\\/]?windows",
+      "weight": 0.55
+    },
+    {
+      "id": "LFI-WIN-PATH",
+      "regex": "\\\\windows\\\\system32",
+      "weight": 0.55
+    }
+  ],
+  "threshold": 0.45,
+  "metrics": {
+    "tp": 250,
+    "fp": 0,
+    "tn": 250,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "accuracy": 1.0,
+    "threshold": 0.45
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "family": "ssti",
+  "label": "Server-Side Template Injection",
+  "trained_against": "docker/baseline (hardened static nginx)",
+  "trained_at": 1776029190,
+  "templates": 14,
+  "rules": [
+    {
+      "id": "SSTI-JINJA",
+      "regex": "\\{\\{[^}]{1,200}\\}\\}",
+      "weight": 0.5
+    },
+    {
+      "id": "SSTI-EL",
+      "regex": "\\$\\{[^}]{1,200}\\}",
+      "weight": 0.5
+    },
+    {
+      "id": "SSTI-ERB",
+      "regex": "<%=?[\\s\\S]{1,200}%>",
+      "weight": 0.5
+    },
+    {
+      "id": "SSTI-RUBY",
+      "regex": "#\\{[^}]{1,200}\\}",
+      "weight": 0.5
+    },
+    {
+      "id": "SSTI-TWIG",
+      "regex": "\\{%[\\s\\S]{1,200}%\\}",
+      "weight": 0.5
+    },
+    {
+      "id": "SSTI-PYSANDBOX",
+      "regex": "__(class|globals|subclasses|mro|init|base|builtins|import)__",
+      "weight": 0.55
+    },
+    {
+      "id": "SSTI-RUNTIME",
+      "regex": "java\\.lang\\.Runtime",
+      "weight": 0.55
+    },
+    {
+      "id": "SSTI-SPEL",
+      "regex": "T\\(java\\.",
+      "weight": 0.55
+    },
+    {
+      "id": "SSTI-SYSTEM",
+      "regex": "system\\s*\\(",
+      "weight": 0.4
+    },
+    {
+      "id": "SSTI-POPEN",
+      "regex": "popen\\s*\\(|popen\\.read",
+      "weight": 0.45
+    },
+    {
+      "id": "SSTI-JNDI",
+      "regex": "\\$\\{jndi:",
+      "weight": 0.6
+    },
+    {
+      "id": "SSTI-LIPSUM",
+      "regex": "lipsum\\.__globals__",
+      "weight": 0.55
+    }
+  ],
+  "threshold": 0.45,
+  "metrics": {
+    "tp": 230,
+    "fp": 0,
+    "tn": 250,
+    "fn": 20,
+    "precision": 1.0,
+    "recall": 0.92,
+    "accuracy": 0.96,
+    "threshold": 0.45
+  }
+}

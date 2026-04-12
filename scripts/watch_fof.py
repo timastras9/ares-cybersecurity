@@ -11,6 +11,7 @@ Usage:
 """
 
 import asyncio
+import json
 import os
 import sys
 import time
@@ -406,6 +407,7 @@ TARGETS = [
     ('PHP Upload', 'localhost', 9008),
     ('Blog', 'localhost', 9001),
     ('User Mgmt', 'localhost', 9004),
+    ('Baseline (Hardened)', 'localhost', 9300),
 ]
 
 

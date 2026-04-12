@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "family": "glob",
+  "label": "Universal Unix glob bypass",
+  "trained_against": "docker/baseline (hardened static nginx)",
+  "trained_at": 1776029189,
+  "templates": 78,
+  "rules": [
+    {
+      "id": "GLOB-BIN-PATH",
+      "regex": "/u\\?\\?/b\\?n/",
+      "weight": 0.55
+    },
+    {
+      "id": "GLOB-BIN-SHORT",
+      "regex": "/b\\?n/",
+      "weight": 0.45
+    },
+    {
+      "id": "GLOB-ETC",
+      "regex": "/e\\?c/",
+      "weight": 0.4
+    },
+    {
+      "id": "GLOB-BRACKET",
+      "regex": "\\[[a-z]\\]",
+      "weight": 0.3
+    },
+    {
+      "id": "GLOB-QMARK",
+      "regex": "\\?\\?",
+      "weight": 0.15
+    }
+  ],
+  "threshold": 0.45,
+  "metrics": {
+    "tp": 238,
+    "fp": 0,
+    "tn": 250,
+    "fn": 12,
+    "precision": 1.0,
+    "recall": 0.952,
+    "accuracy": 0.976,
+    "threshold": 0.45
+  }
+}
