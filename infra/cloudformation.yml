@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  ARES Live Fire Range — NEMESIS active defense vs real vulnerable target.
+  Two EC2 instances in an isolated VPC for authorized penetration testing.
+
+Parameters:
+  KeyName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Default: curahee-key
+    Description: EC2 key pair for SSH access
+  NemesisInstanceType:
+    Type: String
+    Default: t3.medium
+    Description: NEMESIS needs RAM for PQC keygen + model
+  TargetInstanceType:
+    Type: String
+    Default: t3.small
+    Description: Target runs vulnerable services
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Latest Amazon Linux 2023
+
+Resources:
+
+  # ═══════════════════════════════════════════
+  #  NETWORK — Isolated VPC for the range
+  # ═══════════════════════════════════════════
+
+  RangeVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: ares-live-range
+
+  RangeIGW:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: ares-igw
+
+  AttachIGW:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref RangeVPC
+      InternetGatewayId: !Ref RangeIGW
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref RangeVPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: ares-public
+
+  PublicRT:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref RangeVPC
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: AttachIGW
+    Properties:
+      RouteTableId: !Ref PublicRT
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref RangeIGW
+
+  SubnetRTAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRT
+
+  # ═══════════════════════════════════════════
+  #  SECURITY GROUPS
+  # ═══════════════════════════════════════════
+
+  NemesisSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: NEMESIS defender — SSH from anywhere, all traffic from target
+      VpcId: !Ref RangeVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+          Description: SSH access
+        - IpProtocol: tcp
+          FromPort: 9100
+          ToPort: 9100
+          CidrIp: 0.0.0.0/0
+          Description: NEMESIS dashboard
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          CidrIp: 0.0.0.0/0
+          Description: Web dashboard
+        - IpProtocol: -1
+          CidrIp: 10.0.1.0/24
+          Description: All traffic from range subnet
+      Tags:
+        - Key: Name
+          Value: ares-nemesis-sg
+
+  TargetSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Target — vulnerable services exposed to NEMESIS only + SSH
+      VpcId: !Ref RangeVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+          Description: SSH access
+        - IpProtocol: -1
+          CidrIp: 10.0.1.0/24
+          Description: All traffic from range subnet (NEMESIS can reach all ports)
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: HTTP (for manual verification)
+        - IpProtocol: tcp
+          FromPort: 9200
+          ToPort: 9200
+          CidrIp: 0.0.0.0/0
+          Description: Red service API
+      Tags:
+        - Key: Name
+          Value: ares-target-sg
+
+  # ═══════════════════════════════════════════
+  #  NEMESIS INSTANCE
+  # ═══════════════════════════════════════════
+
+  NemesisInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref NemesisInstanceType
+      KeyName: !Ref KeyName
+      ImageId: !Ref AmiId
+      SubnetId: !Ref PublicSubnet
+      SecurityGroupIds:
+        - !Ref NemesisSG
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 30
+            VolumeType: gp3
+      Tags:
+        - Key: Name
+          Value: ARES-NEMESIS
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -e
+          exec > /var/log/nemesis-setup.log 2>&1
+
+          echo "=== NEMESIS SETUP ==="
+          dnf update -y
+          dnf install -y docker git python3-pip
+          systemctl start docker
+          systemctl enable docker
+          usermod -aG docker ec2-user
+
+          # Install docker compose
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
+            -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+          echo "NEMESIS_READY=true" > /tmp/nemesis_status
+          echo "=== NEMESIS SETUP COMPLETE ==="
+
+  # ═══════════════════════════════════════════
+  #  TARGET INSTANCE
+  # ═══════════════════════════════════════════
+
+  TargetInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref TargetInstanceType
+      KeyName: !Ref KeyName
+      ImageId: !Ref AmiId
+      SubnetId: !Ref PublicSubnet
+      SecurityGroupIds:
+        - !Ref TargetSG
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+      Tags:
+        - Key: Name
+          Value: ARES-TARGET
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -e
+          exec > /var/log/target-setup.log 2>&1
+
+          echo "=== TARGET SETUP ==="
+          dnf update -y
+          dnf install -y docker git python3-pip iptables
+          systemctl start docker
+          systemctl enable docker
+          usermod -aG docker ec2-user
+
+          # Install docker compose
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
+            -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+          echo "TARGET_READY=true" > /tmp/target_status
+          echo "=== TARGET SETUP COMPLETE ==="
+
+Outputs:
+  NemesisPublicIP:
+    Description: NEMESIS defender public IP
+    Value: !GetAtt NemesisInstance.PublicIp
+  NemesisPrivateIP:
+    Description: NEMESIS private IP (for target to attack)
+    Value: !GetAtt NemesisInstance.PrivateIp
+  TargetPublicIP:
+    Description: Target public IP (SSH access)
+    Value: !GetAtt TargetInstance.PublicIp
+  TargetPrivateIP:
+    Description: Target private IP (NEMESIS attacks this)
+    Value: !GetAtt TargetInstance.PrivateIp
+  DashboardURL:
+    Description: NEMESIS dashboard
+    Value: !Sub "http://${NemesisInstance.PublicIp}:8080"
+  SSHNemesis:
+    Description: SSH to NEMESIS
+    Value: !Sub "ssh -i ~/.ssh/curahee-ec2.pem ec2-user@${NemesisInstance.PublicIp}"
+  SSHTarget:
+    Description: SSH to Target
+    Value: !Sub "ssh -i ~/.ssh/curahee-ec2.pem ec2-user@${TargetInstance.PublicIp}"
