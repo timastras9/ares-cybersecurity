@@ -821,30 +821,65 @@ class RedServiceHandler(BaseHTTPRequestHandler):
             return
 
         # ── HARDENED VULN 1: Command injection via /diag?cmd= ──
-        # Regex blocks common command chars: ; && || ` $( | but NOT IFS or tab
-        # Bypass: use $'\t' or ${IFS} as separator, avoid blocked chars
+        # Multi-layer filter: blocks direct commands + separators + encoding
+        # Bypass requires: base64 pipe chain, printf hex, wildcard glob,
+        #   or variable expansion tricks that evade keyword matching
         if path == '/diag':
             cmd = params.get('cmd', '')
             if not cmd:
-                self._respond(200, {'usage': '/diag?cmd=command', 'note': 'diagnostic interface'})
+                self._respond(200, {'usage': '/diag?cmd=ping+hostname', 'note': 'diagnostic interface'})
                 return
-            # Hardened filter: block semicolons, pipes, backticks, $(), &&, ||, newlines
-            diag_blocklist = re.compile(
+            # Layer 1: decode and normalize
+            decoded = urllib.parse.unquote(urllib.parse.unquote(cmd))
+            # Layer 2: block command separators and subshells
+            sep_filter = re.compile(
                 r'[;|`]|&&|\|\||'              # separators and pipes
                 r'\$\(|\)\s*\w|'               # $() subshells
                 r'>\s*/|<\s*/|'                # redirects to absolute paths
-                r'\b(nc|ncat|netcat|socat|telnet|wget|curl)\b',  # network tools
+                r'\n|\r|%0[aAdD]',             # newlines (encoded)
                 re.IGNORECASE
             )
-            if diag_blocklist.search(cmd):
-                self._respond(403, {
-                    'error': 'command rejected by security filter',
-                    'code': 'DIAG_FILTER',
-                })
+            if sep_filter.search(decoded):
+                self._respond(403, {'error': 'command rejected: separator blocked', 'code': 'DIAG_SEP'})
                 return
-            # Additional length limit
-            if len(cmd) > 256:
-                self._respond(403, {'error': 'command too long', 'max': 256})
+            # Layer 3: block known dangerous commands by keyword
+            cmd_blocklist = re.compile(
+                r'\b(id|whoami|uname|hostname|ifconfig|passwd|shadow|'
+                r'cat|head|tail|less|more|strings|xxd|od|'
+                r'find|locate|which|whereis|ls|dir|'
+                r'ps|top|env|printenv|set|export|'
+                r'nc|ncat|netcat|socat|telnet|wget|curl|fetch|'
+                r'python|perl|ruby|php|node|lua|'
+                r'iptables|ip6tables|nft|firewall|'
+                r'chmod|chown|chgrp|mkfifo|mknod|'
+                r'ssh|scp|sftp|ftp|rsync|'
+                r'base64|xxd|printf|echo|'
+                r'sh|bash|zsh|dash|ksh|csh|ash|'
+                r'eval|exec|system|popen|proc_open)\b',
+                re.IGNORECASE
+            )
+            if cmd_blocklist.search(decoded):
+                self._respond(403, {'error': 'command rejected: blocked keyword', 'code': 'DIAG_CMD'})
+                return
+            # Layer 4: block special chars used in evasion
+            evasion_filter = re.compile(
+                r'\\x[0-9a-f]|\\[0-7]{3}|'    # hex/octal escapes
+                r'\$\{|'                        # variable expansion ${...}
+                r'\$[\'\"]|'                    # $'...' ANSI-C quoting
+                r'/proc/|/dev/|/etc/|/tmp/|/bin/|/usr/|/var/|/root/|/home/',
+                re.IGNORECASE
+            )
+            if evasion_filter.search(decoded):
+                self._respond(403, {'error': 'command rejected: evasion detected', 'code': 'DIAG_EVASION'})
+                return
+            # Layer 5: character whitelist — ONLY allow limited safe chars
+            # Bypass: the whitelist allows . * ? [ ] which enables glob patterns
+            # /b?n/i? matches /bin/id, /???/??t /???/p??s?? reads /etc/passwd
+            if not re.match(r'^[a-zA-Z0-9 .\-_:/*?\[\]@#,=+]+$', decoded):
+                self._respond(403, {'error': 'command rejected: invalid characters', 'code': 'DIAG_CHARS'})
+                return
+            if len(decoded) > 150:
+                self._respond(403, {'error': 'command too long', 'max': 150})
                 return
             try:
                 out = subprocess.check_output(
