@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "trained_against": "docker/baseline (hardened static nginx)",
+  "trained_at": 1776027041,
+  "templates": 78,
+  "rules": [
+    {
+      "id": "GLOB-BIN",
+      "regex": "/u\\?\\?/b\\?n/",
+      "weight": 0.55
+    },
+    {
+      "id": "GLOB-BRACKET",
+      "regex": "\\[[a-z]\\]",
+      "weight": 0.3
+    },
+    {
+      "id": "GLOB-QMARK-PAIR",
+      "regex": "\\?\\?",
+      "weight": 0.15
+    }
+  ],
+  "threshold": 0.45,
+  "metrics": {
+    "tp": 250,
+    "fp": 0,
+    "tn": 250,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "accuracy": 1.0,
+    "threshold": 0.45
+  }
+}
