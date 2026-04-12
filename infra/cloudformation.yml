@@ -10,12 +10,12 @@ Parameters:
     Description: EC2 key pair for SSH access
   NemesisInstanceType:
     Type: String
-    Default: t3.medium
-    Description: NEMESIS needs RAM for PQC keygen + model
+    Default: t3.micro
+    Description: NEMESIS defender (free tier eligible)
   TargetInstanceType:
     Type: String
-    Default: t3.small
-    Description: Target runs vulnerable services
+    Default: t3.micro
+    Description: Target runs vulnerable services (free tier eligible)
   AmiId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
@@ -87,7 +87,7 @@ Resources:
   NemesisSG:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: NEMESIS defender — SSH from anywhere, all traffic from target
+      GroupDescription: NEMESIS defender - SSH from anywhere, all traffic from target
       VpcId: !Ref RangeVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
@@ -115,7 +115,7 @@ Resources:
   TargetSG:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Target — vulnerable services exposed to NEMESIS only + SSH
+      GroupDescription: Target - vulnerable services exposed to NEMESIS only + SSH
       VpcId: !Ref RangeVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
