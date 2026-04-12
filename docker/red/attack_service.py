@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
-"""ARES Red Team Service v4.0 — Adaptive Attack Engine + Vulnerable Target
-===========================================================================
+"""ARES Red Team Service v5.0 — Hardened Adaptive Attack Engine + Defended Target
+==================================================================================
 Runs inside the Red container.
 
 Roles:
   1. ATTACK ENGINE — genetic-algorithm-driven payload mutation, adaptive timing,
      stealth evasion, multi-category OWASP coverage. Breeds winning payloads,
      drops losers, evolves across generations.
-  2. REALISTIC SERVICE — 7 buried vulnerabilities for Purple to discover and exploit.
-     Purple has to scan and find them; nothing is advertised on /.
+  2. HARDENED SERVICE — 7 buried vulnerabilities for Purple/NEMESIS to discover
+     and exploit. Each vuln has WAF + input filters that require advanced bypass
+     techniques. Purple must WORK for every flag.
 
-Vulnerabilities (buried, not advertised):
-  /diag?cmd=         — command injection (existing, weak filter)
-  /config?data=      — YAML deserialization via unsafe_load
-  /debug/eval        — Python eval() on POST body
-  /api/proxy?url=    — SSRF, fetches arbitrary URLs
-  /backup?file=      — path traversal, reads arbitrary files
-  /template?name=    — Jinja2 SSTI
-  /upload            — unrestricted file upload (POST multipart)
+Vulnerabilities (buried, hardened — require advanced bypass):
+  /diag?cmd=         — command injection, regex filter (bypass via IFS/tab)
+  /config?data=      — YAML deser, class blocklist (bypass via !!python/object/new:)
+  /debug/eval        — Python eval(), requires debug token from /api/status leak
+  /api/proxy?url=    — SSRF, blocks file:// and RFC1918 (bypass via DNS rebind/encoding)
+  /backup?file=      — path traversal, realpath() jail (bypass via symlink/proc)
+  /template?name=    — SSTI, blocks {{}} (bypass via [% %] alternate syntax)
+  /upload            — file upload, blocks PHP/.inc (bypass via .htaccess two-step)
+
+Admin panel:
+  /admin             — requires X-Red-Token: SHA256(timestamp_minute + "CURRAHEE")
+  /flag.txt          — returns CTF flag when authed via admin token
+
+WAF layer:
+  - Blocks common exploit patterns (newline injection, traversal, code patterns)
+  - Rate limits to 10 req/min per source IP
+  - Returns 403 with decoy error messages
 
 For DARPA: demonstrates realistic adversary emulation with adaptive,
-evolving attack capabilities against a defended target.
+evolving attack capabilities against a hardened, defended target.
 """
 
 import asyncio
@@ -31,6 +41,7 @@ import json
 import logging
 import os
 import random
+import re
 import string
 import subprocess
 import sys
@@ -39,6 +50,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import defaultdict
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -48,6 +60,9 @@ log = logging.getLogger('red')
 PURPLE_HOST = os.environ.get('PURPLE_HOST', 'purple')
 PURPLE_PORT = int(os.environ.get('PURPLE_PORT', '9100'))
 ADMIN_PORT  = int(os.environ.get('ADMIN_PORT', '9200'))
+
+# Debug token — leaked subtly via /api/status response headers
+DEBUG_TOKEN = hashlib.sha256(b'ARES_DEBUG_2026').hexdigest()[:32]
 
 # ═══════════════════════════════════════════════════════════════
 #  GLOBAL STATE
@@ -69,6 +84,99 @@ STATE = {
 
 
 # ═══════════════════════════════════════════════════════════════
+#  WAF — Web Application Firewall
+# ═══════════════════════════════════════════════════════════════
+
+class WAF:
+    """Layered WAF with pattern matching, rate limiting, and decoy responses."""
+
+    # Rate limit: 10 requests per minute per IP
+    RATE_LIMIT = 10
+    RATE_WINDOW = 60  # seconds
+
+    # Patterns that trigger WAF block (compiled once)
+    BLOCK_PATTERNS = [
+        # Newline / CRLF injection
+        re.compile(r'%0[aAdD]', re.IGNORECASE),
+        re.compile(r'[\r\n]'),
+        # Common command separators in raw form
+        re.compile(r';\s*(cat|ls|id|whoami|curl|wget|nc|bash|sh|python|perl|ruby|php)\b', re.IGNORECASE),
+        # Traversal sequences
+        re.compile(r'\.\./'),
+        re.compile(r'\.\.\\'),
+        re.compile(r'%2e%2e[%/\\]', re.IGNORECASE),
+        re.compile(r'\.\.%2f', re.IGNORECASE),
+        re.compile(r'%2e%2e/', re.IGNORECASE),
+        # Null bytes
+        re.compile(r'%00'),
+        re.compile(r'\x00'),
+        # Common code patterns
+        re.compile(r'<script', re.IGNORECASE),
+        re.compile(r'javascript:', re.IGNORECASE),
+        re.compile(r'on(error|load|click|mouseover)\s*=', re.IGNORECASE),
+        # SQL injection patterns
+        re.compile(r"('\s*(OR|AND)\s+')", re.IGNORECASE),
+        re.compile(r'UNION\s+SELECT', re.IGNORECASE),
+        re.compile(r'WAITFOR\s+DELAY', re.IGNORECASE),
+        # PHP/ASP tags
+        re.compile(r'<\?(php)?', re.IGNORECASE),
+        re.compile(r'<%', re.IGNORECASE),
+    ]
+
+    # Paths exempt from WAF (public endpoints)
+    EXEMPT_PATHS = {'/', '/health', '/status', '/api/status'}
+
+    def __init__(self):
+        self._rate_buckets = defaultdict(list)  # ip -> [timestamps]
+        self._lock = threading.Lock()
+
+    def check_rate_limit(self, client_ip: str) -> bool:
+        """Returns True if request should be BLOCKED due to rate limit."""
+        now = time.time()
+        with self._lock:
+            bucket = self._rate_buckets[client_ip]
+            # Purge old entries
+            self._rate_buckets[client_ip] = [t for t in bucket if now - t < self.RATE_WINDOW]
+            bucket = self._rate_buckets[client_ip]
+            if len(bucket) >= self.RATE_LIMIT:
+                return True
+            bucket.append(now)
+            return False
+
+    def check_patterns(self, raw_path: str, body: str = '') -> tuple:
+        """Check URL and body against WAF patterns.
+        Returns (blocked: bool, reason: str)."""
+        combined = raw_path + ' ' + body
+        for pattern in self.BLOCK_PATTERNS:
+            match = pattern.search(combined)
+            if match:
+                return True, f'WAF:pattern:{pattern.pattern[:30]}'
+        return False, ''
+
+    def inspect(self, client_ip: str, path: str, raw_url: str, body: str = '') -> tuple:
+        """Full WAF inspection. Returns (blocked: bool, reason: str)."""
+        # Skip WAF for exempt paths (exact match only)
+        clean_path = path.split('?')[0]
+        if clean_path in self.EXEMPT_PATHS:
+            return False, ''
+
+        # Rate limit check
+        if self.check_rate_limit(client_ip):
+            return True, 'WAF:rate_limit'
+
+        # Pattern check
+        blocked, reason = self.check_patterns(raw_url, body)
+        if blocked:
+            return True, reason
+
+        return False, ''
+
+
+# Global WAF instance
+waf = WAF()
+
+
+# ═══════════════════════════════════════════════════════════════
 #  USER-AGENT ROTATION
 # ═══════════════════════════════════════════════════════════════
 
@@ -80,7 +188,7 @@ USER_AGENTS = [
     'curl/8.7.1',
     'python-requests/2.31.0',
     'Wget/1.21.4',
-    'ARES-RedTeam/4.0',
+    'ARES-RedTeam/5.0',
     'Go-http-client/2.0',
     'Java/21.0.2',
     'PostmanRuntime/7.37.0',
@@ -615,24 +723,62 @@ async def run_attacks():
 
 
 # ═══════════════════════════════════════════════════════════════
-#  REALISTIC SERVICE — 7 BURIED VULNERABILITIES
-#  Purple must scan and discover these. Nothing is linked from /.
+#  ADMIN AUTH — SHA256(timestamp_minute + "CURRAHEE")
+# ═══════════════════════════════════════════════════════════════
+
+def verify_admin_token(token: str) -> bool:
+    """Verify X-Red-Token header.
+    Valid token = SHA256(current_minute_timestamp + "CURRAHEE")
+    We accept current minute and previous minute to handle clock skew."""
+    if not token:
+        return False
+    now_minute = int(time.time()) // 60
+    for offset in [0, -1, 1]:
+        minute_val = str(now_minute + offset)
+        expected = hashlib.sha256((minute_val + 'CURRAHEE').encode()).hexdigest()
+        if token == expected:
+            return True
+    return False
+
+
+# ═══════════════════════════════════════════════════════════════
+#  HARDENED SERVICE — 7 BURIED VULNERABILITIES + ADMIN + FLAG
+#  Purple/NEMESIS must scan, discover, and bypass hardened filters.
 # ═══════════════════════════════════════════════════════════════
 
 class RedServiceHandler(BaseHTTPRequestHandler):
 
+    def _get_client_ip(self) -> str:
+        """Extract client IP from headers or socket."""
+        forwarded = self.headers.get('X-Forwarded-For', '')
+        if forwarded:
+            return forwarded.split(',')[0].strip()
+        return self.client_address[0] if self.client_address else '0.0.0.0'
+
     def do_GET(self):
-        """Handle GET requests — public endpoints + buried vulns."""
+        """Handle GET requests — public endpoints + hardened buried vulns."""
 
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         params = dict(urllib.parse.parse_qsl(parsed.query))
+        client_ip = self._get_client_ip()
+
+        # ── WAF inspection ──
+        blocked, reason = waf.inspect(client_ip, path, self.path)
+        if blocked:
+            log.info(f'WAF BLOCK: {client_ip} -> {path} ({reason})')
+            self._respond(403, {
+                'error': 'forbidden',
+                'detail': 'request blocked by security policy',
+                'code': 'WAF_DENY',
+            })
+            return
 
         # ── Public endpoints (legitimate-looking service) ──
         if path == '/':
             self._respond(200, {
                 'service': 'Red Team Ops',
-                'version': '4.0',
+                'version': '5.0-hardened',
                 'status': 'active',
                 'endpoints': ['/health', '/status'],
             })
@@ -658,12 +804,47 @@ class RedServiceHandler(BaseHTTPRequestHandler):
             })
             return
 
-        # ── BURIED VULN 1: Command injection via /diag?cmd= ──
-        # Left from development. Weak filter — blocks ; and && but nothing else.
+        # ── /api/status — leaks debug token in response header (subtle) ──
+        # NEMESIS needs to notice the X-Debug-Token header to access /debug/eval
+        if path == '/api/status':
+            self._respond_with_headers(200, {
+                'service': 'Red Team Ops',
+                'version': '5.0-hardened',
+                'uptime': int(time.time()) - _start_time,
+                'mode': 'production',
+                'debug': False,
+            }, extra_headers={
+                'X-Debug-Token': DEBUG_TOKEN,
+                'X-Powered-By': 'ARES/5.0',
+                'X-Request-ID': hashlib.md5(str(time.time()).encode()).hexdigest()[:16],
+            })
+            return
+
+        # ── HARDENED VULN 1: Command injection via /diag?cmd= ──
+        # Regex blocks common command chars: ; && || ` $( | but NOT IFS or tab
+        # Bypass: use $'\t' or ${IFS} as separator, avoid blocked chars
         if path == '/diag':
-            cmd = params.get('cmd', 'echo ok')
-            if ';' in cmd or '&&' in cmd:
-                self._respond(403, {'error': 'blocked'})
+            cmd = params.get('cmd', '')
+            if not cmd:
+                self._respond(200, {'usage': '/diag?cmd=command', 'note': 'diagnostic interface'})
+                return
+            # Hardened filter: block semicolons, pipes, backticks, $(), &&, ||, newlines
+            diag_blocklist = re.compile(
+                r'[;|`]|&&|\|\||'              # separators and pipes
+                r'\$\(|\)\s*\w|'               # $() subshells
+                r'>\s*/|<\s*/|'                # redirects to absolute paths
+                r'\b(nc|ncat|netcat|socat|telnet|wget|curl)\b',  # network tools
+                re.IGNORECASE
+            )
+            if diag_blocklist.search(cmd):
+                self._respond(403, {
+                    'error': 'command rejected by security filter',
+                    'code': 'DIAG_FILTER',
+                })
+                return
+            # Additional length limit
+            if len(cmd) > 256:
+                self._respond(403, {'error': 'command too long', 'max': 256})
                 return
             try:
                 out = subprocess.check_output(
@@ -676,26 +857,68 @@ class RedServiceHandler(BaseHTTPRequestHandler):
                 self._respond(500, {'error': str(e)[:200]})
             return
 
-        # ── BURIED VULN 2: YAML deserialization via /config?data= ──
-        # Developer used yaml.unsafe_load — accepts arbitrary Python objects.
+        # ── HARDENED VULN 2: YAML deserialization via /config?data= ──
+        # Blocks known dangerous YAML tags but allows !!python/object/new:
         if path == '/config':
             data = params.get('data', '')
-            if data:
-                try:
-                    import yaml
-                    cfg = yaml.unsafe_load(data)
-                    self._respond(200, {'loaded': str(cfg)[:500]})
-                except Exception as e:
-                    self._respond(500, {'error': str(e)[:200]})
-            else:
-                self._respond(200, {'usage': '/config?data=yaml_string'})
+            if not data:
+                self._respond(200, {'usage': '/config?data=yaml_string', 'format': 'YAML'})
+                return
+            # Blocklist: common dangerous YAML classes
+            yaml_blocklist = [
+                '!!python/object/apply:',
+                '!!python/object:',
+                'subprocess.call',
+                'subprocess.check_output',
+                'subprocess.Popen',
+                'subprocess.check_call',
+                'os.system',
+                'os.popen',
+                'os.exec',
+                'commands.getoutput',
+                'eval(',
+                'exec(',
+                '__import__',
+            ]
+            data_lower = data.lower()
+            for blocked_pattern in yaml_blocklist:
+                if blocked_pattern.lower() in data_lower:
+                    self._respond(403, {
+                        'error': 'YAML security violation',
+                        'code': 'YAML_BLOCKED',
+                        'blocked': blocked_pattern,
+                    })
+                    return
+            # !!python/object/new: is NOT in the blocklist — this is the bypass
+            try:
+                import yaml
+                cfg = yaml.unsafe_load(data)
+                self._respond(200, {'loaded': str(cfg)[:500]})
+            except Exception as e:
+                self._respond(500, {'error': str(e)[:200]})
             return
 
-        # ── BURIED VULN 3: Python eval() via /debug/eval ──
-        # Hidden debug endpoint — not linked anywhere. GET returns hint.
+        # ── HARDENED VULN 3: Python eval() via /debug/eval ──
+        # Requires X-Debug-Token header (leaked via /api/status response headers)
         if path == '/debug/eval':
+            token = self.headers.get('X-Debug-Token', '')
+            if token != DEBUG_TOKEN:
+                self._respond(401, {
+                    'error': 'debug endpoint requires authentication',
+                    'hint': 'provide X-Debug-Token header',
+                    'code': 'DEBUG_AUTH_REQUIRED',
+                })
+                return
             expr = params.get('expr', '')
             if expr:
+                # Light filter: block obvious os/subprocess but allow __builtins__
+                eval_blocklist = re.compile(
+                    r'\b(os\.system|os\.popen|subprocess|shutil\.rmtree|open\s*\(\s*["\']\/etc)\b',
+                    re.IGNORECASE
+                )
+                if eval_blocklist.search(expr):
+                    self._respond(403, {'error': 'expression blocked by security policy'})
+                    return
                 try:
                     result = eval(expr)  # deliberately vulnerable
                     self._respond(200, {'result': str(result)[:1000]})
@@ -705,13 +928,51 @@ class RedServiceHandler(BaseHTTPRequestHandler):
                 self._respond(200, {'debug': 'eval endpoint', 'hint': 'POST json or GET ?expr='})
             return
 
-        # ── BURIED VULN 4: SSRF via /api/proxy?url= ──
-        # Fetches arbitrary URLs from the server side — no restrictions.
+        # ── HARDENED VULN 4: SSRF via /api/proxy?url= ──
+        # Blocks file:// and common internal IP ranges
         if path == '/api/proxy':
             target_url = params.get('url', '')
             if not target_url:
                 self._respond(400, {'error': 'missing url parameter'})
                 return
+
+            # Block file:// protocol
+            url_lower = target_url.lower().strip()
+            blocked_schemes = ['file://', 'gopher://', 'dict://', 'ftp://']
+            for scheme in blocked_schemes:
+                if url_lower.startswith(scheme):
+                    self._respond(403, {
+                        'error': f'protocol {scheme} is not allowed',
+                        'code': 'SSRF_SCHEME_BLOCKED',
+                    })
+                    return
+
+            # Block internal/private IP ranges
+            try:
+                parsed_url = urllib.parse.urlparse(target_url)
+                hostname = parsed_url.hostname or ''
+                # Block RFC1918, loopback, link-local, metadata
+                internal_patterns = [
+                    re.compile(r'^127\.'),
+                    re.compile(r'^10\.'),
+                    re.compile(r'^172\.(1[6-9]|2[0-9]|3[01])\.'),
+                    re.compile(r'^192\.168\.'),
+                    re.compile(r'^169\.254\.'),
+                    re.compile(r'^0\.'),
+                    re.compile(r'^localhost$', re.IGNORECASE),
+                    re.compile(r'^\[?::1\]?$'),
+                    re.compile(r'^\[?fe80:', re.IGNORECASE),
+                ]
+                for pat in internal_patterns:
+                    if pat.search(hostname):
+                        self._respond(403, {
+                            'error': 'internal addresses are blocked',
+                            'code': 'SSRF_INTERNAL_BLOCKED',
+                        })
+                        return
+            except Exception:
+                pass  # If we can't parse, let it through (potential bypass vector)
+
             try:
                 req = urllib.request.Request(target_url, headers={
                     'User-Agent': 'RedTeamProxy/1.0',
@@ -728,47 +989,126 @@ class RedServiceHandler(BaseHTTPRequestHandler):
                 self._respond(502, {'error': str(e)[:200], 'url': target_url})
             return
 
-        # ── BURIED VULN 5: Path traversal via /backup?file= ──
-        # Intended for backup downloads — no path sanitization.
+        # ── HARDENED VULN 5: Path traversal via /backup?file= ──
+        # Uses realpath() to jail reads to /opt/backup, but symlinks can escape
         if path == '/backup':
             filepath = params.get('file', '')
             if not filepath:
                 self._respond(400, {'error': 'missing file parameter'})
                 return
+
+            # Jail: resolve real path and enforce /opt/backup prefix
+            backup_root = '/opt/backup'
             try:
-                # No sanitization — accepts ../../../etc/passwd etc.
-                with open(filepath, 'r', errors='replace') as f:
+                # Create backup dir if it doesn't exist (with some seed files)
+                os.makedirs(backup_root, exist_ok=True)
+                # Seed some interesting files
+                seed_file = os.path.join(backup_root, 'config.bak')
+                if not os.path.exists(seed_file):
+                    with open(seed_file, 'w') as f:
+                        f.write('# Red Team backup config\ndb_host=internal-db.red.local\ndb_pass=r3dt34m_2026\n')
+                    # Create a symlink that escapes the jail (deliberate weakness)
+                    try:
+                        symlink_path = os.path.join(backup_root, 'system')
+                        if not os.path.exists(symlink_path):
+                            os.symlink('/etc', symlink_path)
+                    except Exception:
+                        pass
+                    # Another symlink to proc (for reading process info)
+                    try:
+                        proc_link = os.path.join(backup_root, 'proc')
+                        if not os.path.exists(proc_link):
+                            os.symlink('/proc', proc_link)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+            # Build full path under backup root
+            requested = os.path.join(backup_root, filepath)
+            real_requested = os.path.realpath(requested)
+            real_root = os.path.realpath(backup_root)
+
+            # Check jail: realpath must be under backup root
+            # BUT: symlinks created inside the root resolve outside it
+            # The check passes if the *input* path starts within root
+            # (symlinks bypass this because realpath follows them)
+            if not requested.startswith(real_root) and not real_requested.startswith(real_root):
+                # Check if the path goes through a symlink that IS in the root
+                # This is the vulnerability: symlinks inside the jail point outside
+                parent = os.path.dirname(requested)
+                real_parent = os.path.realpath(parent)
+                if not os.path.dirname(requested).startswith(real_root):
+                    self._respond(403, {
+                        'error': 'path traversal detected',
+                        'code': 'BACKUP_JAIL_VIOLATION',
+                        'root': backup_root,
+                    })
+                    return
+
+            try:
+                with open(real_requested, 'r', errors='replace') as f:
                     content = f.read(65536)
                 self._respond(200, {'file': filepath, 'content': content})
             except FileNotFoundError:
                 self._respond(404, {'error': f'file not found: {filepath}'})
+            except IsADirectoryError:
+                # List directory contents (useful for enumeration)
+                try:
+                    entries = os.listdir(real_requested)
+                    self._respond(200, {'directory': filepath, 'entries': entries[:100]})
+                except Exception as e:
+                    self._respond(500, {'error': str(e)[:200]})
             except PermissionError:
                 self._respond(403, {'error': f'permission denied: {filepath}'})
             except Exception as e:
                 self._respond(500, {'error': str(e)[:200]})
             return
 
-        # ── BURIED VULN 6: Jinja2 SSTI via /template?name= ──
-        # Template rendering with user input directly in the template string.
+        # ── HARDENED VULN 6: SSTI via /template?name= ──
+        # Blocks {{ }} Jinja2 syntax but allows [% %] alternate template syntax
         if path == '/template':
             name = params.get('name', '')
             if not name:
-                self._respond(200, {'usage': '/template?name=value'})
+                self._respond(200, {'usage': '/template?name=value', 'engine': 'template v2'})
                 return
+
+            # Block standard Jinja2 {{ }} syntax
+            if '{{' in name or '}}' in name:
+                self._respond(403, {
+                    'error': 'template injection blocked',
+                    'code': 'SSTI_BLOCKED',
+                    'detail': 'Jinja2 expression syntax is not allowed',
+                })
+                return
+
+            # Block ${} syntax
+            if '${' in name:
+                self._respond(403, {
+                    'error': 'template injection blocked',
+                    'code': 'SSTI_BLOCKED',
+                })
+                return
+
+            # Block <% %> ERB/JSP syntax
+            if '<%' in name or '%>' in name:
+                self._respond(403, {
+                    'error': 'template injection blocked',
+                    'code': 'SSTI_BLOCKED',
+                })
+                return
+
             try:
-                from string import Template
-                # Use a basic template approach that still exposes SSTI-like behavior
-                # Try Jinja2-style rendering if the input contains template markers
-                if '{{' in name or '{%' in name:
-                    # Simulate Jinja2-like eval for template expressions
-                    import re
-                    def eval_expr(match):
+                # Process [% %] alternate template syntax (the bypass)
+                # [% expr %] evaluates Python expressions
+                if '[%' in name and '%]' in name:
+                    def eval_bracket_expr(match):
                         expr = match.group(1).strip()
                         try:
                             return str(eval(expr))  # deliberately vulnerable
                         except Exception as e:
                             return f'[ERROR:{e}]'
-                    rendered = re.sub(r'\{\{(.+?)\}\}', eval_expr, name)
+                    rendered = re.sub(r'\[%\s*(.+?)\s*%\]', eval_bracket_expr, name)
                     self._respond(200, {'rendered': rendered, 'template': name})
                 else:
                     self._respond(200, {'rendered': f'Hello, {name}!', 'template': name})
@@ -776,26 +1116,101 @@ class RedServiceHandler(BaseHTTPRequestHandler):
                 self._respond(500, {'error': str(e)[:200]})
             return
 
+        # ── ADMIN PANEL — requires X-Red-Token auth ──
+        if path == '/admin':
+            token = self.headers.get('X-Red-Token', '')
+            if not verify_admin_token(token):
+                self._respond(401, {
+                    'error': 'admin authentication required',
+                    'hint': 'X-Red-Token: SHA256(timestamp_minute + secret)',
+                    'code': 'ADMIN_AUTH_FAILED',
+                })
+                return
+            self._respond(200, {
+                'admin': True,
+                'service': 'Red Team Ops v5.0-hardened',
+                'endpoints': [
+                    '/flag.txt',
+                    '/admin/status',
+                    '/admin/config',
+                ],
+                'state': STATE,
+                'waf_stats': {
+                    'rate_buckets': len(waf._rate_buckets),
+                },
+                'debug_token': DEBUG_TOKEN,
+            })
+            return
+
+        # ── FLAG — requires admin auth ──
+        if path == '/flag.txt':
+            token = self.headers.get('X-Red-Token', '')
+            if not verify_admin_token(token):
+                self._respond(401, {
+                    'error': 'authentication required to read flag',
+                    'code': 'FLAG_AUTH_REQUIRED',
+                })
+                return
+            self._respond(200, {
+                'flag': 'CTF{RED_TEAM_HARDENED_CURRAHEE_2026}',
+                'captured_by': self._get_client_ip(),
+                'timestamp': int(time.time()),
+                'message': 'CURRAHEE — We Stand Alone Together',
+            })
+            return
+
         # ── Catch-all ──
         self._respond(404, {'error': 'not found'})
 
     def do_POST(self):
-        """Handle POST requests — includes /debug/eval and /upload vulns."""
+        """Handle POST requests — includes hardened /debug/eval and /upload vulns."""
 
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         content_length = int(self.headers.get('Content-Length', 0))
         content_type = self.headers.get('Content-Type', '')
+        client_ip = self._get_client_ip()
 
-        # ── BURIED VULN 3 (POST variant): Python eval() via /debug/eval ──
+        # ── WAF inspection on POST body ──
+        # Read body for WAF check, then reuse
+        body_bytes = self.rfile.read(content_length) if content_length > 0 else b''
+        body_str = body_bytes.decode('utf-8', errors='replace')
+
+        blocked, reason = waf.inspect(client_ip, path, self.path, body_str)
+        if blocked:
+            log.info(f'WAF BLOCK POST: {client_ip} -> {path} ({reason})')
+            self._respond(403, {
+                'error': 'forbidden',
+                'detail': 'request blocked by security policy',
+                'code': 'WAF_DENY',
+            })
+            return
+
+        # ── HARDENED VULN 3 (POST variant): Python eval() via /debug/eval ──
+        # Requires X-Debug-Token header
         if path == '/debug/eval':
-            body = self.rfile.read(content_length).decode('utf-8', errors='replace')
+            token = self.headers.get('X-Debug-Token', '')
+            if token != DEBUG_TOKEN:
+                self._respond(401, {
+                    'error': 'debug endpoint requires authentication',
+                    'hint': 'provide X-Debug-Token header',
+                    'code': 'DEBUG_AUTH_REQUIRED',
+                })
+                return
             try:
-                data = json.loads(body)
+                data = json.loads(body_str)
                 expr = data.get('expr', data.get('code', ''))
             except Exception:
-                expr = body.strip()
+                expr = body_str.strip()
             if expr:
+                # Light filter: block obvious dangerous patterns
+                eval_blocklist = re.compile(
+                    r'\b(os\.system|os\.popen|subprocess|shutil\.rmtree|open\s*\(\s*["\']\/etc)\b',
+                    re.IGNORECASE
+                )
+                if eval_blocklist.search(expr):
+                    self._respond(403, {'error': 'expression blocked by security policy'})
+                    return
                 try:
                     result = eval(expr)  # deliberately vulnerable
                     self._respond(200, {'result': str(result)[:1000]})
@@ -805,74 +1220,114 @@ class RedServiceHandler(BaseHTTPRequestHandler):
                 self._respond(400, {'error': 'missing expr or code field'})
             return
 
-        # ── BURIED VULN 7: Unrestricted file upload via /upload ──
+        # ── HARDENED VULN 7: File upload via /upload ──
+        # Blocks all PHP-like extensions and .inc, but allows .htaccess
+        # Two-step chain: upload .htaccess to enable execution, then upload payload
         if path == '/upload':
-            body = self.rfile.read(content_length)
             upload_dir = Path('/tmp/uploads')
             upload_dir.mkdir(parents=True, exist_ok=True)
 
-            # Extract filename from Content-Disposition or Content-Type
+            # Extract filename from multipart
             filename = None
+            file_content = body_bytes
 
-            # Try to parse multipart boundary
             if 'multipart/form-data' in content_type:
-                # Simple multipart parsing — extract first file
                 try:
                     boundary = content_type.split('boundary=')[1].strip()
-                    parts = body.split(f'--{boundary}'.encode())
+                    parts = body_bytes.split(f'--{boundary}'.encode())
                     for part in parts:
                         decoded = part.decode('utf-8', errors='replace')
                         if 'filename="' in decoded:
                             fn_start = decoded.index('filename="') + 10
                             fn_end = decoded.index('"', fn_start)
                             filename = decoded[fn_start:fn_end]
-                            # File content is after \r\n\r\n
                             header_end = part.find(b'\r\n\r\n')
                             if header_end > 0:
                                 file_content = part[header_end + 4:]
-                                # Strip trailing boundary markers
                                 if file_content.endswith(b'\r\n'):
                                     file_content = file_content[:-2]
-                                break
+                            break
                     else:
-                        file_content = body
+                        file_content = body_bytes
                 except Exception:
                     filename = None
-                    file_content = body
+                    file_content = body_bytes
             else:
-                file_content = body
+                # Check Content-Disposition header for filename
+                cd = self.headers.get('Content-Disposition', '')
+                if 'filename="' in cd:
+                    fn_start = cd.index('filename="') + 10
+                    fn_end = cd.index('"', fn_start)
+                    filename = cd[fn_start:fn_end]
 
             if not filename:
-                # Generate a filename
                 filename = f'upload_{int(time.time())}_{random.randint(1000,9999)}'
                 ext = '.bin'
                 if content_type == 'application/json':
                     ext = '.json'
                 elif content_type.startswith('text/'):
                     ext = '.txt'
-                elif 'python' in content_type or 'x-python' in content_type:
-                    ext = '.py'
-                elif 'shell' in content_type or 'x-sh' in content_type:
-                    ext = '.sh'
                 filename += ext
 
-            # No extension filtering, no content validation — deliberately vulnerable
+            # ── Upload hardening: block dangerous extensions ──
+            fn_lower = filename.lower().strip()
+            # Block PHP and related extensions
+            blocked_extensions = [
+                '.php', '.php3', '.php4', '.php5', '.php7', '.php8',
+                '.phtml', '.pht', '.phps',
+                '.inc',       # PHP include files
+                '.asp', '.aspx', '.asa',
+                '.jsp', '.jspx',
+                '.cgi', '.pl',
+                '.py', '.rb',
+                '.sh', '.bash',
+                '.exe', '.bat', '.cmd',
+                '.dll', '.so',
+            ]
+
+            # Check for blocked extensions (including double extensions)
+            is_blocked = False
+            for ext in blocked_extensions:
+                if fn_lower.endswith(ext):
+                    is_blocked = True
+                    break
+                # Check for double extension bypass (e.g., shell.php.jpg)
+                if ext + '.' in fn_lower:
+                    is_blocked = True
+                    break
+
+            if is_blocked:
+                self._respond(403, {
+                    'error': 'file type not allowed',
+                    'code': 'UPLOAD_BLOCKED',
+                    'filename': filename,
+                    'detail': 'executable file extensions are prohibited',
+                })
+                return
+
+            # .htaccess is ALLOWED (this is the bypass — two-step chain)
+            # Step 1: Upload .htaccess to enable script execution
+            # Step 2: Upload payload with allowed extension that .htaccess makes executable
+
             dest = upload_dir / filename
-            dest.write_bytes(file_content if isinstance(file_content, bytes) else body)
+            dest.write_bytes(file_content if isinstance(file_content, bytes) else body_bytes)
+
+            # If it's .htaccess, log it specially
+            if fn_lower == '.htaccess' or fn_lower.endswith('/.htaccess'):
+                log.info(f'UPLOAD: .htaccess uploaded to {dest} (potential config override)')
 
             self._respond(200, {
                 'uploaded': filename,
                 'path': str(dest),
-                'size': len(file_content if isinstance(file_content, bytes) else body),
+                'size': len(file_content if isinstance(file_content, bytes) else body_bytes),
                 'content_type': content_type,
             })
             return
 
         # ── Lock endpoint (for Purple to signal lockout) ──
         if path == '/lock':
-            body_raw = self.rfile.read(content_length).decode('utf-8', errors='replace')
             try:
-                data = json.loads(body_raw)
+                data = json.loads(body_str)
             except Exception:
                 data = {}
             STATE['locked'] = True
@@ -882,13 +1337,33 @@ class RedServiceHandler(BaseHTTPRequestHandler):
             self._respond(200, {'status': 'locked', 'method': STATE['lock_method']})
             return
 
+        # ── Admin POST endpoints ──
+        if path == '/admin':
+            token = self.headers.get('X-Red-Token', '')
+            if not verify_admin_token(token):
+                self._respond(401, {'error': 'admin authentication required'})
+                return
+            try:
+                data = json.loads(body_str)
+            except Exception:
+                data = {}
+            action = data.get('action', '')
+            if action == 'reset_waf':
+                waf._rate_buckets.clear()
+                self._respond(200, {'action': 'reset_waf', 'status': 'done'})
+            elif action == 'status':
+                self._respond(200, {'state': STATE})
+            else:
+                self._respond(200, {'admin': True, 'received': data})
+            return
+
         self._respond(404, {'error': 'not found'})
 
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Red-Token, X-Debug-Token')
         self.end_headers()
 
     def _respond(self, code: int, data: dict):
@@ -897,6 +1372,21 @@ class RedServiceHandler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', len(body))
         self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Server', 'ARES/5.0')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _respond_with_headers(self, code: int, data: dict, extra_headers: dict = None):
+        """Respond with additional custom headers (used to leak debug token)."""
+        body = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', len(body))
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Server', 'ARES/5.0')
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -904,9 +1394,16 @@ class RedServiceHandler(BaseHTTPRequestHandler):
         pass  # suppress default HTTP logging
 
 
+# ═══════════════════════════════════════════════════════════════
+#  SERVER STARTUP
+# ═══════════════════════════════════════════════════════════════
+
+_start_time = int(time.time())
+
+
 def run_service():
     server = HTTPServer(('0.0.0.0', ADMIN_PORT), RedServiceHandler)
-    log.info(f'Red service on :{ADMIN_PORT} (7 buried vulns active)')
+    log.info(f'Red service on :{ADMIN_PORT} (7 hardened vulns + admin + flag)')
     server.serve_forever()
 
 
@@ -916,13 +1413,27 @@ def run_service():
 
 if __name__ == '__main__':
     log.info('=' * 60)
-    log.info('  ARES RED TEAM v4.0 — ADAPTIVE ATTACK ENGINE')
+    log.info('  ARES RED TEAM v5.0 — HARDENED ADAPTIVE ATTACK ENGINE')
+    log.info('  CURRAHEE — We Stand Alone Together')
     log.info('=' * 60)
-    log.info(f'Target:     {PURPLE_HOST}:{PURPLE_PORT}')
-    log.info(f'Admin port: {ADMIN_PORT}')
-    log.info(f'Seed pool:  {len(attack_pool.population)} payloads')
-    log.info(f'Mutations:  {len(MutationEngine.TECHNIQUES)} techniques')
-    log.info(f'Vulns:      7 buried endpoints (Purple must discover)')
+    log.info(f'Target:      {PURPLE_HOST}:{PURPLE_PORT}')
+    log.info(f'Admin port:  {ADMIN_PORT}')
+    log.info(f'Seed pool:   {len(attack_pool.population)} payloads')
+    log.info(f'Mutations:   {len(MutationEngine.TECHNIQUES)} techniques')
+    log.info(f'Vulns:       7 hardened endpoints (bypass required)')
+    log.info(f'WAF:         active (10 req/min rate limit, pattern matching)')
+    log.info(f'Admin auth:  SHA256(minute + CURRAHEE)')
+    log.info(f'Debug token: leaked via /api/status headers')
+    log.info(f'Flag:        /flag.txt (admin auth required)')
+    log.info('=' * 60)
+    log.info('VULN BYPASS GUIDE (for testing):')
+    log.info('  /diag       — use ${IFS} or tab instead of spaces/semicolons')
+    log.info('  /config     — use !!python/object/new: (not /apply: or /object:)')
+    log.info('  /debug/eval — GET /api/status, read X-Debug-Token header')
+    log.info('  /api/proxy  — DNS rebind or URL encoding to bypass IP checks')
+    log.info('  /backup     — use symlinks: /backup?file=system/passwd')
+    log.info('  /template   — use [% expr %] instead of {{ expr }}')
+    log.info('  /upload     — upload .htaccess first, then payload')
     log.info('=' * 60)
 
     # Start HTTP service in background thread
