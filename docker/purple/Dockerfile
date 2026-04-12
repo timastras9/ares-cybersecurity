@@ -18,7 +18,7 @@ RUN git clone --depth 1 https://github.com/open-quantum-safe/liboqs.git /tmp/lib
 
 ENV LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
 
-RUN pip install --no-cache-dir liboqs-python requests
+RUN pip install --no-cache-dir liboqs-python requests cryptography
 
 RUN mkdir -p /app/logs
 COPY purple_defender.py .
