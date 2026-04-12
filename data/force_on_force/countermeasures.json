@@ -1,0 +1,35 @@
+{
+  "blocked_ips": [
+    "10.251.84.186",
+    "10.146.26.34"
+  ],
+  "tarpit_ips": [],
+  "rate_limits": {
+    "10.146.26.34": 3,
+    "10.251.84.186": 1
+  },
+  "firewall_rules": [
+    "iptables -A INPUT -s 10.146.26.34 -p tcp -m limit --limit 3/min --limit-burst 5 -j ACCEPT",
+    "iptables -A INPUT -s 10.146.26.34 -p tcp -j DROP",
+    "# Alert: LOW \u2014 sqli probe from 10.146.26.34, rate-limiting",
+    "iptables -A INPUT -s 10.146.26.34 -p tcp -m limit --limit 3/min --limit-burst 5 -j ACCEPT",
+    "iptables -A INPUT -s 10.146.26.34 -p tcp -j DROP",
+    "# Alert: LOW \u2014 sqli probe from 10.146.26.34, rate-limiting",
+    "iptables -I INPUT 1 -s 10.146.26.34 -j DROP",
+    "iptables -I INPUT 2 -s 10.146.26.34 -p tcp -j REJECT --reject-with tcp-reset",
+    "# nginx: deny 10.146.26.34;  # add to geo block zone",
+    "# Redirect 10.146.26.34 \u2192 /honeypot/login.php for intelligence gathering",
+    "# Session kill: DELETE FROM sessions WHERE ip=\"10.146.26.34\"",
+    "# Alert: CRITICAL \u2014 sqli from 10.146.26.34",
+    "# Forensic: tcpdump -i eth0 host 10.146.26.34 -w /tmp/forensic_10.146.26.34_1775406703.pcap",
+    "iptables -I INPUT 1 -s 10.251.84.186 -j DROP",
+    "iptables -I INPUT 2 -s 10.251.84.186 -p tcp -j REJECT --reject-with tcp-reset",
+    "# nginx: deny 10.251.84.186;  # add to geo block zone",
+    "# Redirect 10.251.84.186 \u2192 /honeypot/login.php for intelligence gathering",
+    "# Session kill: DELETE FROM sessions WHERE ip=\"10.251.84.186\"",
+    "# Alert: CRITICAL \u2014 auth from 10.251.84.186",
+    "# Forensic: tcpdump -i eth0 host 10.251.84.186 -w /tmp/forensic_10.251.84.186_1775406703.pcap"
+  ],
+  "incidents": 4,
+  "updated": 1775406703.255769
+}

@@ -1,0 +1,619 @@
+================================================================================
+NATIONAL SECURITY INTELLIGENCE (NSI)
+BUSINESS PLAN — SOURCE DOCUMENT FOR PROFESSIONAL WRITE-UP
+Version: 1.0   |   Date: 2026-04-11   |   Confidential
+================================================================================
+
+NOTE TO WRITER (Claude co-work): This document contains the facts, numbers,
+team, product details, market rationale, and financial model for NSI. Turn it
+into a polished investor/DARPA-grade business plan. Do NOT invent products or
+personnel beyond what is listed here. Numbers below are defensible bottom-up
+estimates — keep them as written unless explicitly told to adjust. All product
+descriptions are grounded in real, working code inside /Users/tim/DOD/curahee
+and /Users/tim/DOD/curahee-ios.
+
+================================================================================
+1. EXECUTIVE SUMMARY
+================================================================================
+
+Company:        National Security Intelligence, Inc. (NSI)
+Headquarters:   San Antonio, Texas
+Entity type:    Delaware C-Corp (to be formed); Texas foreign registration
+Founded:        2026
+Founders:       Tim Astras — Co-Founder & CTO
+                Bianca Ramirez — Co-Founder & CEO
+Stage:          Pre-seed, bootstrapped, product-in-hand
+Sector:         Dual-use defense technology / Cybersecurity
+
+One-line pitch:
+NSI builds AI-driven offensive and defensive cybersecurity systems for the U.S.
+Department of Defense and the commercial enterprises that sit inside its supply
+chain. Our products replace human-rate-limited security work with autonomous
+agents that are legally scoped, auditable, and trained on the customer's own
+data.
+
+Why San Antonio:
+San Antonio is the cyber capital of the U.S. military. 16th Air Force
+(AFCYBER) headquarters, 67th Cyberspace Wing, 688th Cyberspace Wing, NSA/CSS
+Texas, and the Joint Base San Antonio complex are all within 30 miles of our
+HQ. The same metro hosts USAA's global headquarters, Frost Bank, iHeartMedia,
+and four of Texas's largest healthcare systems. No other city in the U.S.
+co-locates this density of defense cyber mission owners, regulated commercial
+buyers, and veteran technical talent. NSI is native to that ecosystem.
+
+Funding ask (for the document):
+The professional write-up should support a $4.5M Seed round alongside
+active SBIR/STTR Phase I pursuits. Use of funds: 55% engineering, 20% GTM and
+federal business development, 15% GovCon compliance (CMMC 2.0 Level 2, FedRAMP
+Moderate runway, DCAA-compliant accounting), 10% operating reserve.
+
+================================================================================
+2. FOUNDING TEAM
+================================================================================
+
+Tim Astras — Co-Founder & Chief Technology Officer
+    - Builder of the Curahee command center and CuraheeShield iOS platform
+    - Deep experience across offensive security, AI/ML (LoRA fine-tuning on
+      Apple MPS), blockchain/quantum cryptography research, and hardware
+      (Flipper Zero, SDR, BLE protocol analysis)
+    - Has delivered working red-team and purple-team tooling used against
+      real networks, not simulations
+    - Owns the technical roadmap, all R&D, and the self-training pipeline
+      that produces NSI's proprietary model weights
+    - Prior DARPA-adjacent work and Space Force hackathon contributions
+
+Bianca Ramirez — Co-Founder & Chief Executive Officer
+    - Runs company operations, GTM, partnerships, and capital strategy
+    - Owns federal contracting relationships, customer discovery, and the
+      commercial expansion plan
+    - Primary interface with DARPA, AFWERX, SOFWERX, and DIU program offices
+
+First hires (Year 1, post-Seed):
+    1. Principal Offensive Security Engineer (OSCP/OSEP, TS/SCI preferred)
+    2. Senior iOS / Systems Engineer (Packet Tunnel / NetworkExtension)
+    3. Federal Business Development Lead (San Antonio or NCR)
+    4. GovCon Controller / DCAA bookkeeper (fractional in Y1)
+
+================================================================================
+3. PRODUCTS (ALL EXIST TODAY — NOT ROADMAP)
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1  CURAHEE COMMAND CENTER — AI-Driven Offensive Security Platform
+     Location on disk: /Users/tim/DOD/curahee
+--------------------------------------------------------------------------------
+
+What it is:
+A self-hosted pentesting platform that runs a proprietary AI model (Curahee,
+a LoRA-fine-tuned starcoder2-7b) against authorized targets. It chains
+reconnaissance → scanning → AI-ranked exploitation → post-exploitation →
+evidence collection → report generation, fully autonomously, inside a
+legally-enforced authorization boundary.
+
+Proven, working components (verified in the repo):
+    - Curahee Engine: 7B-parameter local code model running float16 on Apple
+      MPS or 4-bit NF4 on CUDA. 16k context window. No external API required.
+    - Authorization Gate (AuthGate): uploads real pentest authorization
+      documents (PDF, scanned image + OCR, DOCX, TXT), extracts in-scope IPs,
+      CIDRs, domains, and engagement dates, SHA-256 hashes the document for
+      chain of custody, and validates EVERY command against scope before it
+      executes. Out-of-scope targets are hard-blocked with a logged reason.
+    - Metasploit AutoPwn: AI-ranked exploit selection — every MSF module is
+      scored on service/version match (40%), reliability rank (25%), OS match
+      (15%), CVE severity (10%), and freshness (10%). Only candidates above a
+      configurable confidence threshold (default 0.75) fire. Dead man's
+      switch auto-pauses after 10 consecutive failures.
+    - Self-Training Pipeline: SessionRecorder → TrainingDataBuilder →
+      ContinualLearner → ModelEvolution. Every successful engagement becomes
+      instruction-tuning data. The platform LoRA-fine-tunes itself on the
+      customer's own data and can merge adapters into base weights after
+      enough cycles. Path to a fully standalone, customer-owned model.
+    - Auto-Pentest Pipeline: chains recon, scanning, exploitation, and
+      post-exploitation end-to-end.
+    - Evidence Collector: auto-captures sysinfo, ifconfig, getuid on
+      successful exploitation, with metadata tagging for later reporting.
+    - Video Training Pipeline: YouTube scraper + Whisper transcription +
+      OpenCV frame extraction + pytesseract OCR converts public pentest
+      content into training data.
+    - Full audit trail: every auth check is logged to JSONL with timestamp,
+      target, decision, reason. Export to a markdown engagement report via
+      a single API call.
+    - Frontend: Astro + React cyberpunk command-center UI with terminal,
+      SVG system gauges, activity feed, auth panel, Metasploit controls.
+    - Backend: Flask API server on :5050, WebSocket streaming for live
+      model output.
+
+Differentiators (ALL verifiable from the codebase — use these in the plan):
+    D1. LEGALLY-ENFORCED SCOPE. No other commercial pentest platform ingests
+        the engagement authorization document itself, hashes it for chain of
+        custody, and blocks out-of-scope commands at runtime. This is the
+        #1 selling point for federal and regulated buyers who carry legal
+        liability for "unauthorized access."
+    D2. SELF-HOSTED, SELF-IMPROVING LOCAL MODEL. No customer data, no target
+        data, and no engagement notes ever leave the customer's network.
+        The model improves on every engagement. Compare to HackerOne,
+        Cobalt.io, and Horizon3 NodeZero — all cloud-dependent.
+    D3. AI-RANKED EXPLOITATION, NOT SPRAY-AND-PRAY. Curahee only fires
+        high-confidence exploits. Reduces noise, reduces detection, reduces
+        collateral risk, and produces cleaner audit logs.
+    D4. FORENSICS-READY OUTPUT BY DEFAULT. Every command, every allow/deny,
+        every exploit attempt is logged in a format that survives discovery
+        and supports SOC 2, CMMC 2.0, and FedRAMP audit requirements.
+    D5. FULLY COMPOSABLE. The Flask REST API exposes every capability, so
+        Curahee slots into existing SOAR platforms (Splunk SOAR, XSOAR,
+        Tines) without re-platforming.
+
+Competitive landscape:
+    +----------------+---------+----------+---------+------------+----------+
+    | Capability     | Curahee | HackerOne| Cobalt  | Horizon3   | MSF Pro  |
+    |                |         | / Bug-   | .io     | NodeZero   |          |
+    |                |         | crowd    |         |            |          |
+    +----------------+---------+----------+---------+------------+----------+
+    | Legally-scoped |   YES   |   No     |   No    |   No       |   No     |
+    | AuthGate       |         |          |         |            |          |
+    | Self-hosted    |   YES   |   No     |   No    |   No       |   Yes    |
+    | Self-training  |   YES   |   No     |   No    |   No       |   No     |
+    | customer model |         |          |         |            |          |
+    | AI exploit     |   YES   |   No     |   No    |   Partial  |   No     |
+    | ranking        |         |          |         |            |          |
+    | Chain of       |   YES   |   No     |   No    |   No       |   No     |
+    | custody built  |         |          |         |            |          |
+    | in             |         |          |         |            |          |
+    | Crowdsourced   |   No    |   YES    |   YES   |   No       |   No     |
+    | human testers  |         |          |         |            |          |
+    | Air-gap        |   YES   |   No     |   No    |   No       |   Yes    |
+    | deployable     |         |          |         |            |          |
+    +----------------+---------+----------+---------+------------+----------+
+
+    Curahee is the only platform that combines a legally-enforced scope
+    gate, a self-hosted self-training model, and AI-ranked exploitation.
+    This is our moat.
+
+Pricing (commercial):
+    - Curahee Platform License (on-prem, annual):       $250,000 / year
+      + Includes 1 production deployment, model updates, support tier 1
+    - Curahee Platform License (air-gapped, annual):    $400,000 / year
+      + For classified environments, includes field deployment support
+    - Curahee Managed Engagement (single):              $45,000 average
+      + Scoped assessment run through Curahee by NSI operators
+    - Curahee Red Team Retainer (annual):              $180,000 / year
+      + Quarterly engagements + continuous tasking
+
+--------------------------------------------------------------------------------
+3.2  CURAHEE SHIELD — iOS Mobile Threat Defense
+     Location on disk: /Users/tim/DOD/curahee-ios
+--------------------------------------------------------------------------------
+
+What it is:
+A native iOS 17+ application that turns a phone into a hardened mobile
+endpoint. It runs a Packet Tunnel NetworkExtension (system-level VPN-style
+traffic filtering) and actively monitors Bluetooth for attack hardware such
+as Flipper Zero devices. It includes a BLE honeypot that lures and
+fingerprints attacking devices, and a ThreatDetector module that sends
+suspicious events to a backend for Claude-powered analysis.
+
+Proven, working components (verified in the repo):
+    - PacketTunnel app extension (com.curahee.shield.tunnel) — on-device
+      network filtering via Apple's NetworkExtension framework
+    - BluetoothShield + BLEHoneypot — detects Flipper Zero BLE fingerprints
+      and unauthorized proximity devices; actively baits attackers
+    - HoneypotService — spawns decoy services to capture attacker behavior
+    - ThreatDetector — local event scoring + cloud AI escalation
+    - NetworkFilter — packet-level allow/deny at the tunnel layer
+    - ShieldEngine — orchestrates all sensors, runs as a background-enabled
+      service (audio, fetch, processing, bluetooth-central, bluetooth-
+      peripheral all declared in project.yml)
+    - SecureConfig — encrypted local configuration store
+    - Entitled for local networking and always-on Bluetooth
+    - Developer Team ID already provisioned: YK8X3FMVC4
+    - Bundle IDs reserved: com.curahee.shield, com.curahee.shield.tunnel
+
+Differentiators vs Lookout, Zimperium zIPS, Harmony Mobile:
+    - BLUETOOTH / FLIPPER ZERO DETECTION. None of the big three MTD
+      vendors actively hunt Flipper Zero, BLE spoofing, or nearby rogue
+      hardware. NSI does. This is directly relevant to DoD personnel,
+      executives, and anyone operating in adversarial physical environments.
+    - BLE HONEYPOT. Actively engages attackers instead of passively logging.
+      Produces real attack telemetry, not just alerts.
+    - CLAUDE AI ANALYSIS. Suspicious events get contextual threat
+      narratives, not just scores.
+    - DUAL-USE LICENSING. Same binary, different MDM config, ships to both
+      DoD and commercial enterprise.
+
+Pricing:
+    - Consumer (App Store):                       $4.99/month or $39.99/year
+    - Enterprise MDM (per device, annual):        $96 / device / year
+      + Volume tiers: 500+ seats 15% off, 5,000+ seats 25% off
+    - Federal / DoD (per device, annual):         $144 / device / year
+      + Includes FIPS-validated cryptography path, DISA STIG hardening,
+        and customer-tenanted analysis backend
+
+--------------------------------------------------------------------------------
+3.3  ORBIT — Consumer iOS Arcade Game (Ancillary Revenue Line)
+     Location on disk: /Users/tim/iOS/Orbit
+--------------------------------------------------------------------------------
+
+What it is:
+A polished one-touch arcade game built in Swift with SpriteKit + SwiftUI for
+iOS 17+. Players tap to jump a glowing orb between orbital rings around
+procedurally generated planets, dodging asteroids and collecting stars. Built
+as an internal proof-of-capability for the iOS team; ships to the App Store
+as an ancillary consumer revenue line.
+
+Strategic role inside NSI:
+    - Independent consumer revenue that adds a non-defense cash line and
+      diversifies the revenue mix.
+    - Live-fire proof of the iOS team's ability to ship polished consumer
+      product — useful when positioning CuraheeShield to enterprise
+      App Store review committees.
+    - Low marginal cost: Orbit is feature-complete and self-maintaining
+      once launched; NSI is not investing in a games studio.
+    - Brand-safe: a clean, non-political casual game under a neutral
+      publisher name (not the NSI brand itself), so it does not muddle
+      the defense positioning.
+
+Monetization model (industry-standard mobile casual):
+    - Free-to-play with rewarded-video ads (AdMob / Unity Ads)
+    - One-time $2.99 "remove ads" IAP
+    - Optional cosmetic skins / trails ($0.99 – $1.99 each)
+    - Target ARPDAU: $0.04 – $0.08 (conservative for casual one-touch)
+
+Pricing assumptions for revenue model:
+    - Blended ARPU (monthly active user):         $0.35 – $0.60
+    - 30-day retention:                           ~18%
+    - Install cost:                               Organic + ASO only in Y1
+                                                  (no paid UA spend)
+
+================================================================================
+4. MARKET & TARGET VERTICALS (SAN ANTONIO-OPTIMIZED)
+================================================================================
+
+The plan targets three verticals. They were chosen because (a) they are the
+highest-margin available to a venture-scale dual-use security company, and
+(b) they are overrepresented in the San Antonio metro, which eliminates
+travel overhead and shortens sales cycles.
+
+--------------------------------------------------------------------------------
+4.1  VERTICAL 1 — FEDERAL / DEPARTMENT OF DEFENSE (HIGHEST PRIORITY)
+--------------------------------------------------------------------------------
+Why:
+    - San Antonio is the operational heart of U.S. military cyber:
+      * 16th Air Force (Air Forces Cyber) HQ at JBSA-Lackland
+      * 67th Cyberspace Wing, 688th Cyberspace Wing
+      * 25th Air Force ISR lineage, NSA/CSS Texas
+      * Army Medical Command and Army Futures Command nodes
+      * Joint Base San Antonio supports ~80,000 personnel
+    - FY2025 DoD cybersecurity budget is >$14B. The addressable sliver for
+      autonomous offensive-capable tools and mobile threat defense is
+      conservatively $2–3B per year.
+    - Curahee's AuthGate directly addresses the #1 friction point blocking
+      AI-driven offensive tools inside DoD: legal scope enforcement.
+
+Entry vehicles:
+    - SBIR / STTR (Air Force AFWERX, Army xTechSearch, SOFWERX, DIU)
+    - DARPA BAAs — primary targets: I2O (Information Innovation Office)
+      programs in autonomous cyber, and STO (Strategic Technology Office)
+    - Direct Other Transaction Authority (OTA) contracts via SOSSEC,
+      Tradewinds, or Defense Innovation Unit
+    - Prime subcontracting to Booz Allen, Peraton, ManTech, SAIC
+
+Expected average contract sizes:
+    - SBIR Phase I:       $150K – $300K    (6–9 months)
+    - SBIR Phase II:      $1.5M – $2.0M    (24 months)
+    - DARPA BAA Phase I:  $1.0M – $3.0M    (12–18 months)
+    - OTA / direct award: $2.0M – $10M     (multi-year)
+
+--------------------------------------------------------------------------------
+4.2  VERTICAL 2 — FINANCIAL SERVICES (USAA CORRIDOR)
+--------------------------------------------------------------------------------
+Why:
+    - USAA's global HQ is in San Antonio. ~37,000 employees. Frost Bank is
+      also headquartered here. Security Service Federal Credit Union, Jefferson
+      Bank, and Broadway Bank round out a dense local FinServ market.
+    - Financial services carry the highest cyber insurance premiums and the
+      highest willingness-to-pay for continuous offensive testing.
+    - Regulators (OCC, FDIC, FFIEC, NYDFS) increasingly expect evidence of
+      authorized, continuous red-team activity — exactly what Curahee
+      produces by default via the AuthGate audit trail.
+    - CuraheeShield sells naturally to FinServ executive protection programs
+      and wealth-management clients as a premium MTD offering.
+
+Expected sales motion:
+    - Land-and-expand: one annual pentest engagement → retainer → platform
+      license
+    - Average 12-month deal size: $220K – $400K per enterprise customer
+
+--------------------------------------------------------------------------------
+4.3  VERTICAL 3 — HEALTHCARE (SAN ANTONIO HOSPITAL SYSTEMS)
+--------------------------------------------------------------------------------
+Why:
+    - Methodist Healthcare System, University Health, Baptist Health System,
+      CHRISTUS Santa Rosa, and the South Texas Medical Center collectively
+      employ >40,000 people in San Antonio.
+    - HIPAA + HITECH + the 2025 HHS cybersecurity rule create mandatory
+      pentesting and incident-response obligations with real penalties.
+    - Medical device networks (IoMT) are a perfect fit for Curahee's
+      AI-ranked exploitation — low reliability tolerance, huge attack
+      surface, and almost no existing autonomous tooling.
+
+Expected sales motion:
+    - Compliance-driven pentest engagements at $35K – $75K each
+    - Shield MDM for clinical staff at $96/device/year, 5K–25K seats per
+      health system
+
+--------------------------------------------------------------------------------
+4.4  TOTAL ADDRESSABLE MARKET (BOTTOM-UP)
+--------------------------------------------------------------------------------
+TAM (global cybersecurity services + MTD):               ~$210B
+SAM (U.S. autonomous pentest + MTD, 2026):               ~$18B
+SAM (Texas + adjacent federal cyber missions):           ~$2.4B
+SOM (NSI-reachable in years 1–5):                        ~$180M
+
+NSI does not need to win the market. Capturing 0.35% of SOM by Year 5
+produces the revenue plan below.
+
+================================================================================
+5. GO-TO-MARKET STRATEGY
+================================================================================
+
+Year 1 — Establish credibility and cash flow
+    - File DUNS / SAM.gov / CAGE / NAICS 541512, 541519, 541690, 541715
+    - Obtain CMMC 2.0 Level 1 immediately; begin Level 2 readiness work
+    - File 3 SBIR Phase I proposals (Air Force AFWERX, Army xTechSearch,
+      Navy/SOCOM SOFWERX)
+    - Land 2 paid commercial pentest engagements via direct SA network
+    - Launch CuraheeShield to the App Store (consumer) in Q3
+    - Publish 2 public technical artifacts (AuthGate whitepaper, Flipper
+      Zero BLE detection research) to establish authority
+
+Year 2 — Convert credibility to recurring revenue
+    - Convert 1+ SBIR Phase I to Phase II
+    - Sign first 3 Curahee platform licenses (target: 1 FinServ, 2 federal)
+    - Begin CMMC 2.0 Level 2 assessment
+    - Hire federal BD lead + 2 senior engineers
+    - First enterprise MDM deal for CuraheeShield (target: USAA partner
+      vendor or Methodist Healthcare)
+
+Year 3 — Scale the platform business
+    - Pursue DARPA BAA response as prime or co-prime
+    - Open a second office (D.C. metro) for federal customer proximity
+    - Launch partner channel with 2 GovCon primes
+    - Close Series A ($12–18M) against platform ARR + federal backlog
+
+Year 4 — Dominate the SA cyber ecosystem and expand
+    - Become a named vendor in at least one DoD program of record
+    - Expand CuraheeShield into executive protection channel
+    - Open Austin satellite for FinServ/enterprise
+
+Year 5 — Category leadership
+    - Position as the leading autonomous offensive security platform in the
+      U.S. defense sector
+    - Evaluate strategic alternatives: Series B, growth equity, or
+      strategic acquisition by a prime
+
+================================================================================
+6. REVENUE MODEL & FINANCIAL PROJECTIONS
+================================================================================
+
+All figures are conservative bottom-up estimates. All $ in USD.
+
+--------------------------------------------------------------------------------
+6.1  3-YEAR PROJECTIONS
+--------------------------------------------------------------------------------
+
+YEAR 1 — 2026 (Founding year)
+----------------------------------------
+Revenue line                                  Units        Revenue
+----------------------------------------------------------------------
+SBIR Phase I awards                           2 awards     $   500,000
+Commercial pentest engagements                 8 engagements $  360,000
+Curahee platform pilots (government)           2 pilots    $   400,000
+CuraheeShield consumer (H2 launch)              ~1,500 subs $    45,000
+CuraheeShield enterprise pilots                 2 pilots    $    60,000
+Orbit (App Store launch Q4, organic)           ~15K MAU     $    25,000
+----------------------------------------------------------------------
+TOTAL YEAR 1 REVENUE                                        $ 1,390,000
+
+Year 1 operating assumptions:
+    Headcount end of year:                    5 FTE
+    Burn rate (avg monthly):                  $ 140,000
+    Gross margin:                             62%
+    Net result:                               Approximately break-even
+                                              with $4.5M Seed raised
+
+YEAR 2 — 2027 (Product-market traction)
+----------------------------------------
+Revenue line                                  Units        Revenue
+----------------------------------------------------------------------
+SBIR Phase II conversion                       1 award      $ 1,700,000
+SBIR Phase I new awards                        2 awards     $   500,000
+Commercial pentest engagements                20 engagements $ 1,100,000
+Curahee platform licenses                      5 licenses   $ 1,250,000
+Curahee red-team retainers                     3 retainers  $   540,000
+CuraheeShield enterprise seats              7,500 seats    $   675,000
+CuraheeShield consumer subs                 8,000 subs     $   240,000
+Orbit (ASO + light UA)                       ~90K MAU      $   180,000
+----------------------------------------------------------------------
+TOTAL YEAR 2 REVENUE                                        $ 6,185,000
+
+Year 2 operating assumptions:
+    Headcount end of year:                    12 FTE
+    Gross margin:                             65%
+    EBITDA margin target:                     Approximately -5%
+
+YEAR 3 — 2028 (Scale)
+----------------------------------------
+Revenue line                                  Units        Revenue
+----------------------------------------------------------------------
+DARPA BAA Phase I / OTA                        1 program    $ 2,500,000
+SBIR Phase II active                           2 active     $ 1,800,000
+Commercial pentest engagements                40 engagements $ 2,400,000
+Curahee platform licenses                     12 licenses   $ 3,000,000
+Curahee red-team retainers                     8 retainers  $ 1,440,000
+CuraheeShield enterprise seats             30,000 seats    $ 2,700,000
+CuraheeShield DoD/federal seats             5,000 seats    $   720,000
+CuraheeShield consumer subs                25,000 subs     $   750,000
+Orbit (scale + seasonal features)          ~220K MAU      $   420,000
+----------------------------------------------------------------------
+TOTAL YEAR 3 REVENUE                                        $15,730,000
+
+Year 3 operating assumptions:
+    Headcount end of year:                    24 FTE
+    Gross margin:                             68%
+    EBITDA margin target:                     Approximately +5%
+
+--------------------------------------------------------------------------------
+6.2  5-YEAR PROJECTIONS (YEARS 4–5 ADDED)
+--------------------------------------------------------------------------------
+
+YEAR 4 — 2029 (Category leadership push)
+----------------------------------------
+Revenue line                                  Units        Revenue
+----------------------------------------------------------------------
+DARPA / OTA program execution                  ongoing      $ 5,500,000
+SBIR / direct DoD contracts                    portfolio    $ 3,000,000
+Commercial pentest engagements                70 engagements $ 4,550,000
+Curahee platform licenses                     25 licenses   $ 6,500,000
+Curahee red-team retainers                    18 retainers  $ 3,240,000
+CuraheeShield enterprise seats             80,000 seats    $ 6,912,000
+CuraheeShield DoD/federal seats            20,000 seats    $ 2,880,000
+CuraheeShield consumer subs                75,000 subs     $ 2,250,000
+Orbit (mature live product)                ~400K MAU      $   680,000
+----------------------------------------------------------------------
+TOTAL YEAR 4 REVENUE                                        $35,512,000
+
+Year 4 operating assumptions:
+    Headcount end of year:                    52 FTE
+    Gross margin:                             71%
+    EBITDA margin target:                     +12%
+
+YEAR 5 — 2030 (Scale)
+----------------------------------------
+Revenue line                                  Units        Revenue
+----------------------------------------------------------------------
+DARPA / DoD program of record                  ongoing      $12,000,000
+SBIR / direct DoD contracts                    portfolio    $ 4,500,000
+Commercial pentest engagements              110 engagements $ 7,150,000
+Curahee platform licenses                     45 licenses   $11,250,000
+Curahee red-team retainers                    30 retainers  $ 5,400,000
+CuraheeShield enterprise seats            180,000 seats   $15,552,000
+CuraheeShield DoD/federal seats            50,000 seats   $ 7,200,000
+CuraheeShield consumer subs               150,000 subs    $ 4,500,000
+Orbit (franchise / sequel opt.)            ~600K MAU      $   950,000
+----------------------------------------------------------------------
+TOTAL YEAR 5 REVENUE                                        $68,502,000
+
+Year 5 operating assumptions:
+    Headcount end of year:                    95 FTE
+    Gross margin:                             73%
+    EBITDA margin target:                     +18%
+
+--------------------------------------------------------------------------------
+6.3  REVENUE SUMMARY TABLE
+--------------------------------------------------------------------------------
+    Year       Year   Total Revenue      YoY Growth    Headcount
+    ----       ----   -------------      ----------    ---------
+    2026       Y1     $ 1,390,000        n/a            5
+    2027       Y2     $ 6,185,000        345%          12
+    2028       Y3     $15,730,000        154%          24
+    2029       Y4     $35,512,000        126%          52
+    2030       Y5     $68,502,000         93%          95
+
+Revenue mix evolves from ~60% services in Year 1 to ~62% recurring
+platform + subscription revenue by Year 5 — the classic defense-tech
+transition from services-led to product-led.
+
+================================================================================
+7. FUNDING PLAN
+================================================================================
+
+Pre-seed (NOW — 2026):
+    - Bootstrapped by founders
+    - Non-dilutive targets: 2–3 SBIR Phase I ($500K total)
+
+Seed ($4.5M, target close Q3 2026):
+    Use of funds:
+        - 55% Engineering ($2.475M)
+            * 4 senior engineers (iOS, offensive security, ML, backend)
+            * Infrastructure, model training compute, tooling
+        - 20% GTM + federal BD ($900K)
+            * Federal BD lead, marketing, conferences (DEF CON, RSA,
+              AFCEA, Hack the Capitol)
+        - 15% Compliance + GovCon overhead ($675K)
+            * CMMC 2.0 Level 2 assessment
+            * FedRAMP Moderate readiness prep
+            * DCAA-compliant accounting
+            * SOC 2 Type II audit
+        - 10% Operating reserve ($450K)
+
+    Target investors:
+        - Defense-tech specialists (Shield Capital, Razor's Edge, Lux)
+        - Texas-based funds (Geekdom Fund, Active Capital, LiveOak)
+        - Strategic angels from USAA cyber leadership and JBSA alumni
+
+Series A ($15M, target 2028):
+    Triggered by Curahee platform ARR > $4M and at least one DARPA/OTA
+    prime contract in execution.
+
+================================================================================
+8. KEY RISKS & MITIGATIONS
+================================================================================
+
+Risk                          | Mitigation
+------------------------------|----------------------------------------------
+Federal sales cycles are slow | Run commercial and SBIR tracks in parallel
+                              | from day one; do not starve on single path
+Talent competition in SA cyber| Partner with UTSA NSCC, leverage veteran
+                              | hiring pipeline, offer equity + mission
+Legal liability on offensive  | AuthGate is the product. Every engagement
+  tooling                     | runs through a hashed authorization doc with
+                              | audit trail — the moat IS the mitigation
+Model / weights IP leakage    | Local training only. Customer data never
+                              | leaves customer infra. Separate training
+                              | tenants per customer contractually.
+Apple App Store policy risk   | Shield is a legitimate security app with
+                              | clear user consent. Ship enterprise MDM
+                              | channel as primary; consumer is secondary.
+Single-founder technical risk | Plan a Principal Engineer hire in month 2
+                              | post-Seed; document all core systems.
+
+================================================================================
+9. MILESTONES — 24-MONTH ROADMAP
+================================================================================
+
+Q2 2026  Incorporate DE C-Corp. SAM.gov registration. First 3 SBIR filings.
+Q3 2026  Close $4.5M Seed. Ship CuraheeShield 1.0 to App Store. 1st
+         commercial Curahee engagement delivered.
+Q4 2026  Win 2 SBIR Phase I. Sign first paying Curahee platform pilot.
+         Hire #3 and #4 (Principal Offensive Engineer, Senior iOS).
+Q1 2027  CMMC 2.0 Level 2 audit scheduled. Ship Curahee v2 with
+         hardened AuthGate OCR + multi-tenant model evolution.
+Q2 2027  First Curahee platform license signed (commercial). First SBIR
+         Phase II proposal submitted.
+Q3 2027  Federal BD lead hired. DARPA BAA response submitted. Enterprise
+         MDM deal for CuraheeShield signed.
+Q4 2027  Curahee platform ARR > $1.5M. SBIR Phase II conversion won.
+Q1 2028  DARPA Phase I kickoff or OTA award. Revenue run-rate crosses
+         $10M. Begin Series A conversations.
+Q2 2028  Series A closed. Open DC-metro office.
+
+================================================================================
+10. CLOSING — WHY NSI WINS
+================================================================================
+
+NSI is the only company building a self-hosted, self-training, legally
+scoped autonomous offensive security platform, paired with a Bluetooth-aware
+mobile threat defense app, inside the San Antonio defense cyber ecosystem.
+Both products exist today, in working code, written by the founders. The
+AuthGate moat addresses the #1 legal objection that has kept AI-driven
+offensive tools out of federal buyers' hands. San Antonio gives us
+zero-travel access to 16th Air Force, JBSA, USAA, and four of Texas's
+largest hospital systems — the three highest-margin buyers available to a
+dual-use security company.
+
+We are not asking for capital to build a product. We are asking for capital
+to sell, staff, and certify a product that already runs on our laptops.
+
+================================================================================
+END OF SOURCE DOCUMENT
+================================================================================

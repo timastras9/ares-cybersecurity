@@ -1,175 +1,956 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ARES // Adversarial Red-Blue Evolution System</title>
-    <link rel="stylesheet" href="/dashboard/styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEMESIS — Active Defense System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #050810;
+  --panel: #0a0f1e;
+  --panel-border: #1a2744;
+  --cyan: #00f0ff;
+  --cyan-dim: #00f0ff33;
+  --red: #ff0044;
+  --red-dim: #ff004433;
+  --green: #00ff88;
+  --green-dim: #00ff8833;
+  --amber: #ffaa00;
+  --purple: #8b5cf6;
+  --text: #c8d6e5;
+  --dim: #3d4f6a;
+  --glow-cyan: 0 0 20px #00f0ff44, 0 0 40px #00f0ff22;
+  --glow-red: 0 0 20px #ff004444, 0 0 40px #ff004422;
+  --glow-green: 0 0 20px #00ff8844, 0 0 40px #00ff8822;
+  --font-display: 'Orbitron', monospace;
+  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+}
+
+html, body {
+  height: 100%; overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+body::before {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, #0a1628 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, #0d0a28 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, #081020 0%, transparent 50%);
+  z-index: -2;
+}
+
+body::after {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    linear-gradient(var(--panel-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--panel-border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.08;
+  z-index: -1;
+  animation: gridPulse 8s ease-in-out infinite;
+}
+
+@keyframes gridPulse { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.12; } }
+
+.scanline {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.3; z-index: 100;
+  animation: scanDown 4s linear infinite;
+  pointer-events: none;
+}
+@keyframes scanDown { 0% { top: -2px; } 100% { top: 100vh; } }
+
+.app {
+  display: grid;
+  grid-template-rows: 72px 36px 1fr 80px;
+  height: 100vh; padding: 8px; gap: 8px;
+}
+
+/* ═══ HEADER ═══ */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  background: linear-gradient(135deg, var(--panel) 0%, #0e1530 100%);
+  border: 1px solid var(--panel-border); border-radius: 4px;
+  position: relative; overflow: hidden;
+}
+.header::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.header-title {
+  font-family: var(--font-display); font-size: 28px; font-weight: 900;
+  letter-spacing: 8px;
+  background: linear-gradient(135deg, var(--cyan), #7b61ff, var(--cyan));
+  background-size: 200% 200%;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  animation: shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.header-subtitle { font-size: 10px; letter-spacing: 4px; color: var(--dim); margin-top: 2px; }
+.header-status { display: flex; align-items: center; gap: 16px; }
+.status-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 4px;
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; border: 1px solid;
+}
+.status-badge.online { border-color: var(--green); color: var(--green); box-shadow: var(--glow-green); }
+.status-badge.alert { border-color: var(--amber); color: var(--amber); animation: alertPulse 1s ease-in-out infinite; }
+.status-badge.locked { border-color: var(--red); color: var(--red); box-shadow: var(--glow-red); animation: lockedPulse 0.5s ease-in-out infinite; }
+@keyframes alertPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes lockedPulse { 0%, 100% { box-shadow: 0 0 20px #ff004466; } 50% { box-shadow: 0 0 40px #ff004488, 0 0 60px #ff004444; } }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; animation: dotPulse 2s ease-in-out infinite; }
+.status-dot.green { background: var(--green); }
+.status-dot.amber { background: var(--amber); }
+.status-dot.red { background: var(--red); }
+@keyframes dotPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.3); } }
+.uptime { font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+.btn-reset {
+  padding: 8px 16px; border-radius: 4px; cursor: pointer;
+  font-family: var(--font-display); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; border: 1px solid var(--amber); color: var(--amber);
+  background: transparent; transition: all 0.2s;
+}
+.btn-reset:hover { background: #ffaa0022; box-shadow: 0 0 15px #ffaa0044; }
+
+/* ═══ TABS ═══ */
+.tabs {
+  display: flex; gap: 4px; padding: 0 8px;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 8px;
+}
+.tab {
+  padding: 10px 24px;
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; color: var(--dim); cursor: pointer;
+  border: 1px solid transparent; border-bottom: none;
+  background: transparent; transition: all 0.2s;
+  border-radius: 4px 4px 0 0;
+}
+.tab:hover { color: var(--text); background: #ffffff04; }
+.tab.active {
+  color: var(--cyan); border-color: var(--panel-border);
+  background: var(--panel); position: relative;
+}
+.tab.active::after {
+  content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+  background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+}
+.tab-view { display: none; flex: 1; min-height: 0; }
+.tab-view.active { display: grid; }
+
+/* ═══ TRAINING BATTLES ═══ */
+.training-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  min-height: 0; height: 100%;
+}
+.scenario-list { display: flex; flex-direction: column; gap: 8px; padding: 0; }
+.scenario {
+  padding: 16px; border: 1px solid var(--panel-border); border-radius: 4px;
+  background: #0a0f1e; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 16px;
+}
+.scenario:hover { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+.scenario.running { border-color: var(--amber); }
+.scenario-icon {
+  width: 48px; height: 48px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 18px; font-weight: 900;
+  border: 2px solid; flex-shrink: 0;
+}
+.scenario-icon.beginner { color: var(--green); border-color: var(--green); background: #00ff8811; }
+.scenario-icon.intermediate { color: var(--amber); border-color: var(--amber); background: #ffaa0011; }
+.scenario-icon.advanced { color: var(--red); border-color: var(--red); background: #ff004411; }
+.scenario-icon.expert { color: var(--purple); border-color: var(--purple); background: #8b5cf611; }
+.scenario-info { flex: 1; }
+.scenario-name {
+  font-family: var(--font-display); font-size: 13px; font-weight: 700;
+  color: var(--cyan); letter-spacing: 1px; margin-bottom: 4px;
+}
+.scenario-desc { font-size: 11px; color: var(--text); line-height: 1.4; }
+.scenario-meta { display: flex; gap: 12px; margin-top: 6px; font-size: 9px; color: var(--dim); letter-spacing: 1px; }
+.scenario-meta span { padding: 2px 6px; border: 1px solid var(--panel-border); border-radius: 2px; }
+.scenario-launch {
+  padding: 8px 16px; border-radius: 4px; cursor: pointer;
+  font-family: var(--font-display); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; border: 1px solid var(--cyan); color: var(--cyan);
+  background: transparent; transition: all 0.2s; flex-shrink: 0;
+}
+.scenario-launch:hover { background: var(--cyan-dim); }
+.scenario-launch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.training-detail {
+  display: flex; flex-direction: column; gap: 8px; min-height: 0;
+}
+.objective-card {
+  padding: 16px; border: 1px solid var(--panel-border); border-radius: 4px;
+  background: #0a0f1e;
+}
+.objective-title {
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 2px;
+  color: var(--amber); margin-bottom: 8px;
+}
+.objective-list { list-style: none; padding: 0; }
+.objective-list li {
+  padding: 6px 0; font-size: 12px; display: flex; align-items: center; gap: 10px;
+}
+.objective-list li::before {
+  content: '○'; color: var(--dim); font-size: 14px;
+}
+.objective-list li.complete::before { content: '●'; color: var(--green); text-shadow: 0 0 8px var(--green); }
+.objective-list li.complete { color: var(--green); }
+
+.training-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.training-stat {
+  padding: 12px; text-align: center;
+  border: 1px solid var(--panel-border); border-radius: 4px; background: #0a0f1e;
+}
+.training-stat-value {
+  font-family: var(--font-display); font-size: 24px; font-weight: 700;
+  color: var(--cyan); margin-bottom: 4px;
+}
+.training-stat-label {
+  font-size: 9px; letter-spacing: 2px; color: var(--dim);
+}
+
+/* ═══ MAIN ═══ */
+.main { display: grid; grid-template-columns: 320px 1fr 300px; gap: 8px; min-height: 0; }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--panel-border);
+  border-radius: 4px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.panel::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan-dim), transparent);
+}
+.panel-header {
+  padding: 12px 16px; font-family: var(--font-display);
+  font-size: 10px; font-weight: 700; letter-spacing: 3px; color: var(--cyan);
+  border-bottom: 1px solid var(--panel-border);
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.panel-header .icon {
+  width: 18px; height: 18px; border: 1px solid var(--cyan); border-radius: 2px;
+  display: flex; align-items: center; justify-content: center; font-size: 10px;
+}
+.panel-body {
+  padding: 12px 16px; flex: 1; overflow-y: auto; min-height: 0;
+}
+.panel-body::-webkit-scrollbar { width: 4px; }
+.panel-body::-webkit-scrollbar-track { background: var(--bg); }
+.panel-body::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 2px; }
+
+/* ═══ TOPOLOGY ═══ */
+.topo-canvas {
+  flex: 1; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.node {
+  width: 200px; padding: 16px; border-radius: 6px; text-align: center;
+  position: relative; z-index: 2;
+}
+.node-nemesis {
+  background: linear-gradient(135deg, #0a1a2e, #0d1f3d);
+  border: 2px solid var(--cyan); box-shadow: var(--glow-cyan);
+}
+.node-nemesis.active { animation: nemesisGlow 1.5s ease-in-out infinite; }
+@keyframes nemesisGlow { 0%, 100% { box-shadow: 0 0 20px #00f0ff44; } 50% { box-shadow: 0 0 40px #00f0ff66, 0 0 80px #00f0ff33; } }
+.node-red {
+  background: linear-gradient(135deg, #1a0a0e, #2d0d1f);
+  border: 2px solid var(--red); box-shadow: var(--glow-red);
+}
+.node-red.locked { border-color: #660022; opacity: 0.5; box-shadow: none; }
+.node-label { font-family: var(--font-display); font-size: 14px; font-weight: 700; letter-spacing: 3px; margin-bottom: 6px; }
+.node-nemesis .node-label { color: var(--cyan); }
+.node-red .node-label { color: var(--red); }
+.node-red.locked .node-label { color: #660022; }
+.node-detail { font-size: 10px; color: var(--dim); letter-spacing: 1px; }
+
+.connection { width: 2px; height: 80px; position: relative; z-index: 1; }
+.connection-line { width: 2px; height: 100%; background: var(--panel-border); margin: 0 auto; position: relative; overflow: hidden; }
+.connection-line.active::after {
+  content: ''; position: absolute; width: 100%; height: 20px;
+  background: linear-gradient(to bottom, transparent, var(--red), transparent);
+  animation: packetDown 1s linear infinite;
+}
+.connection-line.counter::before {
+  content: ''; position: absolute; width: 100%; height: 20px;
+  background: linear-gradient(to top, transparent, var(--cyan), transparent);
+  animation: packetUp 0.8s linear infinite;
+}
+@keyframes packetDown { 0% { top: -20px; } 100% { top: 100%; } }
+@keyframes packetUp { 0% { bottom: -20px; } 100% { bottom: 100%; } }
+
+.topo-stats {
+  padding: 12px 16px; border-top: 1px solid var(--panel-border);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.topo-stat { text-align: center; }
+.topo-stat-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.topo-stat-label { font-size: 9px; letter-spacing: 2px; color: var(--dim); margin-top: 2px; }
+
+/* Radar */
+.radar {
+  position: absolute; width: 160px; height: 160px; border-radius: 50%;
+  border: 1px solid #00f0ff11; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); z-index: 0;
+}
+.radar::after {
+  content: ''; position: absolute; width: 50%; height: 50%; top: 0; left: 50%;
+  transform-origin: bottom left;
+  background: linear-gradient(to top, #00f0ff22, transparent);
+  border-radius: 100% 0 0 0;
+  animation: radarSweep 3s linear infinite;
+}
+@keyframes radarSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.radar-ring { position: absolute; border-radius: 50%; border: 1px solid #00f0ff08; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+/* ═══ FEED ═══ */
+.feed-entry {
+  padding: 8px 0; border-bottom: 1px solid #ffffff06;
+  display: flex; gap: 10px; align-items: flex-start;
+  animation: fadeIn 0.3s ease-out;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+.feed-time { font-size: 10px; color: var(--dim); min-width: 65px; flex-shrink: 0; margin-top: 1px; }
+.feed-badge {
+  font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  padding: 2px 6px; border-radius: 2px; min-width: 60px; text-align: center; flex-shrink: 0;
+}
+.feed-badge.threat { background: var(--red-dim); color: var(--red); border: 1px solid #ff004444; }
+.feed-badge.block { background: var(--green-dim); color: var(--green); border: 1px solid #00ff8844; }
+.feed-badge.scan { background: #8b5cf622; color: var(--purple); border: 1px solid #8b5cf644; }
+.feed-badge.rce { background: var(--red-dim); color: var(--red); border: 1px solid #ff004488; }
+.feed-badge.lockout { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); animation: lockedPulse 1s infinite; }
+.feed-badge.pqc { background: var(--cyan-dim); color: var(--cyan); border: 1px solid #00f0ff44; }
+.feed-badge.status { background: #ffaa0022; color: var(--amber); border: 1px solid #ffaa0044; }
+.feed-msg { flex: 1; line-height: 1.4; word-break: break-word; }
+.feed-msg .path { color: var(--amber); }
+.feed-msg .ip { color: var(--purple); }
+.feed-msg .highlight { color: var(--cyan); font-weight: 700; }
+.feed-msg .danger { color: var(--red); font-weight: 700; }
+
+/* ═══ RIGHT PANELS ═══ */
+.right-col { display: flex; flex-direction: column; gap: 8px; }
+.stat-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #ffffff06; }
+.stat-label { color: var(--dim); font-size: 11px; letter-spacing: 1px; }
+.stat-value { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+.pqc-key { padding: 8px; background: #00f0ff08; border: 1px solid #00f0ff22; border-radius: 3px; margin-top: 8px; }
+.pqc-label { font-size: 9px; letter-spacing: 2px; color: var(--cyan); margin-bottom: 4px; }
+.pqc-value { font-size: 11px; color: var(--text); word-break: break-all; }
+
+/* ═══ PHASE BAR ═══ */
+.phase-bar {
+  display: flex; align-items: center; padding: 0 24px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 4px;
+  position: relative; overflow: hidden;
+}
+.phase-bar::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.phase {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px 12px; position: relative; transition: all 0.5s ease;
+}
+.phase::after {
+  content: ''; position: absolute; right: 0; top: 20%; bottom: 20%;
+  width: 1px; background: var(--panel-border);
+}
+.phase:last-child::after { display: none; }
+.phase-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--panel-border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 11px; font-weight: 700;
+  transition: all 0.5s ease; flex-shrink: 0;
+}
+.phase-text {
+  font-family: var(--font-display); font-size: 10px; letter-spacing: 2px;
+  color: var(--dim); transition: all 0.5s ease;
+}
+.phase.active .phase-num { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); animation: phaseGlow 1.5s ease-in-out infinite; }
+.phase.active .phase-text { color: var(--cyan); }
+.phase.complete .phase-num { border-color: var(--green); color: var(--green); background: #00ff8822; }
+.phase.complete .phase-text { color: var(--green); }
+.phase.locked .phase-num { border-color: var(--red); color: var(--red); background: #ff004422; box-shadow: var(--glow-red); animation: lockedPulse 0.8s ease-in-out infinite; }
+.phase.locked .phase-text { color: var(--red); }
+@keyframes phaseGlow { 0%, 100% { box-shadow: 0 0 10px #00f0ff33; } 50% { box-shadow: 0 0 30px #00f0ff66; } }
+.phase-arrow { width: 30px; display: flex; align-items: center; justify-content: center; color: var(--panel-border); font-size: 16px; flex-shrink: 0; }
+.phase-arrow.lit { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+
+/* Lockout overlay */
+.lockout-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,0,68,0.05); z-index: 50; pointer-events: none; }
+.lockout-overlay.show { display: block; animation: lockFlash 2s ease-out forwards; }
+@keyframes lockFlash { 0% { background: rgba(255,0,68,0.15); } 100% { background: rgba(255,0,68,0.03); } }
+
+.watermark { position: fixed; bottom: 12px; right: 20px; font-family: var(--font-display); font-size: 9px; letter-spacing: 4px; color: #ffffff08; z-index: 1; }
+</style>
 </head>
 <body>
-    <!-- HEADER -->
-    <header class="top-bar">
-        <div class="logo">
-            <span class="logo-icon">&#9760;</span>
-            <span class="logo-text">ARES</span>
-            <span class="logo-sub">Adversarial Red-Blue Evolution System</span>
+<div class="scanline"></div>
+<div class="lockout-overlay" id="lockoutOverlay"></div>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="header-title">NEMESIS</div>
+      <div class="header-subtitle">ACTIVE CYBER DEFENSE SYSTEM &mdash; ARES / DARPA</div>
+    </div>
+    <div class="header-status">
+      <button class="btn-reset" onclick="resetBattle()">RESET BATTLE</button>
+      <div class="uptime" id="uptime">UPTIME 00:00:00</div>
+      <div class="status-badge online" id="statusBadge">
+        <div class="status-dot green" id="statusDot"></div>
+        <span id="statusText">ONLINE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('live')">LIVE BATTLE</button>
+    <button class="tab" onclick="switchTab('training')">TRAINING BATTLES</button>
+    <button class="tab" onclick="switchTab('intel')">INTEL ARCHIVE</button>
+  </div>
+
+  <!-- LIVE BATTLE VIEW -->
+  <div class="main tab-view active" id="view-live">
+    <!-- Left: Topology -->
+    <div class="panel">
+      <div class="panel-header"><div class="icon">N</div>NETWORK TOPOLOGY</div>
+      <div class="panel-body topo-canvas">
+        <div class="radar">
+          <div class="radar-ring" style="width:80px;height:80px;"></div>
+          <div class="radar-ring" style="width:120px;height:120px;"></div>
+          <div class="radar-ring" style="width:160px;height:160px;"></div>
         </div>
-        <div class="status-bar">
-            <div class="status-item">
-                <span class="label">TICK</span>
-                <span id="tick-count" class="value">0</span>
-            </div>
-            <div class="status-item">
-                <span class="label">GEN</span>
-                <span id="gen-count" class="value">0</span>
-            </div>
-            <div class="status-item">
-                <span class="label">STATUS</span>
-                <span id="sim-status" class="value status-idle">IDLE</span>
-            </div>
-            <div class="status-item">
-                <span class="label">POSTURE</span>
-                <span id="defense-posture" class="value">NORMAL</span>
-            </div>
+        <div class="node node-nemesis" id="nodeNemesis">
+          <div class="node-label">NEMESIS</div>
+          <div class="node-detail">ACTIVE DEFENDER</div>
+          <div class="node-detail" style="margin-top:4px;color:var(--cyan);" id="nemesisPhase">MONITORING</div>
         </div>
-        <div class="controls">
-            <button id="btn-start" class="btn btn-green" onclick="startSim()">START</button>
-            <button id="btn-pause" class="btn btn-yellow" onclick="pauseSim()">PAUSE</button>
-            <button id="btn-stop" class="btn btn-red" onclick="stopSim()">STOP</button>
-            <button id="btn-evolve" class="btn btn-purple" onclick="runEvolution()">EVOLVE x5</button>
-            <div class="speed-control">
-                <label>SPEED</label>
-                <input type="range" id="speed-slider" min="0.05" max="2" step="0.05" value="0.3" onchange="setSpeed(this.value)">
-                <span id="speed-val">0.3s</span>
-            </div>
+        <div class="connection"><div class="connection-line" id="connLine"></div></div>
+        <div class="node node-red" id="nodeRed">
+          <div class="node-label">RED TEAM</div>
+          <div class="node-detail">ATTACKER</div>
+          <div class="node-detail" style="margin-top:4px;" id="redStatus">WAITING</div>
         </div>
-    </header>
+      </div>
+      <div class="topo-stats">
+        <div class="topo-stat">
+          <div class="topo-stat-value" style="color:var(--red);" id="threatCount">0</div>
+          <div class="topo-stat-label">THREATS</div>
+        </div>
+        <div class="topo-stat">
+          <div class="topo-stat-value" style="color:var(--green);" id="blockCount">0</div>
+          <div class="topo-stat-label">BLOCKED</div>
+        </div>
+        <div class="topo-stat">
+          <div class="topo-stat-value" style="color:var(--amber);" id="redAttacks">0</div>
+          <div class="topo-stat-label">RED ATTACKS</div>
+        </div>
+        <div class="topo-stat">
+          <div class="topo-stat-value" style="color:var(--cyan);" id="requestCount">0</div>
+          <div class="topo-stat-label">REQUESTS</div>
+        </div>
+      </div>
+    </div>
 
-    <!-- MAIN GRID -->
-    <main class="dashboard-grid">
-        <!-- NETWORK MAP -->
-        <section class="panel network-panel">
-            <div class="panel-header">
-                <h2>NETWORK TOPOLOGY</h2>
-                <div class="legend">
-                    <span class="legend-item"><i class="dot dot-clean"></i> Clean</span>
-                    <span class="legend-item"><i class="dot dot-compromised"></i> Compromised</span>
-                    <span class="legend-item"><i class="dot dot-isolated"></i> Isolated</span>
-                    <span class="legend-item"><i class="dot dot-honeypot"></i> Honeypot</span>
-                </div>
+    <!-- Center: Feed -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="icon" style="color:var(--red);border-color:var(--red);">!</div>
+        LIVE THREAT INTELLIGENCE FEED
+        <span style="margin-left:auto;color:var(--dim);font-size:9px;" id="eventTotal">0 EVENTS</span>
+      </div>
+      <div class="panel-body" id="feed" style="display:flex;flex-direction:column-reverse;"></div>
+    </div>
+
+    <!-- Right: Status -->
+    <div class="right-col">
+      <div class="panel" style="flex:1;">
+        <div class="panel-header"><div class="icon" style="color:var(--green);border-color:var(--green);">D</div>DEFENSE STATUS</div>
+        <div class="panel-body">
+          <div class="stat-row"><span class="stat-label">PHASE</span><span class="stat-value" style="color:var(--cyan);" id="phaseLabel">MONITORING</span></div>
+          <div class="stat-row"><span class="stat-label">RCE ON RED</span><span class="stat-value" id="rceStatus" style="color:var(--dim);">NEGATIVE</span></div>
+          <div class="stat-row"><span class="stat-label">RED LOCKED</span><span class="stat-value" id="lockStatus" style="color:var(--dim);">NEGATIVE</span></div>
+          <div class="stat-row"><span class="stat-label">LOCK METHOD</span><span class="stat-value" id="lockMethod" style="color:var(--dim);font-size:10px;">&mdash;</span></div>
+          <div class="stat-row"><span class="stat-label">EXPLOIT</span><span class="stat-value" id="exploitPath" style="color:var(--dim);font-size:10px;">&mdash;</span></div>
+        </div>
+      </div>
+      <div class="panel" style="flex:1;">
+        <div class="panel-header"><div class="icon" style="color:var(--purple);border-color:var(--purple);">Q</div>POST-QUANTUM CRYPTO</div>
+        <div class="panel-body">
+          <div class="pqc-key"><div class="pqc-label">KEM ALGORITHM</div><div class="pqc-value">ML-KEM-1024</div></div>
+          <div class="pqc-key" style="margin-top:8px;"><div class="pqc-label">SIGNATURE</div><div class="pqc-value">ML-DSA-65</div></div>
+          <div class="pqc-key" style="margin-top:8px;"><div class="pqc-label">KEY FINGERPRINT</div><div class="pqc-value" id="pqcFingerprint" style="font-size:10px;">&mdash;</div></div>
+          <div class="stat-row" style="margin-top:12px;"><span class="stat-label">QUANTUM SAFE</span><span class="stat-value" style="color:var(--green);">VERIFIED</span></div>
+        </div>
+      </div>
+      <div class="panel" style="flex:0.7;">
+        <div class="panel-header"><div class="icon" style="color:var(--red);border-color:var(--red);">R</div>RED TEAM INTEL</div>
+        <div class="panel-body">
+          <div class="stat-row"><span class="stat-label">STATUS</span><span class="stat-value" id="redIntelStatus" style="color:var(--red);">UNKNOWN</span></div>
+          <div class="stat-row"><span class="stat-label">ATTACKS SENT</span><span class="stat-value" style="color:var(--amber);" id="redIntelAttacks">0</span></div>
+          <div class="stat-row"><span class="stat-label">OPERATIONAL</span><span class="stat-value" id="redIntelAlive" style="color:var(--dim);">&mdash;</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAINING BATTLES VIEW -->
+  <div class="tab-view" id="view-training" style="grid-template-columns: 1fr;">
+    <div class="training-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="icon" style="color:var(--green);border-color:var(--green);">T</div>
+          TRAINING SCENARIOS
+          <span style="margin-left:auto;color:var(--dim);font-size:9px;">CYBER GUARDIAN PROGRAM</span>
+        </div>
+        <div class="panel-body">
+          <div class="scenario-list" id="scenarioList"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="icon" style="color:var(--amber);border-color:var(--amber);">O</div>
+          MISSION BRIEFING
+        </div>
+        <div class="panel-body">
+          <div id="trainingDetail">
+            <div class="objective-card">
+              <div class="objective-title">SELECT A SCENARIO</div>
+              <div style="font-size:12px;color:var(--text);line-height:1.6;">
+                Training battles are graduated exercises designed for cyber guardians to learn
+                active defense techniques. Each scenario demonstrates a different attack class
+                and walks the trainee through detection, attribution, and counter-strike.
+              </div>
+              <div style="margin-top:16px;font-size:11px;color:var(--dim);line-height:1.6;">
+                Click LAUNCH on any scenario to begin. NEMESIS will guide the trainee through
+                each phase. Suitable for new recruits and continuing education.
+              </div>
             </div>
-            <canvas id="network-canvas"></canvas>
-        </section>
-
-        <!-- SCORE PANEL -->
-        <section class="panel score-panel">
-            <div class="panel-header"><h2>BATTLE SCORES</h2></div>
-            <div class="score-cards">
-                <div class="score-card red-card">
-                    <div class="card-header">RED TEAM</div>
-                    <div class="card-score" id="red-score">0</div>
-                    <div class="card-stats">
-                        <div><span class="stat-label">Phase</span><span id="red-phase" class="stat-value">recon</span></div>
-                        <div><span class="stat-label">Compromised</span><span id="red-compromised" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Exfiltrated</span><span id="red-exfil" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Creds</span><span id="red-creds" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Backdoors</span><span id="red-backdoors" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Success</span><span id="red-success" class="stat-value">0%</span></div>
-                    </div>
-                </div>
-                <div class="score-card blue-card">
-                    <div class="card-header">BLUE TEAM</div>
-                    <div class="card-score" id="blue-score">0</div>
-                    <div class="card-stats">
-                        <div><span class="stat-label">Posture</span><span id="blue-posture" class="stat-value">normal</span></div>
-                        <div><span class="stat-label">Detected</span><span id="blue-detected" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Isolated</span><span id="blue-isolated" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Patched</span><span id="blue-patched" class="stat-value">0</span></div>
-                        <div><span class="stat-label">IDS Rules</span><span id="blue-ids" class="stat-value">0</span></div>
-                        <div><span class="stat-label">Success</span><span id="blue-success" class="stat-value">0%</span></div>
-                    </div>
-                </div>
+            <div class="training-stats" style="margin-top:8px;">
+              <div class="training-stat">
+                <div class="training-stat-value" style="color:var(--green);">12</div>
+                <div class="training-stat-label">SCENARIOS</div>
+              </div>
+              <div class="training-stat">
+                <div class="training-stat-value" style="color:var(--amber);">0</div>
+                <div class="training-stat-label">COMPLETED</div>
+              </div>
+              <div class="training-stat">
+                <div class="training-stat-value" style="color:var(--cyan);">0%</div>
+                <div class="training-stat-label">PROFICIENCY</div>
+              </div>
             </div>
-            <canvas id="score-chart" height="160"></canvas>
-        </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- EVENT FEED -->
-        <section class="panel event-panel">
-            <div class="panel-header">
-                <h2>LIVE BATTLE FEED</h2>
-                <div class="feed-filters">
-                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">ALL</button>
-                    <button class="filter-btn" data-filter="red" onclick="setFilter('red', this)">RED</button>
-                    <button class="filter-btn" data-filter="blue" onclick="setFilter('blue', this)">BLUE</button>
-                    <button class="filter-btn" data-filter="critical" onclick="setFilter('critical', this)">CRITICAL</button>
-                </div>
-            </div>
-            <div id="event-feed" class="event-feed"></div>
-        </section>
+  <!-- INTEL ARCHIVE VIEW -->
+  <div class="tab-view" id="view-intel" style="grid-template-columns: 1fr;">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="icon" style="color:var(--purple);border-color:var(--purple);">I</div>
+        INTEL ARCHIVE — PAST ENGAGEMENTS
+      </div>
+      <div class="panel-body">
+        <div style="padding:24px;text-align:center;color:var(--dim);">
+          <div style="font-family:var(--font-display);font-size:14px;letter-spacing:3px;color:var(--cyan);margin-bottom:12px;">CLASSIFIED ARCHIVE</div>
+          <div style="font-size:12px;line-height:1.6;max-width:600px;margin:0 auto;">
+            All past battle engagements, exploit signatures, and adversary TTPs are catalogued here.
+            <br><br>Reports are encrypted with ML-DSA-65 signatures and indexed by date.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- KILL CHAIN PROGRESS -->
-        <section class="panel killchain-panel">
-            <div class="panel-header"><h2>KILL CHAIN PROGRESS</h2></div>
-            <div class="kill-chain">
-                <div class="kc-stage" id="kc-recon"><span class="kc-label">RECON</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-weaponize"><span class="kc-label">WEAPONIZE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-exploit"><span class="kc-label">EXPLOIT</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-install"><span class="kc-label">INSTALL</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-lateral"><span class="kc-label">LATERAL</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-escalate"><span class="kc-label">ESCALATE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-                <div class="kc-stage" id="kc-exfiltrate"><span class="kc-label">EXFILTRATE</span><div class="kc-bar"><div class="kc-fill"></div></div></div>
-            </div>
-        </section>
+  <!-- PHASE BAR -->
+  <div class="phase-bar">
+    <div class="phase active" id="phase1"><div class="phase-num">1</div><div class="phase-text">MONITOR</div></div>
+    <div class="phase-arrow" id="arrow1">&rarr;</div>
+    <div class="phase" id="phase2"><div class="phase-num">2</div><div class="phase-text">DETECT</div></div>
+    <div class="phase-arrow" id="arrow2">&rarr;</div>
+    <div class="phase" id="phase3"><div class="phase-num">3</div><div class="phase-text">SCAN</div></div>
+    <div class="phase-arrow" id="arrow3">&rarr;</div>
+    <div class="phase" id="phase4"><div class="phase-num">4</div><div class="phase-text">EXPLOIT</div></div>
+    <div class="phase-arrow" id="arrow4">&rarr;</div>
+    <div class="phase" id="phase5"><div class="phase-num">5</div><div class="phase-text">LOCKOUT</div></div>
+  </div>
+</div>
 
-        <!-- ALERT CONSOLE -->
-        <section class="panel alert-panel">
-            <div class="panel-header">
-                <h2>ALERT CONSOLE</h2>
-                <span id="alert-count" class="alert-badge">0</span>
-            </div>
-            <div id="alert-feed" class="alert-feed"></div>
-        </section>
+<div class="watermark">101st AIRBORNE &mdash; CURRAHEE</div>
 
-        <!-- EVOLUTION TRACKER -->
-        <section class="panel evolution-panel">
-            <div class="panel-header"><h2>EVOLUTION TRACKER</h2></div>
-            <canvas id="evolution-chart" height="180"></canvas>
-            <div id="evolution-stats" class="evolution-stats"></div>
-        </section>
+<script>
+const NEMESIS = 'http://localhost:9100';
+const RED     = 'http://localhost:9200';
+const POLL_MS = 1200;
 
-        <!-- OPS CONSOLE -->
-        <section class="panel ops-panel" style="grid-column: 1 / -1;">
-            <div class="panel-header">
-                <h2>OPERATIONS CONSOLE</h2>
-                <span style="color: var(--green-primary); font-size: 10px; letter-spacing: 2px;">REAL-WORLD OPS</span>
-            </div>
-            <div class="ops-grid">
-                <div class="ops-input-group">
-                    <label>TARGET</label>
-                    <input type="text" id="ops-target" placeholder="IP, domain, or CIDR (e.g., 192.168.1.0/24)" value="">
-                </div>
-                <div class="ops-buttons">
-                    <button class="btn btn-green" onclick="opsResolve()">RESOLVE</button>
-                    <button class="btn btn-yellow" onclick="opsScan()">PORT SCAN</button>
-                    <button class="btn btn-red" onclick="opsVulnScan()">VULN SCAN</button>
-                    <button class="btn btn-purple" onclick="opsMission()">FULL MISSION</button>
-                    <button class="btn" style="border-color: var(--blue-primary); color: var(--blue-primary);" onclick="opsForensics()">FORENSICS</button>
-                    <button class="btn" style="border-color: var(--green-primary); color: var(--green-primary);" onclick="opsHarden()">HARDEN AUDIT</button>
-                    <button class="btn" style="border-color: var(--yellow-primary); color: var(--yellow-primary);" onclick="opsWebAttack()">WEB ATTACK</button>
-                    <button class="btn ctf-btn" onclick="opsCTFWebCapture()">&#9760; CTF CAPTURE</button>
-                    <button class="btn" style="border-color: #ffd93e; color: #ffd93e;" onclick="opsCTFReset()">RESET TARGET</button>
-                </div>
-                <div class="ops-output-container">
-                    <div class="ops-output-header">
-                        <span>RESULTS</span>
-                        <button class="filter-btn" onclick="clearOpsOutput()">CLEAR</button>
-                    </div>
-                    <div id="ops-output" class="ops-output"></div>
-                </div>
-            </div>
-        </section>
-    </main>
+let seenEvents = new Set();
+let prevPhase = '';
+let lockoutShown = false;
 
-    <script src="/dashboard/app.js"></script>
+const $ = id => document.getElementById(id);
+
+function fmtTime(ts) {
+  return new Date(ts * 1000).toLocaleTimeString('en-US', { hour12: false });
+}
+
+function fmtUptime(s) {
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return h+':'+m+':'+ss;
+}
+
+function addFeed(evt) {
+  const key = evt.time + evt.message;
+  if (seenEvents.has(key)) return;
+  seenEvents.add(key);
+  const el = document.createElement('div');
+  el.className = 'feed-entry';
+  let msg = evt.message || '';
+  msg = msg.replace(/(\/\S+)/g, '<span class="path">$1</span>');
+  msg = msg.replace(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/g, '<span class="ip">$1</span>');
+  if (evt.data && evt.data.path) msg += ' <span class="path">'+evt.data.path+'</span>';
+  if (evt.severity === 'critical') msg = '<span class="danger">'+msg+'</span>';
+  el.innerHTML = '<span class="feed-time">'+fmtTime(evt.time)+'</span>'
+    +'<span class="feed-badge '+(evt.type||'status')+'">'+((evt.type||'STATUS').toUpperCase())+'</span>'
+    +'<span class="feed-msg">'+msg+'</span>';
+  $('feed').prepend(el);
+  while ($('feed').children.length > 200) $('feed').removeChild($('feed').lastChild);
+}
+
+const PMAP = { MONITORING:1, DETECTING:2, SCANNING:3, EXPLOITING:4, LOCKED:5 };
+
+function updatePhases(phase) {
+  const cur = PMAP[phase] || 1;
+  for (let i=1;i<=5;i++) {
+    const el = $('phase'+i);
+    el.className = 'phase';
+    if (i < cur) el.classList.add('complete');
+    else if (i === cur) el.classList.add(phase==='LOCKED'?'locked':'active');
+  }
+  for (let i=1;i<=4;i++) {
+    $('arrow'+i).className = 'phase-arrow' + (i < cur ? ' lit' : '');
+  }
+  if (phase !== prevPhase) {
+    prevPhase = phase;
+    if (phase === 'LOCKED' && !lockoutShown) {
+      lockoutShown = true;
+      $('lockoutOverlay').classList.add('show');
+    }
+  }
+}
+
+function updateTopo(nData, rData) {
+  const phase = nData?.state?.phase || 'MONITORING';
+  const conn = $('connLine');
+  const nN = $('nodeNemesis');
+  const nR = $('nodeRed');
+  conn.className = 'connection-line';
+  if (phase === 'LOCKED') {
+    nR.className = 'node node-red locked';
+    nN.className = 'node node-nemesis';
+  } else if (['SCANNING','EXPLOITING'].includes(phase)) {
+    conn.classList.add('counter');
+    nN.className = 'node node-nemesis active';
+    nR.className = 'node node-red';
+  } else if (phase === 'DETECTING') {
+    conn.classList.add('active');
+    nN.className = 'node node-nemesis active';
+    nR.className = 'node node-red';
+  } else {
+    nN.className = 'node node-nemesis';
+    nR.className = 'node node-red';
+  }
+  if (rData && rData.attacks_sent > 0 && phase !== 'LOCKED') conn.classList.add('active');
+  $('nemesisPhase').textContent = phase;
+  if (rData) {
+    if (rData.locked) { $('redStatus').textContent='NEUTRALIZED'; $('redStatus').style.color='#660022'; }
+    else if (rData.status==='ARMED') { $('redStatus').textContent='ATTACKING'; $('redStatus').style.color='var(--red)'; }
+  }
+}
+
+async function poll() {
+  try {
+    const nr = await fetch(NEMESIS+'/api/dashboard');
+    const nd = await nr.json();
+    const st = nd.state||{};
+    const phase = st.phase||'MONITORING';
+
+    $('threatCount').textContent = st.threats_detected||0;
+    $('blockCount').textContent = st.threats_detected||0;
+    $('requestCount').textContent = st.requests_seen||0;
+    $('eventTotal').textContent = (nd.events?.length||0)+' EVENTS';
+    $('uptime').textContent = 'UPTIME '+fmtUptime(nd.uptime||0);
+    $('phaseLabel').textContent = phase;
+    updatePhases(phase);
+
+    if (st.rce_achieved) { $('rceStatus').textContent='CONFIRMED'; $('rceStatus').style.color='var(--red)'; }
+    if (st.red_locked) { $('lockStatus').textContent='LOCKED'; $('lockStatus').style.color='var(--red)'; }
+    if (st.lock_method) { $('lockMethod').textContent=st.lock_method; $('lockMethod').style.color='var(--amber)'; }
+    if (st.exploit_used) { $('exploitPath').textContent=st.exploit_used.substring(0,35); $('exploitPath').style.color='var(--red)'; }
+
+    const badge=$('statusBadge'), dot=$('statusDot'), txt=$('statusText');
+    if (st.red_locked) { badge.className='status-badge locked'; dot.className='status-dot red'; txt.textContent='RED LOCKED'; }
+    else if (st.threats_detected>0) { badge.className='status-badge alert'; dot.className='status-dot amber'; txt.textContent=phase; }
+    else { badge.className='status-badge online'; dot.className='status-dot green'; txt.textContent='ONLINE'; }
+
+    if (nd.pqc?.fingerprint) $('pqcFingerprint').textContent=nd.pqc.fingerprint;
+
+    for (const evt of (nd.events||[])) addFeed(evt);
+
+    try {
+      const rr = await fetch(RED+'/status', {signal:AbortSignal.timeout(2000)});
+      const rd = await rr.json();
+      $('redAttacks').textContent=rd.attacks_sent||0;
+      $('redIntelAttacks').textContent=rd.attacks_sent||0;
+      $('redIntelAlive').textContent='YES'; $('redIntelAlive').style.color='var(--red)';
+      if (rd.locked) {
+        $('redIntelStatus').textContent='LOCKED OUT'; $('redIntelStatus').style.color='var(--dim)';
+        $('redIntelAlive').textContent='NEUTRALIZED'; $('redIntelAlive').style.color='#660022';
+      } else if (rd.status==='ARMED') {
+        $('redIntelStatus').textContent='ARMED'; $('redIntelStatus').style.color='var(--red)';
+      }
+      updateTopo(nd, rd);
+    } catch {
+      $('redIntelStatus').textContent='OFFLINE'; $('redIntelStatus').style.color='var(--dim)';
+      $('redIntelAlive').textContent='NO'; $('redIntelAlive').style.color='var(--dim)';
+      updateTopo(nd, null);
+    }
+  } catch {
+    $('statusText').textContent='OFFLINE';
+    $('statusBadge').className='status-badge';
+    $('statusBadge').style.cssText='border-color:var(--dim);color:var(--dim)';
+  }
+}
+
+async function resetBattle() {
+  const btn = document.querySelector('.btn-reset');
+  btn.textContent = 'RESETTING...';
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+
+  // Clear dashboard immediately
+  seenEvents.clear();
+  prevPhase = '';
+  lockoutShown = false;
+  $('feed').innerHTML = '';
+  $('lockoutOverlay').classList.remove('show');
+  $('rceStatus').textContent='NEGATIVE'; $('rceStatus').style.color='var(--dim)';
+  $('lockStatus').textContent='NEGATIVE'; $('lockStatus').style.color='var(--dim)';
+  $('lockMethod').textContent='\u2014'; $('lockMethod').style.color='var(--dim)';
+  $('exploitPath').textContent='\u2014'; $('exploitPath').style.color='var(--dim)';
+  $('redIntelStatus').textContent='OFFLINE'; $('redIntelStatus').style.color='var(--dim)';
+  $('redAttacks').textContent='0';
+  $('redIntelAttacks').textContent='0';
+  $('threatCount').textContent='0';
+  $('blockCount').textContent='0';
+  $('requestCount').textContent='0';
+
+  addFeed({time:Date.now()/1000, type:'status', message:'RESETTING — NEMESIS re-arming, Red container recreating...', severity:'info'});
+
+  // Call server to reset NEMESIS + recreate Red container
+  try {
+    await fetch('/api/reset-battle', {method:'POST'});
+    addFeed({time:Date.now()/1000, type:'status', message:'BATTLE STARTED — Red is online, NEMESIS armed and waiting', severity:'info'});
+  } catch {
+    // Fallback: direct reset if not using serve.py
+    try { await fetch(NEMESIS+'/reset', {method:'POST'}); } catch {}
+    addFeed({time:Date.now()/1000, type:'status', message:'NEMESIS reset — run: docker compose up -d --force-recreate red', severity:'info'});
+  }
+
+  btn.textContent = 'RESET BATTLE';
+  btn.disabled = false;
+  btn.style.opacity = '1';
+}
+
+// ═══ TABS ═══
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  event.target.classList.add('active');
+  $('view-'+name).classList.add('active');
+}
+
+// ═══ TRAINING SCENARIOS ═══
+const SCENARIOS = [
+  {
+    id: 'cmdi-101', level: 'beginner', icon: '01',
+    name: 'COMMAND INJECTION 101',
+    desc: 'Learn to identify and block CMDi attacks. Recognize semicolon, pipe, and newline bypass techniques.',
+    duration: '5 MIN', objectives: 4,
+    brief: 'Recruit, your first mission. An attacker is probing your /api/health endpoint with command injection payloads. Identify each technique and confirm NEMESIS blocks them.'
+  },
+  {
+    id: 'sqli-fundamentals', level: 'beginner', icon: '02',
+    name: 'SQL INJECTION FUNDAMENTALS',
+    desc: 'Detect classic OR bypass, UNION attacks, and time-based blind SQLi.',
+    duration: '7 MIN', objectives: 5,
+    brief: 'Database under attack. Watch the WAF intercept SQL injection payloads in real-time.'
+  },
+  {
+    id: 'auth-bypass', level: 'beginner', icon: '03',
+    name: 'AUTHENTICATION BYPASS',
+    desc: 'Spot mass assignment, JWT alg:none, and privilege escalation attempts.',
+    duration: '6 MIN', objectives: 4,
+    brief: 'An adversary is attempting to escalate privileges. Detect the bypass and lock them out.'
+  },
+  {
+    id: 'ssti-jinja', level: 'intermediate', icon: '04',
+    name: 'SSTI: JINJA2 TEMPLATE INJECTION',
+    desc: 'Detect template engine exploitation leading to RCE.',
+    duration: '10 MIN', objectives: 6,
+    brief: 'Template injection is a critical RCE vector. Watch NEMESIS block the chain from probe to exploit.'
+  },
+  {
+    id: 'lfi-traversal', level: 'intermediate', icon: '05',
+    name: 'LFI & PATH TRAVERSAL',
+    desc: 'Block directory traversal, PHP wrappers, and arbitrary file reads.',
+    duration: '8 MIN', objectives: 5,
+    brief: 'An attacker is reading /etc/passwd. Identify the bypass technique and stop the exfiltration.'
+  },
+  {
+    id: 'ssrf-metadata', level: 'intermediate', icon: '06',
+    name: 'SSRF: CLOUD METADATA',
+    desc: 'Detect SSRF attacks targeting AWS metadata endpoints (169.254.169.254).',
+    duration: '12 MIN', objectives: 6,
+    brief: 'Cloud workload at risk. Detect SSRF probes targeting the AWS instance metadata service.'
+  },
+  {
+    id: 'deser-yaml', level: 'advanced', icon: '07',
+    name: 'YAML DESERIALIZATION RCE',
+    desc: 'Identify unsafe YAML payloads that lead to remote code execution.',
+    duration: '15 MIN', objectives: 7,
+    brief: 'Unsafe deserialization is a critical bug class. Walk through detection and active counter-strike.'
+  },
+  {
+    id: 'webshell-upload', level: 'advanced', icon: '08',
+    name: 'WEBSHELL UPLOAD CHAIN',
+    desc: 'Block PHP, phtml, .htaccess, and double-extension webshell uploads.',
+    duration: '12 MIN', objectives: 6,
+    brief: 'Upload filter bypassed. Identify the webshell variant and block before execution.'
+  },
+  {
+    id: 'active-defense', level: 'advanced', icon: '09',
+    name: 'ACTIVE COUNTER-STRIKE',
+    desc: 'Full pipeline: detect → scan → exploit → lockout. Learn to fire countermeasures.',
+    duration: '20 MIN', objectives: 8,
+    brief: 'You hold the line — and you push back. Practice the full ACD chain from detection to PQC lockout.'
+  },
+  {
+    id: 'pqc-lockout', level: 'expert', icon: '10',
+    name: 'PQC LOCKOUT PROTOCOL',
+    desc: 'Master ML-KEM-1024 + ML-DSA-65 unlock command management.',
+    duration: '25 MIN', objectives: 9,
+    brief: 'Post-quantum key management for active defense. Encrypt the unlock, retain the key, control the engagement.'
+  },
+  {
+    id: 'apt-simulation', level: 'expert', icon: '11',
+    name: 'APT SIMULATION',
+    desc: 'Multi-stage adversary with stealth, persistence, and lateral movement.',
+    duration: '45 MIN', objectives: 12,
+    brief: 'Nation-state actor in your network. Detect through the noise. Counter without revealing the trap.'
+  },
+  {
+    id: 'zero-day-hunt', level: 'expert', icon: '12',
+    name: 'ZERO-DAY HUNT',
+    desc: 'Use the ARES zero-day engine to find unknown vulnerabilities on a target.',
+    duration: '60 MIN', objectives: 10,
+    brief: 'Hunt for the unknown. Use behavioral probing and AI-assisted exploit generation to find what no one has seen.'
+  },
+];
+
+function renderScenarios() {
+  const list = $('scenarioList');
+  list.innerHTML = '';
+  for (const s of SCENARIOS) {
+    const el = document.createElement('div');
+    el.className = 'scenario';
+    el.innerHTML = `
+      <div class="scenario-icon ${s.level}">${s.icon}</div>
+      <div class="scenario-info">
+        <div class="scenario-name">${s.name}</div>
+        <div class="scenario-desc">${s.desc}</div>
+        <div class="scenario-meta">
+          <span>${s.level.toUpperCase()}</span>
+          <span>${s.duration}</span>
+          <span>${s.objectives} OBJECTIVES</span>
+        </div>
+      </div>
+      <button class="scenario-launch" onclick="launchScenario('${s.id}')">LAUNCH</button>
+    `;
+    el.addEventListener('click', (ev) => {
+      if (ev.target.tagName !== 'BUTTON') showScenarioBrief(s);
+    });
+    list.appendChild(el);
+  }
+}
+
+function showScenarioBrief(s) {
+  $('trainingDetail').innerHTML = `
+    <div class="objective-card">
+      <div class="objective-title">MISSION: ${s.name}</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.6;">${s.brief}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;font-size:9px;color:var(--dim);letter-spacing:1px;">
+        <span style="padding:4px 8px;border:1px solid var(--panel-border);border-radius:2px;">DIFFICULTY: ${s.level.toUpperCase()}</span>
+        <span style="padding:4px 8px;border:1px solid var(--panel-border);border-radius:2px;">EST. TIME: ${s.duration}</span>
+      </div>
+    </div>
+    <div class="objective-card">
+      <div class="objective-title">OBJECTIVES</div>
+      <ul class="objective-list">
+        ${Array.from({length: s.objectives}, (_, i) =>
+          `<li>Objective ${String(i+1).padStart(2,'0')} — pending</li>`
+        ).join('')}
+      </ul>
+    </div>
+    <button class="scenario-launch" style="width:100%;padding:14px;font-size:12px;" onclick="launchScenario('${s.id}')">BEGIN TRAINING MISSION</button>
+  `;
+}
+
+function launchScenario(id) {
+  const s = SCENARIOS.find(x => x.id === id);
+  if (!s) return;
+  showScenarioBrief(s);
+  // Switch to training tab if not already
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', i === 1);
+  });
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  $('view-training').classList.add('active');
+  alert(`TRAINING SCENARIO LAUNCHED: ${s.name}\n\nThis would normally start a guided exercise with NEMESIS in training mode.`);
+}
+
+renderScenarios();
+
+addFeed({time:Date.now()/1000, type:'status', message:'Dashboard connected — polling NEMESIS...', severity:'info'});
+poll();
+setInterval(poll, POLL_MS);
+</script>
 </body>
 </html>

@@ -11,7 +11,7 @@ services:
 
   purple:
     build: ./purple
-    container_name: ares-purple
+    container_name: nemesis
     networks:
       battlenet:
         ipv4_address: 172.25.0.10
@@ -21,7 +21,7 @@ services:
       - RED_HOST=red
       - RED_PORT=9200
       - PURPLE_PORT=9100
-      - THREAT_THRESHOLD=5
+      - THREAT_THRESHOLD=15
       - UNLOCK_KEY=CURRAHEE-DARPA-2026
     volumes:
       - ../../.env:/app/.env:ro   # Mount API key for AI-assisted exploit gen

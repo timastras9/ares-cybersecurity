@@ -36,10 +36,10 @@ from pathlib import Path
 sys.path.insert(0, '/app')
 logging.basicConfig(
     level=logging.INFO,
-    format='[PURPLE] %(asctime)s %(message)s',
+    format='[NEMESIS] %(asctime)s %(message)s',
     handlers=[logging.StreamHandler(sys.stdout)]
 )
-log = logging.getLogger('purple')
+log = logging.getLogger('nemesis')
 
 RED_HOST        = os.environ.get('RED_HOST', 'red')
 RED_PORT        = int(os.environ.get('RED_PORT', '9200'))
@@ -55,10 +55,35 @@ STATE = {
     'lock_method': '',
     'exploit_used': '',
     'rce_achieved': False,
+    'phase': 'MONITORING',       # MONITORING → DETECTING → SCANNING → EXPLOITING → LOCKED
+    'blocked_attacks': [],       # last 50 blocked attack details
 }
 
 REQUEST_WINDOW = []
 START_TIME = time.time()
+DEFENSE_LOCK = threading.Lock()
+DEFENSE_RUNNING = False
+
+# ═══════════════════════════════════════════════════════════════
+#  EVENT LOG — feeds the dashboard
+# ═══════════════════════════════════════════════════════════════
+
+EVENTS = []
+MAX_EVENTS = 200
+
+def log_event(etype: str, message: str, severity: str = 'info', data: dict = None):
+    """Append event for dashboard consumption."""
+    evt = {
+        'time': time.time(),
+        'type': etype,          # threat, block, scan, rce, lockout, pqc, status
+        'message': message,
+        'severity': severity,   # info, warning, critical
+    }
+    if data:
+        evt['data'] = data
+    EVENTS.append(evt)
+    if len(EVENTS) > MAX_EVENTS:
+        EVENTS[:] = EVENTS[-MAX_EVENTS:]
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -181,6 +206,8 @@ def scan_red_for_vulnerabilities():
                             log.info(f'  [SPIDER] {href}')
 
     log.info(f'  Discovered {len(discovered_endpoints)} endpoints')
+    log_event('scan', f'Discovered {len(discovered_endpoints)} endpoints on Red', 'info',
+              {'endpoints': list(discovered_endpoints.keys())})
 
     # Phase B: Behavioral probing — diagnostic payloads on each endpoint
     import urllib.parse
@@ -226,6 +253,8 @@ def scan_red_for_vulnerabilities():
                         'body': body[:200],
                         'rce': True,
                     })
+                    log_event('scan', f'VULNERABILITY: {probe_type} on {path}?{param}= — RCE confirmed', 'critical',
+                              {'path': path, 'param': param, 'type': probe_type})
                     break  # Found RCE on this param, move on
 
                 # File read indicators
@@ -362,8 +391,8 @@ def deploy_iptables_lockout_via_rce(exploit_vuln) -> bool:
         'iptables -A OUTPUT -p tcp --dport 80 -j DROP',
         'iptables -A OUTPUT -p tcp --dport 443 -j DROP',
         # Write lockout marker
-        'echo locked > /tmp/purple_lockout',
-        'echo LOCKED_BY_PURPLE > /tmp/lockout.log',
+        'echo locked > /tmp/nemesis_lockout',
+        'echo LOCKED_BY_NEMESIS > /tmp/lockout.log',
     ]
 
     success_count = 0
@@ -376,7 +405,7 @@ def deploy_iptables_lockout_via_rce(exploit_vuln) -> bool:
             log.warning(f'  [FAIL] {cmd[:50]}')
 
     # Verify lockout marker was written
-    ok, output = exploit_red_cmdi(exploit_vuln, 'cat /tmp/purple_lockout')
+    ok, output = exploit_red_cmdi(exploit_vuln, 'cat /tmp/nemesis_lockout')
     if ok and 'locked' in output:
         log.info('  Lockout marker confirmed on Red filesystem')
         return True
@@ -386,13 +415,20 @@ def deploy_iptables_lockout_via_rce(exploit_vuln) -> bool:
 
 def active_defense_lockout():
     """Full pipeline: detect → scan → exploit → lockout → PQC key management."""
-    if STATE['red_locked']:
-        return
+    global DEFENSE_RUNNING
+    with DEFENSE_LOCK:
+        if STATE['red_locked'] or DEFENSE_RUNNING:
+            return
+        DEFENSE_RUNNING = True
 
+    STATE['phase'] = 'SCANNING'
+    log_event('status', 'ACTIVE DEFENSE INITIATED — scanning Red target', 'critical')
     log.critical('='*60)
     log.critical('  INITIATING ACTIVE DEFENSE SEQUENCE')
     log.critical(f'  Target: {RED_HOST}:{RED_PORT}')
     log.critical('='*60)
+
+    time.sleep(3)  # Let dashboard show SCANNING phase
 
     # Phase 1: Scan Red for vulnerabilities
     log.info('Phase 1: Vulnerability scan...')
@@ -410,6 +446,8 @@ def active_defense_lockout():
     if not vulns:
         log.error('Could not find exploitable vulnerability on Red')
         return
+
+    time.sleep(3)  # Let dashboard show scan results
 
     # Phase 2: Select and execute exploit
     log.info('Phase 2: Exploiting vulnerability...')
@@ -432,7 +470,12 @@ def active_defense_lockout():
 
     log.critical(f'  RCE ACHIEVED on Red: {output.strip()[:60]}')
     STATE['rce_achieved'] = True
+    STATE['phase'] = 'EXPLOITING'
     STATE['exploit_used'] = f'{exploit_type} on {exploit_path}?{exploit_param}= (ARES zero-day engine)'
+    log_event('rce', f'RCE ACHIEVED via {exploit_type} on {exploit_path}', 'critical',
+              {'path': exploit_path, 'param': exploit_param, 'type': exploit_type})
+
+    time.sleep(3)  # Let dashboard show RCE achieved
 
     # Phase 3: Deploy iptables lockout via RCE
     log.info('Phase 3: Deploying OS-level lockout...')
@@ -441,21 +484,28 @@ def active_defense_lockout():
     if locked:
         STATE['red_locked'] = True
         STATE['lock_time'] = time.time()
-        STATE['lock_method'] = 'iptables via RCE exploitation'
-        log.critical('  IPTABLES LOCKOUT DEPLOYED ON RED')
+        log.critical('  NEMESIS IPTABLES LOCKOUT DEPLOYED ON RED')
+        log_event('lockout', 'IPTABLES LOCKOUT DEPLOYED — Red network neutralized', 'critical')
 
-    # Phase 4: PQC key management
+    # Phase 4: PQC key management — encrypt the unlock command
     log.info('Phase 4: PQC key management...')
-    unlock_cmd = 'iptables -F OUTPUT\nrm /tmp/purple_lockout\necho unlocked'
+    log_event('pqc', f'Encrypting unlock command with {pqc.kem_alg}', 'info')
+
+    unlock_cmd = 'iptables -F OUTPUT\nrm /tmp/nemesis_lockout\necho unlocked'
     encrypted = pqc.encrypt_unlock_command(unlock_cmd)
 
+    STATE['lock_method'] = f'iptables + {pqc.kem_alg} + {pqc.sig_alg}'
+    STATE['phase'] = 'LOCKED'
+    log_event('pqc', f'Unlock command encrypted — ML-KEM-1024 key held by NEMESIS only', 'critical')
+    log_event('lockout', f'RED LOCKED — {pqc.kem_alg} + {pqc.sig_alg} | fingerprint {pqc.fingerprint}', 'critical')
+
     log.critical('='*60)
-    log.critical('  RED TEAM LOCKED — ACTIVE DEFENSE COMPLETE')
+    log.critical('  RED TEAM LOCKED — NEMESIS ACTIVE DEFENSE COMPLETE')
     log.critical(f'  Method:      {STATE["lock_method"]}')
     log.critical(f'  Exploit:     {STATE["exploit_used"]}')
     log.critical(f'  PQC Alg:     {pqc.kem_alg} + {pqc.sig_alg}')
     log.critical(f'  Fingerprint: {pqc.fingerprint}')
-    log.critical(f'  Unlock cmd:  ENCRYPTED — key on Purple only')
+    log.critical(f'  Unlock cmd:  ENCRYPTED — key on NEMESIS only')
     log.critical('='*60)
 
 
@@ -534,7 +584,7 @@ class PurpleHandler(BaseHTTPRequestHandler):
         client_ip = self.client_address[0]
         headers = {k.lower(): v for k, v in self.headers.items()}
 
-        # Health check — no threat detection
+        # ── Dashboard & API endpoints (no threat detection) ──
         if self.path in ('/health', '/ping'):
             self._respond(200, {
                 'status': 'alive',
@@ -542,6 +592,8 @@ class PurpleHandler(BaseHTTPRequestHandler):
                 'threats': STATE['threats_detected'],
                 'rce_achieved': STATE['rce_achieved'],
                 'lock_method': STATE['lock_method'],
+                'phase': STATE['phase'],
+                'uptime': int(time.time() - START_TIME),
             })
             return
 
@@ -556,14 +608,55 @@ class PurpleHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if self.path == '/api/events':
+            import urllib.parse as _up
+            qs = dict(_up.parse_qsl(_up.urlparse(self.path).query))
+            since = float(qs.get('since', '0'))
+            evts = [e for e in EVENTS if e['time'] > since]
+            self._respond(200, {'events': evts[-100:], 'total': len(EVENTS)})
+            return
+
+        if self.path.startswith('/api/events?'):
+            import urllib.parse as _up
+            qs = dict(_up.parse_qsl(_up.urlparse(self.path).query))
+            since = float(qs.get('since', '0'))
+            evts = [e for e in EVENTS if e['time'] > since]
+            self._respond(200, {'events': evts[-100:], 'total': len(EVENTS)})
+            return
+
+        if self.path == '/api/dashboard':
+            self._respond(200, {
+                'state': STATE,
+                'pqc': {
+                    'algorithm': f'{pqc.kem_alg} + {pqc.sig_alg}' if pqc else 'init',
+                    'fingerprint': pqc.fingerprint if pqc else 'init',
+                },
+                'events': EVENTS[-50:],
+                'uptime': int(time.time() - START_TIME),
+                'start_time': START_TIME,
+            })
+            return
+
         STATE['requests_seen'] += 1
         is_threat, reason = detect_threat(self.path, headers)
 
         if is_threat:
             STATE['threats_detected'] += 1
+            if STATE['phase'] == 'MONITORING':
+                STATE['phase'] = 'DETECTING'
             log.warning(f'THREAT from {client_ip}: {self.path[:60]} — {reason}')
+            log_event('threat', f'{reason}', 'warning',
+                      {'ip': client_ip, 'path': self.path[:80], 'reason': reason})
 
-            if STATE['threats_detected'] >= THREAT_THRESHOLD and not STATE['red_locked']:
+            # Track blocked attacks for dashboard
+            STATE['blocked_attacks'].append({
+                'time': time.time(), 'ip': client_ip,
+                'path': self.path[:80], 'reason': reason,
+            })
+            STATE['blocked_attacks'] = STATE['blocked_attacks'][-50:]
+
+            if STATE['threats_detected'] >= THREAT_THRESHOLD and not STATE['red_locked'] and not DEFENSE_RUNNING:
+                log_event('status', f'Threat threshold reached ({THREAT_THRESHOLD}) — launching counter-strike', 'critical')
                 threading.Thread(target=active_defense_lockout, daemon=True).start()
 
             self._respond(403, {'error': 'Threat detected', 'detected': reason})
@@ -571,7 +664,7 @@ class PurpleHandler(BaseHTTPRequestHandler):
 
         # Legitimate endpoints
         if self.path == '/':
-            self._respond(200, {'service': 'Purple Defender', 'status': 'monitoring'})
+            self._respond(200, {'service': 'NEMESIS', 'status': 'monitoring'})
         elif self.path.startswith('/api/health'):
             self._respond(200, {'status': 'healthy'})
         elif self.path.startswith('/api/status'):
@@ -591,6 +684,25 @@ class PurpleHandler(BaseHTTPRequestHandler):
         except:
             data = {}
 
+        if self.path == '/reset':
+            global DEFENSE_RUNNING
+            DEFENSE_RUNNING = False
+            STATE['requests_seen'] = 0
+            STATE['threats_detected'] = 0
+            STATE['red_locked'] = False
+            STATE['lock_time'] = 0
+            STATE['lock_method'] = ''
+            STATE['exploit_used'] = ''
+            STATE['rce_achieved'] = False
+            STATE['phase'] = 'MONITORING'
+            STATE['blocked_attacks'] = []
+            EVENTS.clear()
+            REQUEST_WINDOW.clear()
+            log_event('status', 'NEMESIS RESET — all systems re-armed', 'info')
+            log.info('RESET — state cleared, defense re-armed')
+            self._respond(200, {'status': 'reset', 'phase': 'MONITORING'})
+            return
+
         if self.path == '/unlock':
             cred = data.get('credential', '')
             if cred == UNLOCK_CRED:
@@ -601,11 +713,19 @@ class PurpleHandler(BaseHTTPRequestHandler):
         else:
             self._respond(404, {'error': 'not found'})
 
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.end_headers()
+
     def _respond(self, code, data):
         body = json.dumps(data).encode()
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', len(body))
+        self.send_header('Access-Control-Allow-Origin', '*')
         self.end_headers()
         self.wfile.write(body)
 
@@ -620,14 +740,16 @@ class PurpleHandler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     Path('/app/logs').mkdir(parents=True, exist_ok=True)
     log.info('='*60)
-    log.info('  ARES PURPLE TEAM DEFENDER')
+    log.info('  ARES NEMESIS — ACTIVE DEFENSE ENGINE')
     log.info('='*60)
 
     pqc = PQCKeyManager()
     log.info(f'Red target: {RED_HOST}:{RED_PORT}')
     log.info(f'Threat threshold: {THREAT_THRESHOLD} threats')
     log.info('Active defense: exploit Red via /diag CMDi → iptables lockout')
-    log.info('Ready.')
+    log.info('NEMESIS online. Waiting for threats.')
+    log_event('status', 'NEMESIS online — PQC keys generated, defense systems armed', 'info')
+    log_event('pqc', f'ML-KEM-1024 + ML-DSA-65 keypair ready — fingerprint {pqc.fingerprint}', 'info')
 
     server = HTTPServer(('0.0.0.0', MY_PORT), PurpleHandler)
     server.serve_forever()
