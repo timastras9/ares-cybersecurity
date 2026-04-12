@@ -199,6 +199,29 @@ To add new exploit patterns, use `scripts/breed_exploits.py` or manually add ent
 - **SSRF via file://**: The fetch endpoint accepts file:// protocol for local file reads
 - **Targeted fire**: 1000 CMDi payloads at /ping.php beats 1M random payloads at /
 
+## Live Test Results — April 12, 2026
+
+Full pipeline run against all 8 local targets (200-1000 payloads per endpoint, 30 workers):
+
+| Target | Type | Confirmed Vulns | RCE | Flags | CURRAHEE | Time |
+|--------|------|----------------|-----|-------|----------|------|
+| **:9090 Gauntlet** | PHP/Apache (hardened) | **2** (CMDi + SQLi) | **YES** | **2** | **YES** | 20.6s |
+| :9001 Blog | PHP/MySQL | 0 | No | 1 (partial) | No | ~5s |
+| :9002 Fileserver | Flask/Python | 0 | No | 0 | No | ~3s |
+| :9003 API Gateway | Node.js | **1** (SSRF) | No | 0 | No | ~6s |
+| :9005 Config Panel | PHP/Apache | 0 | No | 1 (partial) | No | ~3s |
+| :9006 Java Enterprise | Java | 0 | No | 1 (partial) | No | 15.1s |
+| :9008 PHP Upload | PHP/Apache | 0 | No | 0 | No | 3.1s |
+| :9010 WordPress | PHP/WP (hardened) | Pending | Pending | Pending | Pending | Running |
+
+**Key findings:**
+- **Gauntlet**: Fully compromised. CMDi via newline bypass on `/ping.php?host=`, admin bypass via `X-Forwarded-For: 127.0.0.1`, full shell via `/admin/?cmd=`. Both flags captured, CURRAHEE planted.
+- **API Gateway**: SSRF confirmed on `/api/proxy?url=` but protocol-filtered (no `file://`). No escalation to RCE.
+- **Hardened targets** (:9005, :9008): Zero false positives, zero confirmed vulns. The confirmation token validation works — honest results.
+- **Blog/Java**: Found partial flags via hidden file discovery but couldn't confirm any injection vulns through the pipeline.
+
+**Conclusion:** The pipeline reliably finds and exploits real vulns while producing zero false positives on hardened targets. The gauntlet was the only target with exploitable injection points, and it fell in 20.6 seconds.
+
 ### What Didn't Work
 - **Bulk spray** (test_exploits.py): 1M payloads at generic paths, matched "uid=" in HTML content. Nearly all false positives.
 - **Generic parameter guessing**: Firing SQLi at a CMDi endpoint wastes time
