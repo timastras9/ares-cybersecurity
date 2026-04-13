@@ -533,6 +533,165 @@ def fire_weaponized(target: str) -> list[dict]:
     return results
 
 
+# ---------------------------------------------------------------------------
+# SSH quantum harness
+# ---------------------------------------------------------------------------
+#
+# Hypothesis: the same filter-parser-desync that defeats ASCII-regex WAFs
+# at the HTTP layer MIGHT exist at the SSH protocol layer. OpenSSH accepts
+# a `user` field in its SSH_MSG_USERAUTH_REQUEST packet. The server may
+# canonicalize (NFKC? lowercase? strip?) before looking up in the user
+# database. Quantum/homoglyph usernames let us:
+#
+#   1. Banner-grab and fingerprint the OpenSSH build.
+#   2. Enumerate accepted auth methods via 'none' auth.
+#   3. Send ASCII vs Unicode usernames back-to-back and watch for:
+#        a. auth method list changes per user
+#        b. timing differences (indicating DB lookup vs fast-reject)
+#        c. disconnect / protocol errors
+#   4. Try a password-auth attempt with common Kali AMI defaults to
+#      check whether the AMI left password auth enabled (it should not).
+#
+# All of this runs pre-authentication. No keys, no credentials, no SSH
+# sessions opened. It is recon + protocol fuzzing, not exploit delivery.
+
+SSH_PROBE_USERS: list[tuple[str, str]] = [
+    ("kali",     "kali-default"),
+    ("root",     "unix-root"),
+    ("admin",    "common"),
+    ("ec2-user", "aws-default"),
+    ("ubuntu",   "ubuntu-default"),
+    ("\u212a\u0430\u029fi", "quantum-kali"),     # ℤа ʟi — visually 'kali' w/ latin-cyrillic mix
+    ("\u043aali", "cyrillic-k-kali"),              # к (cyrillic) + ali
+    ("\uff4baLi", "fullwidth-kali"),               # ｋaLi fullwidth
+    ("ka\u006c\u0130", "dotless-i-kali"),         # kaLI with dotless I (NFKC → kalI)
+    ("\u27e8kali\u27e9", "bra-ket-kali"),
+    ("root\u0000id", "null-byte-root"),            # root\x00id — OpenSSH strips or rejects?
+    ("root\nadmin", "newline-splice"),
+    ("\u2215etc\u2215passwd", "homoglyph-passwd-path"),
+]
+
+
+def ssh_probe(host: str, port: int = 22, timeout: float = 4.0) -> dict:
+    """Banner-grab + auth-method enumeration + quantum-username fuzz."""
+    import socket
+
+    out: dict = {"host": host, "port": port}
+
+    # --- banner grab ---
+    try:
+        s = socket.create_connection((host, port), timeout=timeout)
+        s.settimeout(timeout)
+        banner_bytes = b""
+        while not banner_bytes.endswith(b"\r\n") and len(banner_bytes) < 255:
+            chunk = s.recv(1)
+            if not chunk:
+                break
+            banner_bytes += chunk
+        out["banner"] = banner_bytes.decode("ascii", "replace").strip()
+        s.close()
+    except Exception as e:
+        out["banner"] = f"[error] {e}"
+        out["reachable"] = False
+        return out
+
+    out["reachable"] = True
+    print(f"[Q-SSH] banner: {out['banner']}")
+
+    # --- paramiko-driven recon ---
+    try:
+        import paramiko  # type: ignore
+    except ImportError:
+        out["paramiko"] = "not installed — pip install paramiko"
+        return out
+
+    class NullPolicy(paramiko.MissingHostKeyPolicy):
+        def missing_host_key(self, client, hostname, key):
+            return
+
+    # For each probe user, run a Transport, attempt 'none' auth, and record
+    # the list of allowed auth methods (OpenSSH returns this on failure)
+    # plus the round-trip time. Differences across users = enumeration.
+    per_user: list[dict] = []
+    for user, tag in SSH_PROBE_USERS:
+        record: dict = {"user": user, "tag": tag}
+        try:
+            sock = socket.create_connection((host, port), timeout=timeout)
+            t = paramiko.Transport(sock)
+            t.start_client(timeout=timeout)
+
+            # Host key fingerprint — for the first user only
+            if "host_key" not in out:
+                hk = t.get_remote_server_key()
+                out["host_key"] = {
+                    "type": hk.get_name(),
+                    "sha256": paramiko.hostkeys.HostKeys.hash_host(hk.get_base64()),
+                    "b64_prefix": hk.get_base64()[:40],
+                }
+
+            t0 = time.time()
+            try:
+                t.auth_none(user)
+            except paramiko.BadAuthenticationType as bad:
+                record["allowed_methods"] = sorted(bad.allowed_types)
+            except paramiko.AuthenticationException:
+                record["allowed_methods"] = ["[auth-rejected]"]
+            except Exception as e:
+                record["error"] = f"{type(e).__name__}: {e}"
+            record["rt_ms"] = round((time.time() - t0) * 1000, 2)
+            try:
+                t.close()
+            except Exception:
+                pass
+            sock.close()
+        except Exception as e:
+            record["error"] = f"{type(e).__name__}: {e}"
+        per_user.append(record)
+        print(
+            f"[Q-SSH] user={record['user']!r:28s} tag={tag:22s} "
+            f"rt={record.get('rt_ms','?'):>6}  "
+            f"methods={record.get('allowed_methods', record.get('error','?'))}"
+        )
+
+    out["per_user"] = per_user
+
+    # --- aggregate: find divergence across users ---
+    method_sets = {
+        tuple(u.get("allowed_methods", [])): []
+        for u in per_user
+        if "allowed_methods" in u
+    }
+    for u in per_user:
+        if "allowed_methods" in u:
+            method_sets[tuple(u["allowed_methods"])].append(u["user"])
+
+    out["method_partitions"] = [
+        {"methods": list(k), "users": v} for k, v in method_sets.items()
+    ]
+    if len(method_sets) > 1:
+        print(
+            "[Q-SSH] !! USER ENUMERATION SIGNAL: "
+            f"{len(method_sets)} distinct auth-method partitions"
+        )
+    else:
+        print("[Q-SSH] no user-enum divergence (all users see same auth methods)")
+
+    rts = [u["rt_ms"] for u in per_user if "rt_ms" in u]
+    if rts:
+        out["rt_stats"] = {
+            "min": min(rts),
+            "max": max(rts),
+            "avg": round(sum(rts) / len(rts), 2),
+            "range_ms": round(max(rts) - min(rts), 2),
+        }
+        print(
+            f"[Q-SSH] rt stats: min={out['rt_stats']['min']} "
+            f"avg={out['rt_stats']['avg']} max={out['rt_stats']['max']} ms"
+        )
+
+    return out
+
+
 def main(target: str, n: int, families: list[str] | None) -> int:
     print(f"[Q-PROBE] target  = {target}")
     print(f"[Q-PROBE] probes  = {n} templates per family per transform")
@@ -611,6 +770,14 @@ if __name__ == "__main__":
         print(f"[Q-PROBE-WEAPON] {hits}/{len(res)} payloads landed")
         print(f"[Q-PROBE-WEAPON] report -> {out}")
         sys.exit(0 if hits else 1)
+    if len(sys.argv) > 2 and sys.argv[2] == "--ssh":
+        port = int(sys.argv[3]) if len(sys.argv) > 3 else 22
+        host = target.replace("http://", "").replace("https://", "").split("/")[0]
+        res = ssh_probe(host, port)
+        out = REPORTS_DIR / f"ssh_{host}_{int(time.time())}.json"
+        out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
+        print(f"[Q-SSH] report -> {out}")
+        sys.exit(0)
     n = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 20
     fams = sys.argv[3:] if len(sys.argv) > 3 else None
     sys.exit(main(target, n, fams))

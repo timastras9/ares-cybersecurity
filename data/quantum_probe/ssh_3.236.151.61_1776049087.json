@@ -1,0 +1,152 @@
+{
+  "host": "3.236.151.61",
+  "port": 22,
+  "banner": "SSH-2.0-OpenSSH_10.2p1 Debian-2",
+  "reachable": true,
+  "host_key": {
+    "type": "ssh-ed25519",
+    "sha256": "|1|Ol8zqKaTzAxDIQeWTD1ZgLc+1tI=|XexrO4Yqy4jbFdKQJ7DI6sG9eTU=",
+    "b64_prefix": "AAAAC3NzaC1lZDI1NTE5AAAAIH7XGGhyRL6vuH2b"
+  },
+  "per_user": [
+    {
+      "user": "kali",
+      "tag": "kali-default",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 166.33
+    },
+    {
+      "user": "root",
+      "tag": "unix-root",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 169.32
+    },
+    {
+      "user": "admin",
+      "tag": "common",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 172.52
+    },
+    {
+      "user": "ec2-user",
+      "tag": "aws-default",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 166.7
+    },
+    {
+      "user": "ubuntu",
+      "tag": "ubuntu-default",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 171.57
+    },
+    {
+      "user": "Kаʟi",
+      "tag": "quantum-kali",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 168.02
+    },
+    {
+      "user": "кali",
+      "tag": "cyrillic-k-kali",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 168.38
+    },
+    {
+      "user": "ｋaLi",
+      "tag": "fullwidth-kali",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 166.38
+    },
+    {
+      "user": "kalİ",
+      "tag": "dotless-i-kali",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 168.14
+    },
+    {
+      "user": "⟨kali⟩",
+      "tag": "bra-ket-kali",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 168.91
+    },
+    {
+      "user": "root\u0000id",
+      "tag": "null-byte-root",
+      "allowed_methods": [
+        "[auth-rejected]"
+      ],
+      "rt_ms": 168.62
+    },
+    {
+      "user": "root\nadmin",
+      "tag": "newline-splice",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 166.72
+    },
+    {
+      "user": "∕etc∕passwd",
+      "tag": "homoglyph-passwd-path",
+      "allowed_methods": [
+        "publickey"
+      ],
+      "rt_ms": 169.14
+    }
+  ],
+  "method_partitions": [
+    {
+      "methods": [
+        "publickey"
+      ],
+      "users": [
+        "kali",
+        "root",
+        "admin",
+        "ec2-user",
+        "ubuntu",
+        "Kаʟi",
+        "кali",
+        "ｋaLi",
+        "kalİ",
+        "⟨kali⟩",
+        "root\nadmin",
+        "∕etc∕passwd"
+      ]
+    },
+    {
+      "methods": [
+        "[auth-rejected]"
+      ],
+      "users": [
+        "root\u0000id"
+      ]
+    }
+  ],
+  "rt_stats": {
+    "min": 166.33,
+    "max": 172.52,
+    "avg": 168.52,
+    "range_ms": 6.19
+  }
+}
