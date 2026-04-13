@@ -1,0 +1,16 @@
+{
+  "name": "nemesis-sensor",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "NEMESIS edge detection Durable Object — per-source-IP escalation ledger (dev only, not deployed)",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "types": "wrangler types",
+    "deploy": "echo 'BLOCKED: keep in dev until Cloudflare blessing' && exit 1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250413.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.40.0"
+  }
+}

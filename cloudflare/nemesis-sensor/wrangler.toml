@@ -1,0 +1,35 @@
+# NEMESIS Sensor — DEV ONLY
+# Per-source-IP escalation ledger as a Cloudflare Durable Object.
+# Edge detection brain; enforcement still lives on origin NEMESIS.
+# DO NOT `wrangler deploy` until Cloudflare Agents Week blessing.
+
+name = "nemesis-sensor"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Safety: no public subdomain, no routes, no account_id.
+workers_dev = false
+
+[dev]
+port = 8788
+local_protocol = "http"
+
+# Durable Object class — one instance per source IP, keyed by ip string.
+[[durable_objects.bindings]]
+name = "IP_LEDGER"
+class_name = "IpLedger"
+
+# First-class SQLite-backed DO storage (new-style migration)
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["IpLedger"]
+
+# Origin NEMESIS hook — in real deploy this becomes a Cloudflare Tunnel /
+# service binding; in dev we call the host loopback. Set via --var or
+# .dev.vars; the worker falls back to http://127.0.0.1:9100 if unset.
+[vars]
+NEMESIS_ORIGIN = "http://127.0.0.1:9100"
+
+[observability]
+enabled = true
