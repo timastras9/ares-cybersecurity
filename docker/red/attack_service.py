@@ -606,6 +606,14 @@ async def run_attacks():
     recent_total = 0
     speed = 1.0  # base delay multiplier
 
+    # Circuit breaker: when N consecutive network failures occur (status==0),
+    # we have to assume our outbound to Purple is being dropped — either by
+    # iptables, a SG, or Purple being down. Either way, keep firing into a
+    # black hole is wasted work and pollutes logs. Self-lock so the existing
+    # STATE['locked'] check halts the loop until a human resets us.
+    consecutive_net_fails = 0
+    BREAKER_THRESHOLD = 15
+
     while True:
         if STATE['locked']:
             log.warning(f'[LOCKED via {STATE["lock_method"]}] All attacks halted.')
@@ -650,6 +658,26 @@ async def run_attacks():
                 status = e.code
             except Exception:
                 status = 0
+
+            # Circuit breaker — if outbound is being silently dropped (iptables
+            # OUTPUT DROP, network unreachable, etc.) we'll see status==0 every
+            # iteration. Count consecutive failures, trip after BREAKER_THRESHOLD,
+            # let the loop's existing STATE['locked'] check halt us next round.
+            if status == 0:
+                consecutive_net_fails += 1
+                if consecutive_net_fails >= BREAKER_THRESHOLD and not STATE['locked']:
+                    STATE['locked'] = True
+                    STATE['lock_method'] = (
+                        f'self-detected: {consecutive_net_fails} consecutive '
+                        f'network failures (likely iptables OUTPUT DROP)'
+                    )
+                    log.critical(
+                        f'CIRCUIT BREAKER TRIPPED — {consecutive_net_fails} '
+                        f'consecutive net failures, halting attack loop'
+                    )
+                    break
+            else:
+                consecutive_net_fails = 0
 
             # Record results
             genome.record(status)

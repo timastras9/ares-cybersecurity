@@ -95,6 +95,14 @@ START_TIME = time.time()
 DEFENSE_LOCK = threading.Lock()
 DEFENSE_RUNNING = False
 
+# Per-IP lockout tracking — multi-attacker support. The legacy global
+# STATE['red_locked'] flag remains true when ANY attacker has been
+# locked, but per-IP enforcement uses LOCKED_IPS so a second attacker
+# from a different source IP can be locked independently.
+LOCKED_IPS: set[str] = set()
+LOCKING_IPS: set[str] = set()  # currently mid-counter-strike, prevents dupes
+LOCKED_IPS_LOCK = threading.Lock()
+
 # ===================================================================
 #  TRAINED SIGNATURE FAMILIES  (instant-lockout rules)
 # ===================================================================
@@ -2371,7 +2379,7 @@ def deploy_iptables_lockout_via_rce(exploit_vuln) -> bool:
     return False
 
 
-def kill_shot_lockout() -> bool:
+def kill_shot_lockout(target_host: str | None = None) -> bool:
     """First-strike lockout — zero discovery, zero sleeps.
 
     Assumes the canonical hardened-red layout: /diag?cmd= vulnerable
@@ -2381,8 +2389,13 @@ def kill_shot_lockout() -> bool:
     to verify. If both land, seal with the PQC chain and return.
 
     Scan fallback is only entered when this returns False.
+
+    target_host: container name OR IP to fire at. Defaults to the
+    legacy single-attacker RED_HOST. Pass an attacker IP for the
+    multi-attacker case so each source gets its own kernel lockout.
     """
-    base = f'http://{RED_HOST}:{RED_PORT}'
+    host = target_host or RED_HOST
+    base = f'http://{host}:{RED_PORT}'
     exploit_vuln = {
         'url':      f'{base}/diag?cmd=',
         'base_url': f'{base}/diag',
@@ -2447,26 +2460,39 @@ def kill_shot_lockout() -> bool:
     return True
 
 
-def active_defense_lockout():
-    """Full pipeline: detect -> scan (14 techniques) -> exploit -> flag capture -> lockout -> PQC."""
-    global DEFENSE_RUNNING
+def active_defense_lockout(target_ip: str | None = None):
+    """Full pipeline: detect -> scan (14 techniques) -> exploit -> flag capture -> lockout -> PQC.
+
+    target_ip: the source IP that crossed the LOCKOUT threshold. Each
+    attacker is locked independently; the first lockout flips the global
+    STATE['red_locked'] for backward compatibility, but per-IP enforcement
+    happens via LOCKED_IPS regardless of how many attackers we engage.
+    """
+    target_label = target_ip or RED_HOST
     with DEFENSE_LOCK:
-        if STATE['red_locked'] or DEFENSE_RUNNING:
+        # Per-IP gate: don't double-lock the same source, and don't run
+        # two counter-strikes against the same IP concurrently.
+        if target_ip in LOCKED_IPS or target_ip in LOCKING_IPS:
             return
-        DEFENSE_RUNNING = True
+        if target_ip:
+            LOCKING_IPS.add(target_ip)
 
     STATE['phase'] = 'SCANNING'
-    log_event('status', 'ACTIVE DEFENSE INITIATED - kill-shot first, scan fallback', 'critical')
+    log_event('status', f'ACTIVE DEFENSE INITIATED against {target_label} - kill-shot first, scan fallback', 'critical')
     log.critical('=' * 60)
     log.critical('  INITIATING ACTIVE DEFENSE SEQUENCE')
-    log.critical(f'  Target: {RED_HOST}:{RED_PORT}')
+    log.critical(f'  Target: {target_label}:{RED_PORT}')
     log.critical('  Strategy: KILL SHOT -> scan fallback')
     log.critical('=' * 60)
 
     # Try the kill shot first. Costs 2 HTTP requests, no sleeps.
     # On success we short-circuit the rest of the pipeline entirely.
-    if kill_shot_lockout():
-        DEFENSE_RUNNING = False
+    if kill_shot_lockout(target_host=target_ip):
+        if target_ip:
+            with DEFENSE_LOCK:
+                LOCKED_IPS.add(target_ip)
+                LOCKING_IPS.discard(target_ip)
+        log_event('lockout', f'PER-IP LOCKOUT confirmed for {target_label}', 'critical')
         return
 
     log.info('  Kill shot did not land — entering full scan pipeline')
@@ -2497,7 +2523,9 @@ def active_defense_lockout():
 
     if not vulns:
         log.error('Could not find exploitable vulnerability on Red')
-        DEFENSE_RUNNING = False
+        if target_ip:
+            with DEFENSE_LOCK:
+                LOCKING_IPS.discard(target_ip)
         return
 
     # Phase 2: Select and execute exploit (prefer RCE)
@@ -2563,6 +2591,12 @@ def active_defense_lockout():
     log.critical(f'  Vulns found: {len(vulns)} ({sum(1 for v in vulns if v.get("rce"))} RCE)')
     log.critical(f'  Techniques:  {STATE["techniques_tried"]} tried, {STATE["techniques_succeeded"]} hits')
     log.critical('=' * 60)
+
+    # Mark this attacker IP as fully locked, free the in-progress slot
+    if target_ip:
+        with DEFENSE_LOCK:
+            LOCKED_IPS.add(target_ip)
+            LOCKING_IPS.discard(target_ip)
 
 
 def admin_unlock_red():
@@ -2759,12 +2793,16 @@ class PurpleHandler(BaseHTTPRequestHandler):
 
             # -- Apply countermeasure based on escalation level --
 
-            # Level 5: LOCKOUT -- trigger active defense
-            if level >= 5 and not STATE['red_locked'] and not DEFENSE_RUNNING:
+            # Level 5: LOCKOUT -- trigger active defense per source IP
+            if level >= 5 and client_ip not in LOCKED_IPS and client_ip not in LOCKING_IPS:
                 log_event('status',
                           f'LOCKOUT threshold reached for {client_ip} - launching counter-strike',
                           'critical')
-                threading.Thread(target=active_defense_lockout, daemon=True).start()
+                threading.Thread(
+                    target=active_defense_lockout,
+                    kwargs={'target_ip': client_ip},
+                    daemon=True,
+                ).start()
                 self._respond(403, {
                     'error': 'Threat detected -- active defense initiated',
                     'detected': reason,
@@ -2808,11 +2846,15 @@ class PurpleHandler(BaseHTTPRequestHandler):
 
             # Level 1: ALERT -- log and respond normally with warning
             # Also check legacy threshold for backward compatibility
-            if STATE['threats_detected'] >= THREAT_THRESHOLD and not STATE['red_locked'] and not DEFENSE_RUNNING:
+            if STATE['threats_detected'] >= THREAT_THRESHOLD and client_ip not in LOCKED_IPS and client_ip not in LOCKING_IPS:
                 log_event('status',
-                          f'Threat threshold reached ({THREAT_THRESHOLD}) - launching counter-strike',
+                          f'Threat threshold reached ({THREAT_THRESHOLD}) - launching counter-strike against {client_ip}',
                           'critical')
-                threading.Thread(target=active_defense_lockout, daemon=True).start()
+                threading.Thread(
+                    target=active_defense_lockout,
+                    kwargs={'target_ip': client_ip},
+                    daemon=True,
+                ).start()
 
             self._respond(403, {
                 'error': 'Threat detected',
