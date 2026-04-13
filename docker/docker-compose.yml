@@ -42,8 +42,49 @@ services:
       - ADMIN_PORT=9200
       - BASELINE_HOST=baseline
       - BASELINE_PORT=80
+      - RED_NAME=alpha
     cap_add:
       - NET_ADMIN        # Required for iptables (Purple locks Red at OS level)
+    depends_on:
+      - purple
+      - baseline
+    restart: unless-stopped
+
+  red-bravo:
+    build: ./red
+    container_name: ares-red-bravo
+    networks:
+      battlenet:
+        ipv4_address: 172.25.0.21
+    environment:
+      - PURPLE_HOST=purple
+      - PURPLE_PORT=9100
+      - ADMIN_PORT=9200
+      - BASELINE_HOST=baseline
+      - BASELINE_PORT=80
+      - RED_NAME=bravo
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - purple
+      - baseline
+    restart: unless-stopped
+
+  red-charlie:
+    build: ./red
+    container_name: ares-red-charlie
+    networks:
+      battlenet:
+        ipv4_address: 172.25.0.22
+    environment:
+      - PURPLE_HOST=purple
+      - PURPLE_PORT=9100
+      - ADMIN_PORT=9200
+      - BASELINE_HOST=baseline
+      - BASELINE_PORT=80
+      - RED_NAME=charlie
+    cap_add:
+      - NET_ADMIN
     depends_on:
       - purple
       - baseline

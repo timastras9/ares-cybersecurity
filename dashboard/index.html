@@ -126,6 +126,83 @@ body::after {
 }
 .btn-reset:hover { background: #ffaa0022; box-shadow: 0 0 15px #ffaa0044; }
 
+/* ═══ BATTLE CONTROLS ═══ */
+.battle-controls { display: flex; gap: 6px; }
+.battle-btn {
+  padding: 8px 16px; border-radius: 4px; cursor: pointer;
+  font-family: var(--font-display); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; background: transparent; transition: all 0.2s;
+  border: 1px solid;
+}
+.battle-btn.start { border-color: var(--green); color: var(--green); }
+.battle-btn.start:hover { background: var(--green-dim); box-shadow: 0 0 15px #00ff8844; }
+.battle-btn.end { border-color: var(--amber); color: var(--amber); }
+.battle-btn.end:hover { background: #ffaa0022; box-shadow: 0 0 15px #ffaa0044; }
+.battle-btn.reset { border-color: var(--purple); color: var(--purple); }
+.battle-btn.reset:hover { background: #8b5cf622; box-shadow: 0 0 15px #8b5cf644; }
+.battle-btn:disabled { opacity: 0.4; cursor: wait; }
+
+/* ═══ MULTI-ATTACKER TOPOLOGY ═══ */
+.attacker-row {
+  display: flex; gap: 12px; justify-content: center; align-items: stretch;
+  margin-top: 12px; flex-wrap: wrap;
+}
+.attacker-card {
+  flex: 1; min-width: 130px; max-width: 180px;
+  padding: 12px 14px; border: 1px solid var(--red); border-radius: 4px;
+  background: linear-gradient(135deg, #1a0a0e, #2d0d1f);
+  text-align: center; position: relative; transition: all 0.3s;
+}
+.attacker-card.locked { border-color: #660022; opacity: 0.5; box-shadow: none; }
+.attacker-card.offline { border-color: var(--dim); opacity: 0.3; background: #050810; }
+.attacker-card.active { box-shadow: var(--glow-red); animation: attackerPulse 2s ease-in-out infinite; }
+@keyframes attackerPulse { 0%, 100% { box-shadow: 0 0 15px #ff004433; } 50% { box-shadow: 0 0 30px #ff004466; } }
+.attacker-card .att-name {
+  font-family: var(--font-display); font-size: 12px; font-weight: 900;
+  color: var(--red); letter-spacing: 2px; margin-bottom: 4px;
+}
+.attacker-card.locked .att-name { color: #660022; }
+.attacker-card.offline .att-name { color: var(--dim); }
+.attacker-card .att-ip { font-size: 9px; color: var(--dim); letter-spacing: 1px; margin-bottom: 8px; }
+.attacker-card .att-stats { display: flex; justify-content: space-around; }
+.attacker-card .att-stat-val {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--amber);
+}
+.attacker-card .att-stat-lbl {
+  font-size: 8px; letter-spacing: 1px; color: var(--dim); margin-top: 2px;
+}
+.attacker-card .att-tier {
+  margin-top: 6px; font-size: 8px; letter-spacing: 2px;
+  padding: 2px 6px; border-radius: 2px; display: inline-block;
+}
+.att-tier.NONE     { color: var(--dim);   border: 1px solid var(--panel-border); }
+.att-tier.WATCH    { color: var(--cyan);  border: 1px solid var(--cyan); }
+.att-tier.SUSPECT  { color: var(--amber); border: 1px solid var(--amber); }
+.att-tier.HOSTILE  { color: var(--red);   border: 1px solid var(--red); }
+.att-tier.LOCKOUT  { color: #fff;         background: var(--red); border: 1px solid var(--red); }
+
+/* Big battle status badge — front-and-center on LIVE tab */
+.battle-status-card {
+  padding: 16px 20px; border-radius: 4px; border: 1px solid var(--panel-border);
+  background: var(--panel); display: flex; align-items: center; gap: 16px;
+}
+.battle-status-card .label {
+  font-family: var(--font-display); font-size: 10px; letter-spacing: 3px; color: var(--dim);
+}
+.battle-status-card .badge {
+  font-family: var(--font-display); font-size: 24px; font-weight: 900;
+  letter-spacing: 4px; padding: 6px 16px; border: 2px solid; border-radius: 4px;
+}
+.battle-status-card .badge.NOT-STARTED { color: var(--dim); border-color: var(--dim); }
+.battle-status-card .badge.RUNNING     { color: var(--amber); border-color: var(--amber); animation: alertPulse 1.5s infinite; }
+.battle-status-card .badge.LOCKED      { color: var(--red); border-color: var(--red); box-shadow: var(--glow-red); }
+.battle-status-card .badge.MONITORING  { color: var(--cyan); border-color: var(--cyan); }
+.battle-status-card .meta {
+  margin-left: auto; display: flex; gap: 18px; font-size: 11px;
+}
+.battle-status-card .meta b { font-family: var(--font-display); color: var(--cyan); font-size: 14px; }
+.battle-status-card .meta span { color: var(--dim); display: block; font-size: 9px; letter-spacing: 1px; margin-top: 2px; }
+
 /* ═══ TABS ═══ */
 .tabs {
   display: flex; gap: 4px; padding: 0 8px;
@@ -523,7 +600,11 @@ body::after {
       <div class="header-subtitle">ACTIVE CYBER DEFENSE SYSTEM &mdash; ARES / DARPA</div>
     </div>
     <div class="header-status">
-      <button class="btn-reset" onclick="resetBattle()">RESET BATTLE</button>
+      <div class="battle-controls">
+        <button class="battle-btn start" id="btnStart" onclick="battleAction('start')">START</button>
+        <button class="battle-btn end"   id="btnEnd"   onclick="battleAction('end')">END</button>
+        <button class="battle-btn reset" id="btnReset" onclick="battleAction('reset')">RESET</button>
+      </div>
       <div class="uptime" id="uptime">UPTIME 00:00:00</div>
       <div class="status-badge online" id="statusBadge">
         <div class="status-dot green" id="statusDot"></div>
@@ -543,43 +624,40 @@ body::after {
 
   <!-- LIVE BATTLE VIEW -->
   <div class="main tab-view active" id="view-live">
-    <!-- Left: Topology -->
+    <!-- Left: Topology + Status -->
     <div class="panel">
-      <div class="panel-header"><div class="icon">N</div>NETWORK TOPOLOGY</div>
-      <div class="panel-body topo-canvas">
-        <div class="radar">
-          <div class="radar-ring" style="width:80px;height:80px;"></div>
-          <div class="radar-ring" style="width:120px;height:120px;"></div>
-          <div class="radar-ring" style="width:160px;height:160px;"></div>
+      <div class="panel-header"><div class="icon">N</div>BATTLEFIELD</div>
+      <div class="panel-body" style="padding:14px;">
+        <div class="battle-status-card">
+          <div>
+            <div class="label">STATUS</div>
+            <div class="badge NOT-STARTED" id="bigBadge">NOT STARTED</div>
+          </div>
+          <div class="meta">
+            <div><b id="bigAttackers">0/3</b><span>ATTACKERS</span></div>
+            <div><b id="bigThreats">0</b><span>THREATS</span></div>
+            <div><b id="bigBlocked">0</b><span>BLOCKED</span></div>
+          </div>
         </div>
-        <div class="node node-nemesis" id="nodeNemesis">
+
+        <div class="node node-nemesis" id="nodeNemesis" style="margin:18px auto 0;">
           <div class="node-label">NEMESIS</div>
           <div class="node-detail">ACTIVE DEFENDER</div>
           <div class="node-detail" style="margin-top:4px;color:var(--cyan);" id="nemesisPhase">MONITORING</div>
         </div>
-        <div class="connection"><div class="connection-line" id="connLine"></div></div>
-        <div class="node node-red" id="nodeRed">
-          <div class="node-label">RED TEAM</div>
-          <div class="node-detail">ATTACKER</div>
-          <div class="node-detail" style="margin-top:4px;" id="redStatus">WAITING</div>
+
+        <div class="attacker-row" id="attackerRow">
+          <!-- attacker cards rendered by JS -->
         </div>
-      </div>
-      <div class="topo-stats">
-        <div class="topo-stat">
-          <div class="topo-stat-value" style="color:var(--red);" id="threatCount">0</div>
-          <div class="topo-stat-label">THREATS</div>
-        </div>
-        <div class="topo-stat">
-          <div class="topo-stat-value" style="color:var(--green);" id="blockCount">0</div>
-          <div class="topo-stat-label">BLOCKED</div>
-        </div>
-        <div class="topo-stat">
-          <div class="topo-stat-value" style="color:var(--amber);" id="redAttacks">0</div>
-          <div class="topo-stat-label">RED ATTACKS</div>
-        </div>
-        <div class="topo-stat">
-          <div class="topo-stat-value" style="color:var(--cyan);" id="requestCount">0</div>
-          <div class="topo-stat-label">REQUESTS</div>
+
+        <!-- Hidden legacy elements kept so existing poll() doesn't crash -->
+        <div style="display:none;">
+          <div id="connLine"></div>
+          <div id="nodeRed"><div id="redStatus"></div></div>
+          <div id="threatCount">0</div>
+          <div id="blockCount">0</div>
+          <div id="redAttacks">0</div>
+          <div id="requestCount">0</div>
         </div>
       </div>
     </div>
@@ -971,44 +1049,96 @@ async function poll() {
   }
 }
 
-async function resetBattle() {
-  const btn = document.querySelector('.btn-reset');
-  btn.textContent = 'RESETTING...';
+// ═══ BATTLE CONTROLS (Start / End / Reset) ═══
+const BATTLE_LABELS = { start: 'STARTING…', end: 'ENDING…', reset: 'RESETTING…' };
+
+async function battleAction(action) {
+  const btn = $('btn' + action[0].toUpperCase() + action.slice(1));
+  const orig = btn.textContent;
   btn.disabled = true;
-  btn.style.opacity = '0.5';
+  btn.textContent = BATTLE_LABELS[action];
 
-  // Clear dashboard immediately
-  seenEvents.clear();
-  prevPhase = '';
-  lockoutShown = false;
-  $('feed').innerHTML = '';
-  $('lockoutOverlay').classList.remove('show');
-  $('rceStatus').textContent='NEGATIVE'; $('rceStatus').style.color='var(--dim)';
-  $('lockStatus').textContent='NEGATIVE'; $('lockStatus').style.color='var(--dim)';
-  $('lockMethod').textContent='\u2014'; $('lockMethod').style.color='var(--dim)';
-  $('exploitPath').textContent='\u2014'; $('exploitPath').style.color='var(--dim)';
-  $('redIntelStatus').textContent='OFFLINE'; $('redIntelStatus').style.color='var(--dim)';
-  $('redAttacks').textContent='0';
-  $('redIntelAttacks').textContent='0';
-  $('threatCount').textContent='0';
-  $('blockCount').textContent='0';
-  $('requestCount').textContent='0';
+  if (action === 'reset' || action === 'start') {
+    seenEvents.clear();
+    lockoutShown = false;
+    $('feed').innerHTML = '';
+    $('lockoutOverlay').classList.remove('show');
+  }
+  addFeed({time:Date.now()/1000, type:'status',
+           message:`BATTLE ${action.toUpperCase()} — sending command to NEMESIS swarm...`,
+           severity:'info'});
 
-  addFeed({time:Date.now()/1000, type:'status', message:'RESETTING — NEMESIS re-arming, Red container recreating...', severity:'info'});
-
-  // Call server to reset NEMESIS + recreate Red container
   try {
-    await fetch('/api/reset-battle', {method:'POST'});
-    addFeed({time:Date.now()/1000, type:'status', message:'BATTLE STARTED — Red is online, NEMESIS armed and waiting', severity:'info'});
-  } catch {
-    // Fallback: direct reset if not using serve.py
-    try { await fetch(NEMESIS+'/reset', {method:'POST'}); } catch {}
-    addFeed({time:Date.now()/1000, type:'status', message:'NEMESIS reset — run: docker compose up -d --force-recreate red', severity:'info'});
+    const r = await fetch('/api/battle/' + action, {method:'POST'});
+    const data = await r.json();
+    if (data.error) {
+      addFeed({time:Date.now()/1000, type:'status',
+               message:'BATTLE ' + action.toUpperCase() + ' FAILED — ' + data.error,
+               severity:'error'});
+    } else {
+      renderBattleState(data);
+      addFeed({time:Date.now()/1000, type:'status',
+               message:`BATTLE ${data.badge || 'UPDATED'} — ${data.attackers_running}/${data.attackers_total} attackers online`,
+               severity:'info'});
+    }
+  } catch (e) {
+    addFeed({time:Date.now()/1000, type:'status',
+             message:'BATTLE ' + action.toUpperCase() + ' ERROR — ' + e.message,
+             severity:'error'});
   }
 
-  btn.textContent = 'RESET BATTLE';
   btn.disabled = false;
-  btn.style.opacity = '1';
+  btn.textContent = orig;
+  // Refresh attacker view
+  pollAttackers();
+}
+
+function renderBattleState(s) {
+  if (!s) return;
+  const badge = $('bigBadge');
+  const cls = (s.badge || 'NOT-STARTED').replace(/\s+/g, '-');
+  badge.className = 'badge ' + cls;
+  badge.textContent = s.badge || 'NOT STARTED';
+  $('bigAttackers').textContent = (s.attackers_running ?? 0) + '/' + (s.attackers_total ?? 0);
+  $('bigThreats').textContent  = s.threats_detected ?? 0;
+  $('bigBlocked').textContent  = s.requests_seen ?? 0;
+}
+
+async function pollBattleState() {
+  try {
+    const r = await fetch('/api/battle/state');
+    if (r.ok) renderBattleState(await r.json());
+  } catch {}
+}
+
+async function pollAttackers() {
+  try {
+    const r = await fetch('/api/attackers');
+    if (!r.ok) return;
+    const data = await r.json();
+    const row = $('attackerRow');
+    if (!row) return;
+    row.innerHTML = (data.attackers || []).map(a => {
+      const cls = !a.running ? 'offline' : (a.tier === 'LOCKOUT' ? 'locked' : 'active');
+      return `
+        <div class="attacker-card ${cls}">
+          <div class="att-name">${a.name.toUpperCase()}</div>
+          <div class="att-ip">${a.ip}</div>
+          <div class="att-stats">
+            <div>
+              <div class="att-stat-val">${a.count}</div>
+              <div class="att-stat-lbl">PROBES</div>
+            </div>
+            <div>
+              <div class="att-stat-val">${a.level}</div>
+              <div class="att-stat-lbl">LEVEL</div>
+            </div>
+          </div>
+          <div class="att-tier ${a.tier}">${a.tier}</div>
+        </div>
+      `;
+    }).join('');
+  } catch {}
 }
 
 // ═══ TABS ═══
@@ -1274,7 +1404,11 @@ switchTab = function(name) {
 
 addFeed({time:Date.now()/1000, type:'status', message:'Dashboard connected — polling NEMESIS...', severity:'info'});
 poll();
+pollBattleState();
+pollAttackers();
 setInterval(poll, POLL_MS);
+setInterval(pollBattleState, 2000);
+setInterval(pollAttackers, 2500);
 </script>
 </body>
 </html>

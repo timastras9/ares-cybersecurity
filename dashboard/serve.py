@@ -21,6 +21,15 @@ COMPOSE_FILE = PROJECT_ROOT / 'docker' / 'docker-compose.yml'
 QUANTUM_REPORTS = PROJECT_ROOT / 'data' / 'quantum_probe'
 QUANTUM_PROBE = PROJECT_ROOT / 'scripts' / 'quantum_symbol_probe.py'
 
+# Multi-attacker roster: container_name -> friendly name + IP that NEMESIS
+# will see in /api/escalation. Keep these aligned with docker-compose.yml.
+ATTACKERS = [
+    {'name': 'alpha',   'container': 'ares-red',         'ip': '172.25.0.20'},
+    {'name': 'bravo',   'container': 'ares-red-bravo',   'ip': '172.25.0.21'},
+    {'name': 'charlie', 'container': 'ares-red-charlie', 'ip': '172.25.0.22'},
+]
+NEMESIS_URL = 'http://localhost:9100'
+
 # Range targets — name, host, port, description
 RANGE_TARGETS = [
     ('hardened-gauntlet', '127.0.0.1', 9090, 'WAF + eval gadget — 14/14 quantum landing'),
@@ -50,6 +59,12 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path == '/api/range/status':
             self._range_status()
+            return
+        if self.path == '/api/attackers':
+            self._attackers()
+            return
+        if self.path == '/api/battle/state':
+            self._battle_state()
             return
         return super().do_GET()
 
@@ -85,54 +100,141 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             targets.append({'name': name, 'port': port, 'desc': desc, 'up': up})
         self._json_respond(200, {'targets': targets, 'ts': int(time.time())})
 
+    def _docker_running(self, container: str) -> bool:
+        try:
+            r = subprocess.run(
+                ['docker', 'inspect', '-f', '{{.State.Running}}', container],
+                capture_output=True, text=True, timeout=4)
+            return r.returncode == 0 and r.stdout.strip() == 'true'
+        except Exception:
+            return False
+
+    def _fetch_nemesis_dashboard(self) -> dict | None:
+        try:
+            import urllib.request
+            with urllib.request.urlopen(f'{NEMESIS_URL}/api/dashboard', timeout=2) as r:
+                return json.loads(r.read())
+        except Exception:
+            return None
+
+    def _attackers(self):
+        """Per-attacker view: container state + NEMESIS escalation by IP."""
+        try:
+            import urllib.request
+            esc = {}
+            try:
+                with urllib.request.urlopen(f'{NEMESIS_URL}/api/escalation', timeout=2) as r:
+                    esc = json.loads(r.read()).get('escalation_levels', {})
+            except Exception:
+                pass
+
+            roster = []
+            for a in ATTACKERS:
+                running = self._docker_running(a['container'])
+                stats = esc.get(a['ip'], {})
+                roster.append({
+                    'name': a['name'],
+                    'container': a['container'],
+                    'ip': a['ip'],
+                    'running': running,
+                    'count': stats.get('count', 0),
+                    'level': stats.get('level', 0),
+                    'tier': stats.get('tier', 'NONE'),
+                })
+            self._json_respond(200, {'attackers': roster, 'ts': int(time.time())})
+        except Exception as e:
+            self._json_respond(500, {'error': str(e)})
+
+    def _battle_state(self):
+        """One-shot battle status the dashboard header reads."""
+        try:
+            d = self._fetch_nemesis_dashboard() or {}
+            state = d.get('state', {})
+            running_count = sum(1 for a in ATTACKERS if self._docker_running(a['container']))
+            phase = state.get('phase', 'UNKNOWN')
+
+            if running_count == 0:
+                badge = 'NOT STARTED'
+            elif state.get('red_locked'):
+                badge = 'LOCKED'
+            elif phase in ('MONITORING', 'DETECTED', 'SCANNING', 'EXPLOITING'):
+                badge = 'RUNNING'
+            else:
+                badge = phase
+
+            self._json_respond(200, {
+                'badge': badge,
+                'phase': phase,
+                'attackers_running': running_count,
+                'attackers_total': len(ATTACKERS),
+                'red_locked': bool(state.get('red_locked')),
+                'requests_seen': state.get('requests_seen', 0),
+                'threats_detected': state.get('threats_detected', 0),
+            })
+        except Exception as e:
+            self._json_respond(500, {'error': str(e)})
+
     def do_POST(self):
         if self.path == '/api/quantum/run':
             self._quantum_run()
             return
-        if self.path == '/api/reset-battle':
-            print('[DASHBOARD] === RESET BATTLE ===', flush=True)
-            try:
-                # Kill BOTH containers so the docker network is rebuilt fresh.
-                # Recreating only Red leaves a broken bridge between containers.
-                print('[DASHBOARD] Killing both containers...', flush=True)
-                subprocess.run(['docker', 'rm', '-f', 'nemesis', 'ares-red'],
-                               capture_output=True, text=True, timeout=20)
-
-                # Bring up both via compose — fresh network, fresh state
-                print('[DASHBOARD] Starting fresh containers...', flush=True)
-                result = subprocess.run(
-                    ['docker', 'compose', '-f', str(COMPOSE_FILE), 'up', '-d'],
-                    capture_output=True, text=True, timeout=45,
-                )
-                print(f'[DASHBOARD] {result.stdout.strip()}', flush=True)
-                if result.stderr:
-                    for line in result.stderr.strip().split('\n'):
-                        if 'obsolete' not in line and 'orphan' not in line:
-                            print(f'[DASHBOARD] {line}', flush=True)
-
-                # Wait for NEMESIS to be ready (PQC keygen takes a few seconds)
-                import urllib.request, urllib.error
-                for _ in range(30):
-                    try:
-                        urllib.request.urlopen('http://localhost:9100/health', timeout=1)
-                        print('[DASHBOARD] NEMESIS online', flush=True)
-                        break
-                    except Exception:
-                        import time as _t
-                        _t.sleep(0.5)
-
-                self._json_respond(200, {
-                    'status': 'ok',
-                    'nemesis': 'recreated',
-                    'red': 'recreated',
-                    'message': 'Both containers fresh — battle starting',
-                })
-            except Exception as e:
-                print(f'[DASHBOARD] Error: {e}', flush=True)
-                self._json_respond(500, {'error': str(e)})
+        if self.path == '/api/battle/start':
+            self._battle_action('start')
+            return
+        if self.path == '/api/battle/end':
+            self._battle_action('end')
+            return
+        if self.path == '/api/battle/reset' or self.path == '/api/reset-battle':
+            self._battle_action('reset')
             return
 
         self._json_respond(404, {'error': 'not found'})
+
+    def _battle_action(self, action: str):
+        """Unified START / END / RESET battle handler.
+
+        START : compose up -d (NEMESIS + all attackers, fresh)
+        END   : docker stop on every attacker (NEMESIS keeps running)
+        RESET : docker rm -f the entire stack, then compose up -d
+        """
+        print(f'[DASHBOARD] === BATTLE {action.upper()} ===', flush=True)
+        try:
+            if action == 'reset':
+                names = ['nemesis'] + [a['container'] for a in ATTACKERS]
+                subprocess.run(['docker', 'rm', '-f', *names],
+                               capture_output=True, text=True, timeout=30)
+
+            if action in ('start', 'reset'):
+                result = subprocess.run(
+                    ['docker', 'compose', '-f', str(COMPOSE_FILE), 'up', '-d'],
+                    capture_output=True, text=True, timeout=60)
+                for line in (result.stdout + result.stderr).strip().split('\n'):
+                    if line and 'obsolete' not in line and 'orphan' not in line:
+                        print(f'[DASHBOARD] {line}', flush=True)
+
+                # Wait for NEMESIS HTTP to come up
+                import urllib.request
+                for _ in range(40):
+                    try:
+                        urllib.request.urlopen(f'{NEMESIS_URL}/api/health', timeout=1)
+                        print('[DASHBOARD] NEMESIS online', flush=True)
+                        break
+                    except Exception:
+                        time.sleep(0.5)
+
+            if action == 'end':
+                names = [a['container'] for a in ATTACKERS]
+                subprocess.run(['docker', 'stop', *names],
+                               capture_output=True, text=True, timeout=30)
+                print(f'[DASHBOARD] stopped attackers: {names}', flush=True)
+
+            # Return current state so the UI updates immediately
+            self._battle_state()
+        except subprocess.TimeoutExpired:
+            self._json_respond(500, {'error': f'{action} timed out'})
+        except Exception as e:
+            print(f'[DASHBOARD] battle {action} error: {e}', flush=True)
+            self._json_respond(500, {'error': str(e)})
 
     def _quantum_run(self):
         """Run the quantum probe in --weaponize mode against the requested target."""
