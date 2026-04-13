@@ -120,15 +120,27 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
 
     def _attackers(self):
         """Per-attacker view: container state + NEMESIS escalation by IP
-        + edge sensor (Cloudflare Worker) ledger by IP."""
+        + edge sensor (Cloudflare Worker) ledger by IP
+        + NEMESIS LOCKED_IPS set (captures IPs locked via sensor dispatch)."""
         try:
             import urllib.request
 
-            # Origin (self-hosted NEMESIS) escalation dict
+            # Origin (self-hosted NEMESIS) escalation dict — only populated
+            # by direct HTTP requests hitting NEMESIS's detect_threat loop.
             esc = {}
             try:
                 with urllib.request.urlopen(f'{NEMESIS_URL}/api/escalation', timeout=2) as r:
                     esc = json.loads(r.read()).get('escalation_levels', {})
+            except Exception:
+                pass
+
+            # NEMESIS LOCKED_IPS set — captures IPs locked via EITHER the
+            # native detection path OR the edge sensor dispatch path. This
+            # is the source of truth for "is the kernel DROP rule installed".
+            locked_ips: set[str] = set()
+            try:
+                with urllib.request.urlopen(f'{NEMESIS_URL}/api/locked-ips', timeout=2) as r:
+                    locked_ips = set(json.loads(r.read()).get('locked', []))
             except Exception:
                 pass
 
@@ -151,6 +163,16 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
                 edge = _sensor_status(a['ip'])
                 if edge:
                     sensor_reachable = True
+
+                # Origin tier is the max of "escalation dict tier" and
+                # "is in LOCKED_IPS". If NEMESIS has a kernel DROP rule
+                # installed for this IP, the card must show LOCKOUT
+                # regardless of whether the detection came from direct
+                # HTTP traffic or from a sensor dispatch.
+                escalation_tier = stats.get('tier', 'NONE')
+                kernel_locked = a['ip'] in locked_ips
+                origin_tier = 'LOCKOUT' if kernel_locked else escalation_tier
+
                 roster.append({
                     'name': a['name'],
                     'container': a['container'],
@@ -159,7 +181,9 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
                     # Origin (NEMESIS) side
                     'count': stats.get('count', 0),
                     'level': stats.get('level', 0),
-                    'tier': stats.get('tier', 'NONE'),
+                    'tier': origin_tier,
+                    'escalation_tier': escalation_tier,
+                    'kernel_locked': kernel_locked,
                     # Edge (sensor DO) side
                     'edge_tier': edge.get('tier', 'NONE'),
                     'edge_peak_score': edge.get('peak_score', 0),

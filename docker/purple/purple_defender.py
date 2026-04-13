@@ -2744,6 +2744,21 @@ class PurpleHandler(BaseHTTPRequestHandler):
             self._respond(200, stats_snapshot)
             return
 
+        if self.path == '/api/locked-ips':
+            # Expose the per-IP lockout state so the dashboard can show
+            # which attackers have an active kernel DROP rule regardless
+            # of how they got there (direct HTTP detection OR edge
+            # sensor dispatch via /api/sensor-lockout).
+            with DEFENSE_LOCK:
+                locked = sorted(LOCKED_IPS)
+                locking = sorted(LOCKING_IPS)
+            self._respond(200, {
+                'locked': locked,
+                'locking': locking,
+                'count': len(locked),
+            })
+            return
+
         # -- Threat detection on all other requests --
         STATE['requests_seen'] += 1
         is_threat, reason, tier, confidence = detect_threat(self.path, headers, client_ip)
