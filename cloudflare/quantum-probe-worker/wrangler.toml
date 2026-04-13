@@ -1,0 +1,23 @@
+# NEMESIS Quantum Probe Worker — DEV ONLY
+# Mirrors scripts/quantum_symbol_probe.py --weaponize at the edge.
+# DO NOT `wrangler deploy` until Cloudflare Agents Week blessing.
+
+name = "nemesis-quantum-probe"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Safety: the workers.dev subdomain is disabled so a stray deploy
+# wouldn't expose a public URL. Routes and custom domains left
+# empty intentionally until we get the Agents Week go-ahead.
+workers_dev = false
+
+# Local dev: http://127.0.0.1:8787
+# No routes, no kv, no durable objects — pure stateless HTTP worker.
+# Outbound HTTP is the only egress the probe needs.
+[dev]
+port = 8787
+local_protocol = "http"
+
+[observability]
+enabled = true
