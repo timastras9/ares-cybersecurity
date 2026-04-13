@@ -28,8 +28,15 @@ new_sqlite_classes = ["IpLedger"]
 # Origin NEMESIS hook — in real deploy this becomes a Cloudflare Tunnel /
 # service binding; in dev we call the host loopback. Set via --var or
 # .dev.vars; the worker falls back to http://127.0.0.1:9100 if unset.
+#
+# NEMESIS_SENSOR_TOKEN is the shared secret for the /api/sensor-lockout
+# hook. It's declared here as a non-secret default for dev only. Rotate
+# and move to a secret binding (`wrangler secret put`) before any real
+# deploy — this default is matched on the origin side via docker-compose
+# env substitution.
 [vars]
 NEMESIS_ORIGIN = "http://127.0.0.1:9100"
+NEMESIS_SENSOR_TOKEN = "dev-sensor-currahee-2026"
 
 [observability]
 enabled = true

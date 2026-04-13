@@ -2939,6 +2939,69 @@ class PurpleHandler(BaseHTTPRequestHandler):
                 self._respond(403, {'error': 'invalid credential'})
             return
 
+        # Edge sensor → origin enforcement hook. Called by
+        # cloudflare/nemesis-sensor's IpLedger DO when an IP reaches
+        # the LOCKOUT tier at the edge. Parses the attacker IP from the
+        # payload, adds it to LOCKED_IPS, and spawns the active defense
+        # thread against that specific IP. Idempotent — a second call
+        # for an already-locked IP returns 409.
+        #
+        # Auth: bearer token from NEMESIS_SENSOR_TOKEN env var. In real
+        # deploy the edge→origin leg rides a Cloudflare Tunnel so the
+        # channel is already authenticated; the token is belt-and-braces
+        # for dev where loopback is the only transport.
+        if self.path == '/api/sensor-lockout':
+            expected_token = os.environ.get('NEMESIS_SENSOR_TOKEN', '').strip()
+            auth = self.headers.get('Authorization', '')
+            provided = auth[7:] if auth.startswith('Bearer ') else ''
+            if expected_token and provided != expected_token:
+                self._respond(401, {'error': 'invalid sensor token'})
+                return
+
+            target_ip = (data.get('ip') or '').strip()
+            if not target_ip:
+                self._respond(400, {'error': 'missing ip'})
+                return
+
+            with DEFENSE_LOCK:
+                already_locked = target_ip in LOCKED_IPS
+                already_locking = target_ip in LOCKING_IPS
+
+            if already_locked:
+                self._respond(409, {
+                    'status': 'already_locked',
+                    'ip': target_ip,
+                })
+                return
+            if already_locking:
+                self._respond(202, {
+                    'status': 'lockout_in_progress',
+                    'ip': target_ip,
+                })
+                return
+
+            peak = float(data.get('peak_score') or 0)
+            matched = data.get('matched_rules') or []
+            source = data.get('source') or 'nemesis-sensor-edge'
+
+            log_event(
+                'status',
+                f'SENSOR DISPATCH from {source} — IP {target_ip} peak={peak:.2f} '
+                f'rules={len(matched)} — launching counter-strike',
+                'critical',
+            )
+            threading.Thread(
+                target=active_defense_lockout,
+                kwargs={'target_ip': target_ip},
+                daemon=True,
+            ).start()
+            self._respond(200, {
+                'status': 'dispatched',
+                'ip': target_ip,
+                'source': source,
+            })
+            return
+
         self._respond(404, {'error': 'not found'})
 
     def do_OPTIONS(self):

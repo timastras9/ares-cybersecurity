@@ -23,6 +23,11 @@ services:
       - PURPLE_PORT=9100
       - THREAT_THRESHOLD=15
       - UNLOCK_KEY=CURRAHEE-DARPA-2026
+      # Shared secret for the edge→origin /api/sensor-lockout hook.
+      # In real deploy this is injected by the Cloudflare Tunnel
+      # configuration and never committed. In dev it's a static string
+      # mirrored in cloudflare/nemesis-sensor/.dev.vars (gitignored).
+      - NEMESIS_SENSOR_TOKEN=${NEMESIS_SENSOR_TOKEN:-dev-sensor-currahee-2026}
     volumes:
       - ../../.env:/app/.env:ro   # Mount API key for AI-assisted exploit gen
       - ../data/defense_rules:/app/defense_rules:ro   # Trained signature families (instant-lockout rules)

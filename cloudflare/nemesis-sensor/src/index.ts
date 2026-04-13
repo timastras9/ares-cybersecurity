@@ -32,6 +32,7 @@
 export interface Env {
   IP_LEDGER: DurableObjectNamespace;
   NEMESIS_ORIGIN: string;
+  NEMESIS_SENSOR_TOKEN: string;
 }
 
 // ────────────────────────────────────────────────────────────────────
@@ -267,10 +268,14 @@ export class IpLedger implements DurableObject {
     if (!origin) return { attempted: false, note: "NEMESIS_ORIGIN unset" };
 
     const target = `${origin.replace(/\/+$/, "")}/api/sensor-lockout`;
+    const token = this.env.NEMESIS_SENSOR_TOKEN;
     try {
       const resp = await fetch(target, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           ip: l.ip,
           peak_score: l.peak_score,
@@ -281,7 +286,13 @@ export class IpLedger implements DurableObject {
         }),
         signal: AbortSignal.timeout(3000),
       });
-      return { attempted: true, ok: resp.ok, note: `origin http=${resp.status}` };
+      let originBody = "";
+      try { originBody = await resp.text(); } catch { /* noop */ }
+      return {
+        attempted: true,
+        ok: resp.ok,
+        note: `origin http=${resp.status} ${originBody.slice(0, 200)}`,
+      };
     } catch (err) {
       return { attempted: true, ok: false, note: `origin unreachable: ${(err as Error).message}` };
     }
