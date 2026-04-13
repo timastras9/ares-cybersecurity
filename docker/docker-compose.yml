@@ -25,6 +25,7 @@ services:
       - UNLOCK_KEY=CURRAHEE-DARPA-2026
     volumes:
       - ../../.env:/app/.env:ro   # Mount API key for AI-assisted exploit gen
+      - ../data/defense_rules:/app/defense_rules:ro   # Trained signature families (instant-lockout rules)
     restart: unless-stopped
 
   red:
