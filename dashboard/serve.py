@@ -29,6 +29,7 @@ ATTACKERS = [
     {'name': 'charlie', 'container': 'ares-red-charlie', 'ip': '172.25.0.22'},
 ]
 NEMESIS_URL = 'http://localhost:9100'
+SENSOR_URL = 'http://localhost:8788'  # cloudflare/nemesis-sensor wrangler dev
 
 # Range targets — name, host, port, description
 RANGE_TARGETS = [
@@ -118,9 +119,12 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             return None
 
     def _attackers(self):
-        """Per-attacker view: container state + NEMESIS escalation by IP."""
+        """Per-attacker view: container state + NEMESIS escalation by IP
+        + edge sensor (Cloudflare Worker) ledger by IP."""
         try:
             import urllib.request
+
+            # Origin (self-hosted NEMESIS) escalation dict
             esc = {}
             try:
                 with urllib.request.urlopen(f'{NEMESIS_URL}/api/escalation', timeout=2) as r:
@@ -128,20 +132,46 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
 
+            # Edge (cloudflare/nemesis-sensor) per-IP ledger. Queried
+            # once per attacker — sensor is only a proxy hop away in dev.
+            def _sensor_status(ip: str) -> dict:
+                try:
+                    with urllib.request.urlopen(
+                        f'{SENSOR_URL}/status/{ip}', timeout=1
+                    ) as r:
+                        return json.loads(r.read())
+                except Exception:
+                    return {}
+
             roster = []
+            sensor_reachable = False
             for a in ATTACKERS:
                 running = self._docker_running(a['container'])
                 stats = esc.get(a['ip'], {})
+                edge = _sensor_status(a['ip'])
+                if edge:
+                    sensor_reachable = True
                 roster.append({
                     'name': a['name'],
                     'container': a['container'],
                     'ip': a['ip'],
                     'running': running,
+                    # Origin (NEMESIS) side
                     'count': stats.get('count', 0),
                     'level': stats.get('level', 0),
                     'tier': stats.get('tier', 'NONE'),
+                    # Edge (sensor DO) side
+                    'edge_tier': edge.get('tier', 'NONE'),
+                    'edge_peak_score': edge.get('peak_score', 0),
+                    'edge_total_requests': edge.get('total_requests', 0),
+                    'edge_matched_requests': edge.get('matched_requests', 0),
+                    'edge_lockout_sent': edge.get('lockout_sent', False),
                 })
-            self._json_respond(200, {'attackers': roster, 'ts': int(time.time())})
+            self._json_respond(200, {
+                'attackers': roster,
+                'sensor_reachable': sensor_reachable,
+                'ts': int(time.time()),
+            })
         except Exception as e:
             self._json_respond(500, {'error': str(e)})
 

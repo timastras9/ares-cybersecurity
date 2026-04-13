@@ -172,14 +172,32 @@ body::after {
   font-size: 8px; letter-spacing: 1px; color: var(--dim); margin-top: 2px;
 }
 .attacker-card .att-tier {
-  margin-top: 6px; font-size: 8px; letter-spacing: 2px;
+  font-size: 8px; letter-spacing: 2px;
   padding: 2px 6px; border-radius: 2px; display: inline-block;
 }
 .att-tier.NONE     { color: var(--dim);   border: 1px solid var(--panel-border); }
 .att-tier.WATCH    { color: var(--cyan);  border: 1px solid var(--cyan); }
 .att-tier.SUSPECT  { color: var(--amber); border: 1px solid var(--amber); }
 .att-tier.HOSTILE  { color: var(--red);   border: 1px solid var(--red); }
+.att-tier.ALERT    { color: var(--cyan);  border: 1px solid var(--cyan); }
 .att-tier.LOCKOUT  { color: #fff;         background: var(--red); border: 1px solid var(--red); }
+
+/* Two-layer tier row — EDGE on top, ORIGIN below */
+.att-tier-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-top: 6px; padding-top: 6px;
+  border-top: 1px dashed var(--panel-border);
+}
+.att-tier-row:first-of-type { border-top: none; padding-top: 8px; }
+.att-layer-label {
+  font-family: var(--font-display); font-size: 8px; letter-spacing: 2px;
+  color: var(--dim);
+}
+
+.sensor-reach {
+  font-family: var(--font-display); font-size: 9px; letter-spacing: 2px;
+  color: var(--dim); margin-left: auto;
+}
 
 /* Big battle status badge — front-and-center on LIVE tab */
 .battle-status-card {
@@ -626,7 +644,10 @@ body::after {
   <div class="main tab-view active" id="view-live">
     <!-- Left: Topology + Status -->
     <div class="panel">
-      <div class="panel-header"><div class="icon">N</div>BATTLEFIELD</div>
+      <div class="panel-header">
+        <div class="icon">N</div>BATTLEFIELD
+        <span class="sensor-reach" id="sensorReach">EDGE SENSOR: UNKNOWN</span>
+      </div>
       <div class="panel-body" style="padding:14px;">
         <div class="battle-status-card">
           <div>
@@ -1118,8 +1139,17 @@ async function pollAttackers() {
     const data = await r.json();
     const row = $('attackerRow');
     if (!row) return;
+
+    // Sensor reachability indicator in the panel header
+    const sensorBadge = $('sensorReach');
+    if (sensorBadge) {
+      sensorBadge.textContent = data.sensor_reachable ? 'EDGE SENSOR: LIVE' : 'EDGE SENSOR: OFFLINE';
+      sensorBadge.style.color = data.sensor_reachable ? 'var(--cyan)' : 'var(--dim)';
+    }
+
     row.innerHTML = (data.attackers || []).map(a => {
       const cls = !a.running ? 'offline' : (a.tier === 'LOCKOUT' ? 'locked' : 'active');
+      const edgeTier = a.edge_tier || 'NONE';
       return `
         <div class="attacker-card ${cls}">
           <div class="att-name">${a.name.toUpperCase()}</div>
@@ -1134,7 +1164,14 @@ async function pollAttackers() {
               <div class="att-stat-lbl">LEVEL</div>
             </div>
           </div>
-          <div class="att-tier ${a.tier}">${a.tier}</div>
+          <div class="att-tier-row">
+            <div class="att-layer-label">EDGE</div>
+            <div class="att-tier ${edgeTier}">${edgeTier}</div>
+          </div>
+          <div class="att-tier-row">
+            <div class="att-layer-label">ORIGIN</div>
+            <div class="att-tier ${a.tier}">${a.tier}</div>
+          </div>
         </div>
       `;
     }).join('');
