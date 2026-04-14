@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '0.2',
+    'version': '0.3',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -187,22 +187,41 @@ def normalize_request_line(line: str) -> str:
       4. Repeat decode→strip→overlong twice    (catches %25-wrapped forms)
     """
     def strip_and_replace(s: str) -> str:
-        # Homoglyph + zero-width + bidi
+        # ORDER MATTERS. Run the explicit homoglyph translate FIRST,
+        # because NFKC has some very unhelpful decompositions that
+        # interfere with our goals:
+        #
+        #   U+210F PLANCK CONSTANT → NFKC → U+0127 "ħ" (h with stroke)
+        #     — not an ASCII char, survives past the translate step.
+        #     We want to strip ℏ to empty as a quantum-operator marker.
+        #
+        #   U+2033 DOUBLE PRIME → NFKC → U+2032 U+2032 ("''")
+        #     — two single primes, which our table then maps to "''"
+        #     (two apostrophes) instead of the `"` character we want.
+        #
+        # Running the explicit translate first handles these edge
+        # cases before NFKC sees them. NFKC then handles the fullwidth
+        # block and small-form variants that the explicit table doesn't
+        # cover. The final translate is belt-and-braces for anything
+        # NFKC might expose via decomposition.
         s = s.translate(_HOMOGLYPH_TRANS)
-        # Overlong UTF-8 sequence replacement
+        s = unicodedata.normalize('NFKC', s)
+        s = s.translate(_HOMOGLYPH_TRANS)
+        # Overlong UTF-8 sequence replacement (%c0%af → /)
         for bad, good in OVERLONG_UTF8_MAP:
             s = s.replace(bad, good)
         return s
 
-    # 1. NFKC first — collapses fullwidth compat
-    s = unicodedata.normalize('NFKC', line)
-
-    # 2-4. Repeat strip → overlong → decode up to 3 times to unwrap any
-    # layered encoding. Stop when nothing changes.
+    # Repeat {translate, NFKC, translate, overlong, decode} up to 3
+    # times to unwrap any layered encoding. Stop when nothing changes.
+    # Use unquote_plus so `+` (standard URL form-encoding of space)
+    # becomes an actual space — otherwise `UNION+SELECT` stays joined
+    # and `\bunion\s+select\b` misses.
+    s = line
     for _ in range(3):
         s = strip_and_replace(s)
         try:
-            decoded = urllib.parse.unquote(s)
+            decoded = urllib.parse.unquote_plus(s)
         except Exception:
             decoded = s
         if decoded == s:
@@ -279,7 +298,22 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # SQL comment preceded by a quote or context marker — much more specific
     # than matching bare "--" which appears in user agents / accept-language.
     ('SHIELD-SQLI-COMMENT', re.compile(r"['\)\s](--|#)\s|/\*![0-9]{5}", re.IGNORECASE), 0.50, 'SQL comment marker'),
-    ('SHIELD-UNION-SELECT', re.compile(r'\bunion[\s/*]+select\b', re.IGNORECASE), 0.75, 'UNION SELECT'),
+    # UNION SELECT with any combination of whitespace, tabs, newlines, or
+    # comments between the keywords. Also catches dagger-residue forms like
+    # "UNIONħSELECT" where Planck-constant fragments survive.
+    ('SHIELD-UNION-SELECT', re.compile(r'\bunion[\s/*\u0127]*select\b', re.IGNORECASE), 0.80, 'UNION SELECT'),
+
+    # SSTI template markers — belt-and-braces alongside the family registry
+    ('SHIELD-SSTI-JINJA', re.compile(r'\{\{[^}]{1,200}\}\}'), 0.75, '{{ }} template marker'),
+    ('SHIELD-SSTI-EL', re.compile(r'\$\{[^}]{1,200}\}'), 0.75, '${ } EL marker'),
+    ('SHIELD-SSTI-ERB', re.compile(r'<%=?[\s\S]{1,200}%>'), 0.75, 'ERB marker'),
+
+    # PHP / Java / Python deserialization markers — belt-and-braces
+    ('SHIELD-DESER-PHP-OBJ', re.compile(r'O:\d+:"[^"]+":\d+:\{'), 0.80, 'PHP serialized object'),
+    ('SHIELD-DESER-PHP-ARR', re.compile(r'a:\d+:\{i:\d+;'), 0.75, 'PHP serialized array'),
+    ('SHIELD-DESER-JAVA-B64', re.compile(r'rO0AB'), 0.75, 'Java serialized base64'),
+    ('SHIELD-DESER-PY-YAML', re.compile(r'!!python/object/(apply|new):', re.IGNORECASE), 0.85, 'YAML Python object'),
+    ('SHIELD-DESER-FASTJSON', re.compile(r'"@type"\s*:\s*"java\.', re.IGNORECASE), 0.75, 'Fastjson @type'),
 
     # Path traversal
     ('SHIELD-DOTDOT', re.compile(r'\.\.[\\/]'), 0.55, 'path traversal'),
@@ -318,7 +352,11 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
                     seen_rule_ids.add(rule_id)
                 break
 
-    # Shared family registry (glob / lfi / ssti / deser)
+    # Shared family registry (glob / lfi / ssti / deser). The family
+    # score is contributed at full weight — the earlier 0.6 dampening
+    # was dropping SSTI/deser hits below the block threshold, letting
+    # payloads like `{{7*7}}` and `O:8:"stdClass":0:{}` through when
+    # they weren't also covered by a Shield-native rule.
     for form in scoring_targets:
         res = detect(form)
         if res.get('flagged'):
@@ -327,7 +365,7 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
                 if rule_id not in seen_rule_ids:
                     seen_rule_ids.add(rule_id)
                     matched.append((rule_id, fam))
-            total += res.get('score', 0.0) * 0.6  # dampen to avoid double-counting
+            total += res.get('score', 0.0)
 
     return min(1.0, total), matched, normalized
 
