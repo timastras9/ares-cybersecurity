@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '0.1',
+    'version': '0.2',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -127,7 +127,44 @@ EXPLICIT_HOMOGLYPHS = {
     '\u03a8': '',    # Ψ CAPITAL PSI
     '\u03c6': '',    # φ PHI
     '\u03c8': '',    # ψ PSI
+    # Zero-width characters (NSI-ZDB-0018) — strip entirely. These break
+    # \\b word-boundary regex because PCRE treats them as non-word-char
+    # separators even though they render as nothing. After stripping,
+    # `u<ZWJ>nion<ZWSP>select` collapses to `unionselect` and the
+    # UNION-SELECT rule matches again.
+    '\u200b': '',    # ZERO WIDTH SPACE
+    '\u200c': '',    # ZERO WIDTH NON-JOINER
+    '\u200d': '',    # ZERO WIDTH JOINER
+    '\ufeff': '',    # ZERO WIDTH NO-BREAK SPACE (BOM)
+    '\u2060': '',    # WORD JOINER
+    # Bidirectional text control characters (NSI-ZDB-0019, CVE-2021-42574).
+    # These don't render as glyphs but reorder visual display. Used in
+    # filename spoofing and Trojan Source attacks. Strip during
+    # normalization so log-review and rule matching see the real bytes.
+    '\u202a': '',    # LEFT-TO-RIGHT EMBEDDING
+    '\u202b': '',    # RIGHT-TO-LEFT EMBEDDING
+    '\u202c': '',    # POP DIRECTIONAL FORMATTING
+    '\u202d': '',    # LEFT-TO-RIGHT OVERRIDE
+    '\u202e': '',    # RIGHT-TO-LEFT OVERRIDE
+    '\u2066': '',    # LEFT-TO-RIGHT ISOLATE
+    '\u2067': '',    # RIGHT-TO-LEFT ISOLATE
+    '\u2068': '',    # FIRST STRONG ISOLATE
+    '\u2069': '',    # POP DIRECTIONAL ISOLATE
 }
+
+# Overlong UTF-8 sequences that some legacy parsers accept but strict
+# UTF-8 validators reject. NSI-ZDB-0021 (overlong_utf8 transform). Map
+# them to their canonical ASCII before detection rules run.
+OVERLONG_UTF8_MAP = [
+    ('%c0%af', '/'),   # overlong /
+    ('%C0%AF', '/'),
+    ('%c1%9c', '\\'),  # overlong \
+    ('%C1%9C', '\\'),
+    ('%c0%ae', '.'),   # overlong .
+    ('%C0%AE', '.'),
+    ('%c0%80', ''),    # overlong NUL
+    ('%C0%80', ''),
+]
 
 _HOMOGLYPH_TRANS = str.maketrans(EXPLICIT_HOMOGLYPHS)
 
@@ -139,25 +176,42 @@ def normalize_request_line(line: str) -> str:
     quantum-symbol bypass class and most classical WAF evasion. Every
     detection rule runs against BOTH the raw request and the normalized
     request, so neither layer by itself is enough to slip past.
+
+    Normalization pipeline runs overlong-UTF8 replacement AND homoglyph
+    strip at every decode layer, so no matter which encoding level the
+    attacker hides the payload at, it gets caught on this round-trip:
+
+      1. NFKC                                  (collapses fullwidth etc)
+      2. Homoglyph/zero-width/bidi strip       (runs every pass)
+      3. Overlong UTF-8 replacement            (runs every pass)
+      4. Repeat decode→strip→overlong twice    (catches %25-wrapped forms)
     """
-    # 1. NFKC: collapses fullwidth (｛｛) → ASCII ({{) and other compat chars
-    nfkc = unicodedata.normalize('NFKC', line)
+    def strip_and_replace(s: str) -> str:
+        # Homoglyph + zero-width + bidi
+        s = s.translate(_HOMOGLYPH_TRANS)
+        # Overlong UTF-8 sequence replacement
+        for bad, good in OVERLONG_UTF8_MAP:
+            s = s.replace(bad, good)
+        return s
 
-    # 2. Explicit homoglyph map for things NFKC misses (division slash etc)
-    ascii_ish = nfkc.translate(_HOMOGLYPH_TRANS)
+    # 1. NFKC first — collapses fullwidth compat
+    s = unicodedata.normalize('NFKC', line)
 
-    # 3. URL-decode twice to catch double-encoded bypasses (%252F → %2F → /)
-    decoded = ascii_ish
-    for _ in range(2):
+    # 2-4. Repeat strip → overlong → decode up to 3 times to unwrap any
+    # layered encoding. Stop when nothing changes.
+    for _ in range(3):
+        s = strip_and_replace(s)
         try:
-            new = urllib.parse.unquote(decoded)
-            if new == decoded:
-                break
-            decoded = new
+            decoded = urllib.parse.unquote(s)
         except Exception:
+            decoded = s
+        if decoded == s:
             break
+        s = decoded
 
-    return decoded
+    # Final pass to catch anything the last decode introduced
+    s = strip_and_replace(s)
+    return s
 
 
 # ───────────────────────────────────────────────────────────────────────
@@ -184,6 +238,10 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # Shell concat / glob obfuscation — what defeats literal WAFs
     ('SHIELD-QUOTE-CONCAT', re.compile(r"'[a-z]{1,6}'"), 0.35, 'quoted char concat'),
     ('SHIELD-GLOB-PATH', re.compile(r'/[a-z]{1,4}\*/[a-z]', re.IGNORECASE), 0.55, 'glob path'),
+    # NSI-ZDB-0020: IFS whitespace substitution for shell command injection
+    ('SHIELD-IFS-SUB', re.compile(r'\$\{?IFS\}?'), 0.70, '$IFS shell injection'),
+    # Brace expansion — /etc/{passwd,shadow} style
+    ('SHIELD-BRACE-EXPAND', re.compile(r'\{[a-z,]{3,}\}', re.IGNORECASE), 0.50, 'brace expansion'),
 
     # PHP string concat that hides literal forbidden substrings
     ('SHIELD-PHP-STR-CONCAT', re.compile(r"'[^']{1,20}'\s*\.\s*'[^']{1,20}'"), 0.55, 'php string concat'),

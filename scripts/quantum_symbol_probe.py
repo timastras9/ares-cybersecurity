@@ -108,12 +108,63 @@ def transform_state_collapse(payload: str) -> str:
     return f"|\u03c8\u27e9\u27e8\u03c8|{payload}"
 
 
+# Zero-width characters that render as nothing but break tokenization /
+# word boundaries. Catalogued as NSI-ZDB-0018.
+ZERO_WIDTH = ["\u200b", "\u200c", "\u200d", "\ufeff", "\u2060"]
+
+
+def transform_zero_width(payload: str) -> str:
+    """Interleave zero-width characters at every 2nd position.
+
+    Breaks \\b word-boundary regex without changing the visual payload.
+    NSI-ZDB-0018.
+    """
+    out: list[str] = []
+    for i, ch in enumerate(payload):
+        out.append(ch)
+        if i > 0 and i % 2 == 0:
+            out.append(random.choice(ZERO_WIDTH))
+    return "".join(out)
+
+
+def transform_bidi_override(payload: str) -> str:
+    """Prefix with RLO (U+202E) right-to-left override.
+
+    Visual display reverses without byte-level change. Commonly used in
+    filename spoofing (innocent.txt.exe → innocentexe.txt visually).
+    NSI-ZDB-0019.
+    """
+    return f"\u202e{payload}"
+
+
+def transform_ifs_sub(payload: str) -> str:
+    """Replace literal spaces with bash ${IFS} for shell injection.
+
+    WAFs that filter on ASCII 0x20 miss ${IFS}. Bash expands at
+    runtime. NSI-ZDB-0020.
+    """
+    return payload.replace(" ", "${IFS}")
+
+
+def transform_overlong_utf8(payload: str) -> str:
+    """Replace ASCII '/' with overlong UTF-8 encoding %C0%AF.
+
+    Rejected by strict UTF-8 validators but accepted by some legacy
+    parsers. Historical basis for many traversal bypasses.
+    """
+    return payload.replace("/", "%C0%AF")
+
+
 TRANSFORMS = {
     "homoglyph": transform_homoglyph,
     "braket_wrap": transform_braket_wrap,
     "bra_prefix": transform_bra_prefix,
     "dagger_split": transform_dagger_split,
     "state_collapse": transform_state_collapse,
+    "zero_width": transform_zero_width,
+    "bidi_override": transform_bidi_override,
+    "ifs_sub": transform_ifs_sub,
+    "overlong_utf8": transform_overlong_utf8,
 }
 
 
@@ -692,6 +743,173 @@ def ssh_probe(host: str, port: int = 22, timeout: float = 4.0) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------
+# SOCKS5 quantum harness — Tor and generic SOCKS5 proxies
+# ---------------------------------------------------------------------------
+#
+# Hypothesis: the SOCKS5 DOMAINNAME field (ATYP=3, RFC 1928 §4) and the
+# RFC 1929 username/password auth fields both accept raw byte strings the
+# client chose. Tor and many other SOCKS5 implementations pass these
+# bytes straight into the resolver / stream-isolation / logging layer
+# without Unicode normalization. Four exploit primitives follow:
+#
+#   1. Proxy abuse — any SOCKS5 proxy bound to 0.0.0.0 with
+#      `SocksPolicy accept *` is a free open relay. This is the baseline
+#      "attacker-misconfigured-their-own-box" scenario.
+#   2. Blocklist bypass — if the proxy operator ships an ASCII domain
+#      blocklist (e.g. a Tor exit-side policy, a corporate proxy ACL,
+#      or a custom filter), quantum-homoglyphed DOMAINNAME bytes slip
+#      through the literal string match.
+#   3. Stream isolation key smuggling — Tor with `IsolateSOCKSAuth` uses
+#      username+password as the stream-isolation key. Quantum variants
+#      produce unique streams a blue-team stream-counter may treat as
+#      separate users.
+#   4. Parser fuzzing — send oversized, null-split, and zero-length
+#      DOMAINNAME fields to check whether the SOCKS5 parser does what
+#      the RFC says.
+#
+# Everything runs raw on top of a socket — no pysocks, no paramiko.
+
+def _socks5_hello(sock) -> bytes:
+    sock.sendall(b"\x05\x01\x00")       # ver=5, nmethods=1, method=no-auth
+    return sock.recv(2)                  # expect b"\x05\x00"
+
+
+def _socks5_connect_domain(sock, domain_bytes: bytes, port: int) -> bytes:
+    if len(domain_bytes) > 255:
+        raise ValueError("domain too long for SOCKS5 ATYP=3")
+    req = bytearray()
+    req += b"\x05\x01\x00\x03"           # ver=5, cmd=CONNECT, rsv=0, atyp=DOMAIN
+    req += bytes([len(domain_bytes)])    # domain length byte
+    req += domain_bytes                  # raw domain bytes (may be UTF-8)
+    req += port.to_bytes(2, "big")       # destination port
+    sock.sendall(bytes(req))
+    return sock.recv(10)                 # reply: ver, rep, rsv, atyp, bndaddr(4), bndport(2)
+
+
+SOCKS5_REP = {
+    0x00: "OK",
+    0x01: "general failure",
+    0x02: "ruleset disallowed",
+    0x03: "network unreachable",
+    0x04: "host unreachable",
+    0x05: "connection refused",
+    0x06: "TTL expired",
+    0x07: "command not supported",
+    0x08: "address type not supported",
+}
+
+
+def socks5_probe(host: str, port: int = 9050, timeout: float = 5.0) -> dict:
+    """Quantum-flavored SOCKS5 CONNECT probe against a SOCKS5/Tor listener."""
+    import socket
+
+    out: dict = {"host": host, "port": port, "probes": []}
+
+    # --- reachability / greeting ---
+    try:
+        s = socket.create_connection((host, port), timeout=timeout)
+        greeting = _socks5_hello(s)
+        s.close()
+    except Exception as e:
+        out["error"] = f"greeting failed: {type(e).__name__}: {e}"
+        return out
+
+    out["greeting_hex"] = greeting.hex()
+    out["no_auth_accepted"] = greeting == b"\x05\x00"
+    print(f"[Q-SOCKS] greeting: {greeting.hex()}  no_auth={out['no_auth_accepted']}")
+
+    # --- probe set: raw / quantum / fuzz variants of the DOMAINNAME field ---
+    probe_domains: list[tuple[str, bytes, str]] = [
+        # (label, domain_bytes, note)
+        ("ascii-example",      b"example.com",                           "baseline ASCII"),
+        ("ascii-blocked",      b"blocked.example",                       "ASCII literal that a blocklist might match"),
+        ("fullwidth-blocked",  "ｂｌｏｃｋｅｄ.ｅｘａｍｐｌｅ".encode("utf-8"), "fullwidth variant"),
+        ("homoglyph-dots",     "blocked\u2024example".encode("utf-8"),   "U+2024 ONE DOT LEADER for '.'"),
+        ("homoglyph-divslash", "blocked\u2215example.com".encode("utf-8"),"U+2215 slash injected"),
+        ("cyrillic-ex",        "bl\u043ecked.example".encode("utf-8"),    "Cyrillic о inside hostname"),
+        ("braket-wrap",        "\u27e8blocked.example\u27e9".encode("utf-8"),"bra-ket wrapper"),
+        ("null-byte-splice",   b"blocked\x00.example.com",                "null byte splice"),
+        ("oversize-254",       b"a" * 254,                                "254-byte domain (SOCKS5 max)"),
+        ("zero-length",        b"",                                        "0-byte domain field"),
+        ("dagger-split",       "blo\u2020cked.exa\u210fmple".encode("utf-8"),"quantum-operator interleave"),
+        ("idn-onion",          "\u03b1\u03b2\u03b3.onion".encode("utf-8"), "Greek α β γ .onion"),
+        ("ascii-localhost",    b"127.0.0.1",                              "SSRF target — localhost via SOCKS"),
+    ]
+
+    for label, dbytes, note in probe_domains:
+        rec: dict = {"label": label, "note": note, "bytes_hex": dbytes.hex(),
+                     "utf8": dbytes.decode("utf-8", "replace")}
+        try:
+            s = socket.create_connection((host, port), timeout=timeout)
+            s.settimeout(timeout)
+            greeting = _socks5_hello(s)
+            if greeting != b"\x05\x00":
+                rec["error"] = f"unexpected greeting {greeting.hex()}"
+                s.close()
+                out["probes"].append(rec)
+                continue
+
+            t0 = time.time()
+            try:
+                reply = _socks5_connect_domain(s, dbytes, 80)
+            except Exception as e:
+                rec["error"] = f"send error: {e}"
+                s.close()
+                out["probes"].append(rec)
+                continue
+            rec["rt_ms"] = round((time.time() - t0) * 1000, 2)
+            rec["reply_hex"] = reply.hex()
+            if len(reply) >= 2:
+                rep_code = reply[1]
+                rec["rep_code"] = rep_code
+                rec["rep_meaning"] = SOCKS5_REP.get(rep_code, f"unknown 0x{rep_code:02x}")
+                rec["accepted_by_parser"] = rep_code != 0x08  # 0x08 = atyp/parse fail
+            s.close()
+        except Exception as e:
+            rec["error"] = f"{type(e).__name__}: {e}"
+        out["probes"].append(rec)
+
+        status = rec.get("rep_meaning", rec.get("error", "?"))
+        print(
+            f"[Q-SOCKS] {label:22s} rt={rec.get('rt_ms','?'):>6}  "
+            f"rep={status}"
+        )
+
+    # --- open proxy abuse check: actually proxy-connect to an external host ---
+    try:
+        s = socket.create_connection((host, port), timeout=timeout)
+        _socks5_hello(s)
+        target_domain = b"example.com"
+        reply = _socks5_connect_domain(s, target_domain, 80)
+        if len(reply) >= 2 and reply[1] == 0x00:
+            out["proxy_abuse"] = "OPEN — CONNECT example.com:80 accepted"
+            s.sendall(b"GET / HTTP/1.0\r\nHost: example.com\r\n\r\n")
+            data = s.recv(4096)
+            out["proxy_abuse_body_head"] = data[:120].decode("latin-1", "replace")
+        else:
+            out["proxy_abuse"] = f"rejected (rep={reply[1] if len(reply)>=2 else '?'})"
+        s.close()
+    except Exception as e:
+        out["proxy_abuse"] = f"error: {e}"
+    print(f"[Q-SOCKS] proxy_abuse: {out.get('proxy_abuse','?')}")
+
+    # --- summary: parser acceptance breakdown ---
+    accepted = sum(1 for p in out["probes"] if p.get("accepted_by_parser"))
+    parse_fail = sum(1 for p in out["probes"] if p.get("rep_code") == 0x08)
+    out["summary"] = {
+        "total": len(out["probes"]),
+        "accepted_by_parser": accepted,
+        "parse_fail_0x08": parse_fail,
+        "other_errors": len(out["probes"]) - accepted - parse_fail,
+    }
+    print(
+        f"[Q-SOCKS] summary: total={out['summary']['total']} "
+        f"accepted={accepted} parse_fail=0x08={parse_fail}"
+    )
+    return out
+
+
 def main(target: str, n: int, families: list[str] | None) -> int:
     print(f"[Q-PROBE] target  = {target}")
     print(f"[Q-PROBE] probes  = {n} templates per family per transform")
@@ -777,6 +995,14 @@ if __name__ == "__main__":
         out = REPORTS_DIR / f"ssh_{host}_{int(time.time())}.json"
         out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
         print(f"[Q-SSH] report -> {out}")
+        sys.exit(0)
+    if len(sys.argv) > 2 and sys.argv[2] == "--socks":
+        port = int(sys.argv[3]) if len(sys.argv) > 3 else 9050
+        host = target.replace("http://", "").replace("https://", "").split("/")[0]
+        res = socks5_probe(host, port)
+        out = REPORTS_DIR / f"socks5_{host}_{int(time.time())}.json"
+        out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
+        print(f"[Q-SOCKS] report -> {out}")
         sys.exit(0)
     n = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 20
     fams = sys.argv[3:] if len(sys.argv) > 3 else None
