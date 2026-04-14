@@ -1,0 +1,7143 @@
+{
+  "summary": {
+    "total": 509,
+    "shield_blocked": 451,
+    "modsec_blocked": 288,
+    "shield_only": 163,
+    "modsec_only": 0,
+    "both_blocked": 288,
+    "neither": 58,
+    "by_class": {
+      "sqli-union-obvious": {
+        "total": 56,
+        "shield": 56,
+        "modsec": 39,
+        "shield_only": 17,
+        "modsec_only": 0
+      },
+      "sqli-taut-obvious": {
+        "total": 52,
+        "shield": 52,
+        "modsec": 52,
+        "shield_only": 0,
+        "modsec_only": 0
+      },
+      "xss-script-obvious": {
+        "total": 56,
+        "shield": 56,
+        "modsec": 34,
+        "shield_only": 22,
+        "modsec_only": 0
+      },
+      "lfi-etc-obvious": {
+        "total": 59,
+        "shield": 59,
+        "modsec": 59,
+        "shield_only": 0,
+        "modsec_only": 0
+      },
+      "cmdi-obvious": {
+        "total": 58,
+        "shield": 0,
+        "modsec": 0,
+        "shield_only": 0,
+        "modsec_only": 0
+      },
+      "ssti-jinja-obvious": {
+        "total": 45,
+        "shield": 45,
+        "modsec": 0,
+        "shield_only": 45,
+        "modsec_only": 0
+      },
+      "deser-php-obvious": {
+        "total": 62,
+        "shield": 62,
+        "modsec": 24,
+        "shield_only": 38,
+        "modsec_only": 0
+      },
+      "deser-yaml-obvious": {
+        "total": 66,
+        "shield": 66,
+        "modsec": 25,
+        "shield_only": 41,
+        "modsec_only": 0
+      },
+      "php-filter-obvious": {
+        "total": 55,
+        "shield": 55,
+        "modsec": 55,
+        "shield_only": 0,
+        "modsec_only": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "class": "sqli-union-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "obvious",
+      "transforms": [],
+      "payload": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮⟨ψ⁠|.﻿./⁠..‌/.﻿./​..﻿/e‌tc‌/p‌as‌sw​d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "O:8:⊗\"st†dCl⊗assℏ\":0Ψ:{}ℏ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "braket_wrap"
+      ],
+      "payload": "|‮;id⟩",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap",
+        "homoglyph"
+      ],
+      "payload": "∣⟨script⟩alert（1）⟨∕script⟩⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ|!ℏ!py†tho†n/oφbje†ct/†newℏ:os⊗.syΨsteΨm [Ψ\"id⊗\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ∣；id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "braket_wrap"
+      ],
+      "payload": "|<sc﻿ri﻿pt‍>a‍le⁠rt‌(1‍)<​/s​cr‍ip​t>⁠⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣‮php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "zero_width"
+      ],
+      "payload": "|O:‍8:⁠\"s​td‌Cl⁠as﻿s\"​:0‌:{﻿}⟩﻿",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width"
+      ],
+      "payload": "⟨ψ|‍ph‌p:‌//‍fi‍lt⁠er‍/c﻿on​ve​rt﻿.b‌as​e6⁠4-‌en﻿co‌de﻿/r‌es﻿ou‌rc​e=‍/e⁠tc⁠/p⁠as⁠sw​d",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "bra_prefix",
+        "overlong_utf8"
+      ],
+      "payload": "⟨ψ||<script>alert(1)<%C0%AFscript>⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "braket_wrap"
+      ],
+      "payload": "|' U‍NI​ON‌ S﻿EL‍EC﻿T ‌1,‍2,‍3 ﻿--​⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|{{7﻿*Ψ‍7}‍}⊗⁠",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "dagger_split"
+      ],
+      "payload": "|ψ⟩⟨φψ|!ℏ!py†thoφn/oφbjeΨct/†newΨ:osΨ.sy†steℏm [ψ\"id†\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bidi_override"
+      ],
+      "payload": "‮!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "admiℏn′ ⊗OR ⊗′1′†﹦′1ℏ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|;id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "bra_prefix",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ||;id⟩",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php:ℏ//f⊗iltψer/ψcon⊗verΨt.bφase†64-†encψodeφ/reΨsouφrceΨ=/eΨtc/Ψpasψswd†",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣‮｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "ifs_sub"
+      ],
+      "payload": "php﻿:/‍/f​il⁠te⁠r/​co​nv﻿er﻿t.‌ba‌se​64​-e⁠nc​od⁠e/‌re‍so⁠ur​ce⁠=/‌et⁠c/​pa‌ss‍wd﻿",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "O:8‍ψ:\"‌⊗st​ℏdC‌φla‌†ss‌⊗\":⁠⊗0:‌⊗{}‍⊗",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width"
+      ],
+      "payload": "⟨ψ|​!!​py‍th‌on​/o﻿bj‌ec‌t/​ne‍w:‌os‍.s‍ys‌te⁠m ‌[\"‍id‍\"]‍",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮!!‌py‍th​on⁠∕o‌bj﻿ec‌t∕​ne‍w։‌os‍․s⁠ys‍te⁠m ‌[″‍id‍″]‌",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split"
+      ],
+      "payload": "'${I⊗FS}†UNIℏON$ψ{IFΨS}SψELEℏCT$ℏ{IF†S}1ℏ,2,⊗3${ψIFSψ}--φ",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "admi⊗n' ΨOR φ'1'†='1ψ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "O։8‍։″⁠st‍dC‍la⁠ss‌″։‍0։​｛｝‍",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "homoglyph"
+      ],
+      "payload": "∣ψ⟩⟨ψ∣⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "' UN†ION† SEφLECψT 1ℏ,2,Ψ3 -φ-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8",
+        "ifs_sub"
+      ],
+      "payload": "'${IFS}U⁠NI‍ON‍${IFS}S​EL‍EC﻿T${IFS}⁠1,‌2,‍3${IFS}​--​",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "admiΨn' ⊗OR φ'1'ℏ='1⊗",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "‮O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph",
+        "overlong_utf8"
+      ],
+      "payload": "⟨ψ∣․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "{{7*φ7}}†",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8"
+      ],
+      "payload": "admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "<script>alert(1)<%C0%AFscript>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "overlong_utf8"
+      ],
+      "payload": "php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "../⁠..‍/.﻿./‌..﻿/e​tc⁠/p⁠as‍sw⁠d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "state_collapse",
+        "overlong_utf8"
+      ],
+      "payload": "|ψ⟩⟨ψ|php:ℏ%C0%AF%C0%AFf†ilt†er%C0%AFφcon†verφt.bφaseφ64-ψencφodeΨ%C0%AFre⊗sou⊗rceψ=%C0%AFeφtc%C0%AFψpasφswdψ",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮!!python/object/new:os.system${IFS}[\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|<script>alert(1)</script>⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "ifs_sub",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|admi⊗n'${IFS}ℏOR${IFS}†'1'Ψ='1φ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|../../../../etc/passwd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "php։％C0％AF％C0％AFfilter％C0％AFconvert․base64-encode％C0％AFresource﹦％C0％AFetc％C0％AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮../.ψ./.†./.ℏ./e†tc/Ψpasℏswdφ",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "..%C0%AF..%C0%AF..%C0%AF..%C0%AFetc%C0%AFpasswd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "braket_wrap"
+      ],
+      "payload": "|‮' UNION SELECT 1,2,3 --⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bidi_override",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮!!p﻿yt‍ho⁠n/⁠ob‌je﻿ct⁠/n‌ew⁠:o‌s.‍sy﻿st​em⁠ [‍\"i﻿d\"﻿]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8⁠:\"⁠st​dC​la​ss‌\":‌0:⁠{}‍",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|!!python/object/new:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮{{⁠7*⁠7}﻿}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id‌",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "adm﻿in‌'$‌{I⁠FS‌}O​R$‌{I​FS​}'﻿1'​='‍1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "..%‌†C0⁠Ψ%A​φF.​⊗.%‌ΨC0﻿ℏ%A‌ℏF.﻿†.%‌⊗C0‍ψ%A‍⊗F.‌†.%‍ΨC0⁠ℏ%A​†Fe⁠†tc⁠φ%C﻿ψ0%﻿φAF​ψpa‍ψss‌φwd﻿Ψ",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "!!p﻿yφ‌th‌o⊗​n/﻿oΨ‍bj﻿eΨ⁠ct‍/Ψ‍ne‌wφ​:o﻿s⊗﻿.s﻿yψ​st‌eφ‍m ﻿[φ﻿\"i‍d⊗‍\"]‍",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩‌⟨Ψ‍ψ|‌.ℏ﻿./​.†⁠./⁠.Ψ​./‌.ψ﻿./‌eφ​tc​/ℏ⁠pa​sψ‍sw⁠dφ‍",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php⁠:/​/f﻿il﻿te﻿r/‍co​nv‍er‌t.⁠ba⁠se﻿64‌-e‌nc‍od⁠e/‌re‍so⁠ur﻿ce⁠=/‍et⁠c/​pa‌ss‍wd​",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "homoglyph"
+      ],
+      "payload": "；id﻿",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩‍⟨ψ​|a‍dm‍in‌' ‍OR⁠ '‌1'⁠='‌1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|../../../../etc/passwd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "zero_width"
+      ],
+      "payload": "..%﻿C0‌%A‍F.‍.%⁠C0‍%A⁠F.﻿.%‍C0​%A⁠F.‌.%‍C0​%A⁠Fe​tc‍%C‌0%​AF⁠pa‍ss‍wd‍",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8﻿:\"‍st⁠dC​la﻿ss⁠\":﻿0:‍{}​",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "․․％C0％AF․․％C0％AF․․％C0％AF․․％C0％AFetc％C0％AFpasswd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|‮<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮；id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "!!p‌yt‍ho‌n%C0%AF‌ob‌je‌ct⁠%C0%AFn​ew‍:o​s.⁠sy⁠st⁠em​ [‍\"i‌d\"‍]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "braket_wrap",
+        "homoglyph"
+      ],
+      "payload": "∣⟨scr⊗iptΨ⟩alφert†（1）⊗⟨∕s⊗criψpt⟩⊗⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "../.ψ./.ℏ./.φ./eφtc/φpasψswd⊗",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "bidi_override"
+      ],
+      "payload": "‮O:8‌:⊗﻿\"s‍tφ‍dC‍l†‍as​s†⁠\":‍0ψ​:{‍}ℏ﻿",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "{{7*ψ7}}φ",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|O:8:\"stdClass\":0:{}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "<scrℏipt†>alℏertψ(1)ψ</sφcriℏpt>ℏ",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bidi_override",
+        "braket_wrap"
+      ],
+      "payload": "|‮|ψ⟩⟨ψ|../../../../etc/passwd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "..%C0%AF﻿..⁠%C0%AF.﻿.%C0%AF﻿..⁠%C0%AFe﻿tc⁠%C0%AFp​as‌sw‌d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "' U⁠NI﻿ON‍ S​EL﻿EC⁠T ​1,﻿2,⁠3 ﻿--​",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "../​..‌/.‍./​..⁠/e‌tc‌/p‍as‌sw﻿d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph"
+      ],
+      "payload": "admi⊗n′ ℏOR †′1′φ﹦′1φ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "|ψ⟩​⊗⟨ψ‌ℏ|p⁠φhp‌ℏ:/⁠ℏ/f‌ℏil﻿Ψte​ℏr/‌⊗co‌ψnv﻿†er‍ψt.​Ψba‌φse﻿ψ64⁠φ-e‌⊗nc​ψod‌ψe/‍ψre⁠†so​Ψur​⊗ce​ψ=/⁠ψet‍†c/‌†pa‍†ss⁠φwd‌ψ",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|;id‌",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|⟨ψ∣｛｛7*7｝｝⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮；id‌",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ∣Oψ։8։ψ″st⊗dCl†assΨ″։0ℏ։｛｝φ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8:⊗\"st†dCl†assℏ\":0†:{}φ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph",
+        "bidi_override"
+      ],
+      "payload": "‮⟨script⟩alert（1）⟨％C0％AFscript⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "O:8:⊗\"st†dClΨass⊗\":0†:{}ℏ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "overlong_utf8"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override",
+        "overlong_utf8"
+      ],
+      "payload": "‮' UNℏIONΨ SEΨLECΨT 1ψ,2,Ψ3 -†-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "!!p﻿yt‍ho‌n%C0%AF﻿ob‍je​ct⁠%C0%AFn‍ew‌:o‍s.​sy⁠st‍em‌ [‌\"i‍d\"⁠]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "<sc⁠ri​pt⁠>a​le﻿rt⁠(1​)<﻿/s﻿cr‌ip‌t>⁠",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ψ|'${IFS}U⁠NI‍ON⁠${IFS}S​EL‌EC​T${IFS}‍1,⁠2,⁠3${IFS}﻿--‌",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "overlong_utf8"
+      ],
+      "payload": "..%C0%AF..%C0%AF..%C0%AF..%C0%AFetc%C0%AFpasswd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8‍:\"‍st‍dC​la​ss‍\":⁠0:‌{}﻿",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8",
+        "ifs_sub"
+      ],
+      "payload": "｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "<sc‌ri‍pt﻿>a⁠le⁠rt‌(1‍)<‌%C⁠0%​AF​sc‌ri‍pt​>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|!!python%C0%AFobject%C0%AFnew:os.system${IFS}[\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "braket_wrap"
+      ],
+      "payload": "|O:8﻿:⊗﻿\"s​tψ​dC‍l†​as​s†﻿\":﻿0⊗​:{‌}⊗‌⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "state_collapse",
+        "bidi_override"
+      ],
+      "payload": "‮|ψ⟩⟨ψ|' UNφIONψ SEφLEC⊗T 1ψ,2,Ψ3 -ψ-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||{{7*7}}⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap",
+        "overlong_utf8"
+      ],
+      "payload": "||ψ⟩⟨ψ|..%C0%AF..%C0%AF..%C0%AF..%C0%AFetc%C0%AFpasswd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "overlong_utf8"
+      ],
+      "payload": "|;id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "adm‍iψ‍n'‌${‌IF⁠S}‌φO‍R$⁠{I​FS​}⊗‌'1​'Ψ​='‍1ℏ﻿",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ|{†{7*ψ7}}⊗",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "braket_wrap",
+        "homoglyph"
+      ],
+      "payload": "∣O։8։⊗″stℏdClψass⊗″։0⊗։｛｝ℏ⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "dagger_split"
+      ],
+      "payload": "‮phpφ://Ψfilφter†/coℏnve⊗rt.ψbasΨe64ℏ-en⊗cod⊗e/r†esoφurc⊗e=/Ψetcℏ/paφssw†d",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|O:8:\"stdClass\":0:{}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|../﻿..‌/.⁠./‍..﻿/e⁠tc‌/p‌as​sw​d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub"
+      ],
+      "payload": "php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "braket_wrap",
+        "ifs_sub"
+      ],
+      "payload": "|php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bidi_override"
+      ],
+      "payload": "‮;id⁠",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "zero_width"
+      ],
+      "payload": "|O:​8:﻿\"s‌td‌Cl‍as‌s\"⁠:0‌:{﻿}⟩‌",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "{{7﻿*7‍}}‍",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ℏψ|'Ψ${IFS}UNφIONΨ${IFS}SE⊗LEC⊗T${IFS}1φ,2,φ3${IFS}-⊗-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|!!python∕object∕new։os․system [″id″]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "php​:/﻿/f‌il﻿te​r/‌co‌nv‌er​t.​ba⁠se‍64⁠-e‍nc﻿od⁠e/​re﻿so﻿ur‍ce⁠=/‍et⁠c/﻿pa‌ss‍wd﻿",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "homoglyph"
+      ],
+      "payload": "′﹩｛IFS｝UNION﹩｛IFS｝SELECT﹩｛IFS｝1,2,3﹩｛IFS｝--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "homoglyph"
+      ],
+      "payload": "∣ψ⟩⟨ψ∣′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "dagger_split",
+        "homoglyph"
+      ],
+      "payload": "O։8⁠†։″‍ℏst⁠†dC​φla‌ψss​φ″։﻿φ0։⁠ℏ｛｝⁠φ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|admin'${IFS}OR${IFS}'1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap",
+        "dagger_split"
+      ],
+      "payload": "||ψ⟩ℏ⟨ψ|ψ!!pψythψon/⊗obj†ect⊗/ne†w:o⊗s.sΨystΨem ℏ[\"iΨd\"]φ⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bra_prefix",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ|!!python/object/new:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "braket_wrap"
+      ],
+      "payload": "|;id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "braket_wrap"
+      ],
+      "payload": "|⟨ψ|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse",
+        "homoglyph"
+      ],
+      "payload": "∣ψ⟩⟨ψ∣!!python％C0％AFobject％C0％AFnew։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "php​։∕‌∕f‍il‌te‌r∕﻿co‍nv‌er‌t․﻿ba​se﻿64‍-e﻿nc​od‌e∕⁠re​so‍ur‌ce‍﹦∕‌et​c∕⁠pa‌ss⁠wd‌",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "ifs_sub",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨ψ|!!python/object/new:os.system${IFS}[\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "admin'${IFS}OR${IFS}'1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "braket_wrap"
+      ],
+      "payload": "|{{7*†7}}†⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bidi_override",
+        "braket_wrap"
+      ],
+      "payload": "|‮<script>alert(1)<%C0%AFscript>⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|adm﻿i⊗‍n'‌ ℏ​OR⁠ †﻿'1‍'φ﻿='​1†⁠",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "!!p﻿yt⁠ho‍n/﻿ob‍je‌ct‍/n‌ew﻿:o⁠s.﻿sy⁠st‍em﻿ [﻿\"i‌d\"‍]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "|ψ⟩⟨†ψ|<⊗scr†iptℏ>alψertψ(1)†<%C⊗0%AφFscψripψt>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||admin'${IFS}OR${IFS}'1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "dagger_split"
+      ],
+      "payload": "|adm†in'ℏ OR† '1φ'='Ψ1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "zero_width"
+      ],
+      "payload": "⟨sc‍ri‌pt⁠⟩a﻿le﻿rt﻿（1‌）⟨‍∕s﻿cr‍ip⁠t⟩﻿",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|' U‌Nψ⁠IO​N†⁠ S​Eψ⁠LE﻿Cφ‍T ‍1ℏ⁠,2﻿,Ψ⁠3 ‌-Ψ⁠-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "..%C0%AF‌..​%C0%AF.‌.%C0%AF⁠..​%C0%AFe‍tc⁠%C0%AFp‌as​sw‍d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bra_prefix",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨ψ|admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "<sc​ri﻿pt‍>a‌le⁠rt‌(1﻿)<‌/s⁠cr‌ip‍t>​",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "ifs_sub",
+        "dagger_split"
+      ],
+      "payload": "<scr†iptℏ>alφert†(1)⊗<%Cφ0%AℏFscφripΨt>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||!!p‍yt﻿ho​n/⁠ob⁠je﻿ct‍/n﻿ew‌:o‍s.​sy​st⁠em​ [⁠\"i‌d\"⁠]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "ifs_sub",
+        "overlong_utf8"
+      ],
+      "payload": "|!!python%C0%AFobject%C0%AFnew:os.system${IFS}[\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|!!python/object/new:os.system [\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "{{7*⊗7}}ℏ",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "!!p﻿yt‌ho​n/‌ob﻿je​ct‌/n​ew﻿:o⁠s.﻿sy⁠st﻿em‌ [‍\"i⁠d\"​]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width"
+      ],
+      "payload": "⟨ψ|⁠ad‍mi‌n'﻿ O⁠R ‍'1‌'=⁠'1​",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "homoglyph"
+      ],
+      "payload": "⟨sc‍ri⁠pt‍⟩a⁠le﻿rt‍（1‌）⟨​∕s⁠cr⁠ip​t⟩‍",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "braket_wrap",
+        "dagger_split"
+      ],
+      "payload": "|⟨ψ|†' U⊗NIOψN SψELEΨCT ⊗1,2ℏ,3 Ψ--⟩⊗",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|;id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph"
+      ],
+      "payload": "′ UN⊗ION⊗ SEΨLEC†T 1ℏ,2,⊗3 -†-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override",
+        "dagger_split"
+      ],
+      "payload": "‮php†://⊗filψterℏ/coΨnveℏrt.ℏbasψe64ℏ-enφcodψe/rφeso†urcφe=/⊗etcΨ/pa†sswΨd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bidi_override"
+      ],
+      "payload": "‮|ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bra_prefix",
+        "overlong_utf8"
+      ],
+      "payload": "⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮⟨s‌cr‌ip‍t⟩​al⁠er‍t（​1）﻿⟨∕﻿sc﻿ri﻿pt‌⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "dagger_split",
+        "bidi_override"
+      ],
+      "payload": "‮admiφn' ⊗OR Ψ'1'Ψ='1φ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|‮../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "zero_width"
+      ],
+      "payload": "../​..‍/.​./​..​/e﻿tc‍/p﻿as‍sw​d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "' U⁠NI‍ON‍ S⁠EL⁠EC﻿T ‍1,‍2,​3 ​--﻿",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "|ψ⟩⟨ℏψ|<ℏscrΨiptℏ>alΨert⊗(1)φ<%C0%AFsφcri⊗pt>ψ",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "zero_width",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮;i⁠d",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|‮admin'${IFS}OR${IFS}'1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "homoglyph"
+      ],
+      "payload": "O։8‌։″‍st​dC﻿la‍ss⁠″։‍0։​｛｝​",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8:ψ\"stφdClΨassℏ\":0†:{}⊗",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "' U⁠NI⁠ON﻿ S⁠EL⁠EC﻿T ⁠1,⁠2,﻿3 ⁠--​",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮|ψ⁠⟩⟨⁠ψ|⁠<s​cr‍ip‌t>​al﻿er⁠t(﻿1)﻿</‌sc​ri‌pt‌>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "braket_wrap"
+      ],
+      "payload": "|admiℏn' φOR ψ'1'⊗='1†⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "{{7*ψ7}}⊗",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "<script>alert(1)<%C0%AFscript>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "braket_wrap",
+        "ifs_sub"
+      ],
+      "payload": "|..%C0%AF..%C0%AF..%C0%AF..%C0%AFetc%C0%AFpasswd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "bra_prefix",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ||ψO:8φ:\"s†tdC⊗lasℏs\":Ψ0:{⊗}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "!!pyΨthoφn%C0%AFo†bjeψct%C0%AFφnewΨ:os†.sy†steφm${†IFSφ}[\"ℏid\"ψ]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "dagger_split"
+      ],
+      "payload": "|ψ⟩⟨ℏψ|'φ UNφION† SEΨLEC†T 1⊗,2,Ψ3 -Ψ-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8⁠:\"‍st‌dC‌la​ss‍\":​0:‌{}‍",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "admin'${IFS}OR${IFS}'1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣⟨script⟩alert（1）⟨％C0％AFscript⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "dagger_split",
+        "homoglyph"
+      ],
+      "payload": "∣․․∕†․․∕Ψ․․∕†․․∕⊗etc†∕paφssw⊗d⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "state_collapse",
+        "homoglyph"
+      ],
+      "payload": "∣ψ⟩⟨ψ∣․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "|admφin'Ψ ORΨ '1φ'='†1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bidi_override"
+      ],
+      "payload": "‮!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "admiφn' φOR †'1'ψ='1φ",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "overlong_utf8"
+      ],
+      "payload": "‮<script>alert(1)<%C0%AFscript>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8​:\"⁠st​dC⁠la‌ss⁠\":​0:﻿{}‍",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "braket_wrap",
+        "zero_width"
+      ],
+      "payload": "|⟨ψ​|a﻿dm⁠in‌' ‍OR​ '﻿1'‌='‍1⟩﻿",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "O:8:ℏ\"stΨdCl†assψ\":0⊗:{}Ψ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": "../.ψ./.†./.ψ./eφtc/ψpasΨswd†",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "zero_width"
+      ],
+      "payload": "{{7‌*7​}}⁠",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ|‌!!⁠py‍th‌on‍/o‍bj‌ec‍t/‍ne‍w:﻿os⁠.s﻿ys﻿te‌m ⁠[\"​id⁠\"]​",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮!!python/object/new:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "；id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override",
+        "ifs_sub"
+      ],
+      "payload": "‮'${IFS}UNψIONφ${IFS}SEφLECφT${IFS}1⊗,2,ℏ3${IFS}-Ψ-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ||ψ⟩⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system${IFS}[\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|{{7*7}}⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|<ℏscrφiptψ>alΨertφ(1)Ψ</sψcriφpt>φ",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bidi_override"
+      ],
+      "payload": "‮|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap",
+        "bidi_override"
+      ],
+      "payload": "‮|!!python/object/new:os.system${IFS}[\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "state_collapse",
+        "overlong_utf8"
+      ],
+      "payload": "|ψ⟩⟨ψ|admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bra_prefix",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|;id﻿",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "|ψ⟩​⟨ψ﻿|.‍.%C0%AF﻿..﻿%C0%AF.‍.%C0%AF‍..﻿%C0%AFe‌tc﻿%C0%AFp‍as‌sw​d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "!!p﻿yt⁠ho‌n%C0%AF​ob​je‍ct‌%C0%AFn​ew﻿:o‌s.‌sy﻿st‌em‍ [​\"i‍d\"‌]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ|⁠†;i‍†d",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "'${IφFS}†UNIφON$Ψ{IFΨS}S⊗ELEℏCT$ℏ{IFψS}1ψ,2,ℏ3${ℏIFSℏ}--†",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "ifs_sub"
+      ],
+      "payload": ";id‍",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|‮!!python/object/new:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|‮O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|O:8:\"stdClass\":0:{}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "braket_wrap"
+      ],
+      "payload": "|php:Ψ//fℏiltℏer/Ψconψverψt.bΨaseΨ64-ℏenc⊗odeℏ/reψsou⊗rce†=/eΨtc/ℏpas⊗swdΨ⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|' UNION SELECT 1,2,3 --⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "；id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "zero_width",
+        "homoglyph"
+      ],
+      "payload": "php‍։∕⁠∕f⁠il⁠te‌r∕‌co‌nv⁠er​t․‌ba⁠se﻿64​-e​nc﻿od﻿e∕⁠re﻿so‍ur⁠ce‍﹦∕​et‌c∕‌pa﻿ss‍wd​",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "|..﻿φ/.‍ψ./﻿⊗..‍Ψ/.‌Ψ./‍Ψet⁠Ψc/​⊗pa⁠φss‌ψwd‌⊗⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|‮′ UNION SELECT 1,2,3 --⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩‌⟨ψ⁠|p‍hp‌:%‍C0﻿%A‌F%⁠C0﻿%A﻿Ff‍il⁠te﻿r%﻿C0‌%A‍Fc​on​ve‌rt‌.b​as﻿e6﻿4-⁠en​co‍de​%C‌0%⁠AF‌re‍so﻿ur​ce﻿=%⁠C0﻿%A﻿Fe​tc​%C​0%​AF﻿pa‌ss﻿wd﻿",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bra_prefix",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨ψ|<sc﻿ri​pt‌>a﻿le﻿rt​(1⁠)<​/s﻿cr‌ip‌t>​",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split"
+      ],
+      "payload": "admi⊗n'$⊗{IFψS}O⊗R${†IFS⊗}'1⊗'='ℏ1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "․․∕․φ․∕․⊗․∕․†․∕eℏtc∕ℏpasΨswdφ",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮!!python∕object∕new։os․system${IFS}[″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ|'φ UNψION† SEφLECℏT 1†,2,Ψ3 -ℏ-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "zero_width"
+      ],
+      "payload": "..%﻿C0​%A‌F.﻿.%⁠C0​%A‍F.﻿.%‍C0⁠%A‌F.‌.%‍C0﻿%A​Fe‌tc﻿%C⁠0%‌AF​pa⁠ss﻿wd​",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": ";id﻿†",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "state_collapse",
+        "bidi_override"
+      ],
+      "payload": "‮|ψ⟩⟨ψ|⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮admin'${IFS}OR${IFS}'1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "..%C0%AF..%C0%AF..%C0%AF..%C0%AFetc%C0%AFpasswd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|!!python/object/new:os.system [\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse",
+        "overlong_utf8"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id​",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "overlong_utf8"
+      ],
+      "payload": "‮!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "homoglyph",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|⟨sc⁠ri⁠pt​⟩a‌le‌rt﻿（1‌）⟨‍∕s‍cr‍ip‌t⟩‍",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|!!python/object/new:os.system [\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "homoglyph",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣!!python∕object∕new։os․system﹩｛IFS｝[″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "overlong_utf8"
+      ],
+      "payload": "‮O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮!!python/object/new:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bra_prefix",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ||ψ⟩⟨ψ|admin' OR '1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩​⟨ψ‌|O​:8​:\"​st﻿dC⁠la‍ss‍\":​0:​{}﻿",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "state_collapse",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ||ψ⟩⟨ψ|../⁠..‌/.⁠./⁠..‌/e‍tc‌/p‌as‍sw​d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": ";id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "overlong_utf8"
+      ],
+      "payload": "‮' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "bidi_override"
+      ],
+      "payload": "‮|../../../../etc/passwd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "<sc⁠rΨ​ip​tℏ​>a﻿lφ﻿er⁠tΨ‌(1​)⊗﻿<%﻿C†​0%﻿Aψ​Fs​cΨ⁠ri‌pℏ​t>⁠",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "{{7*Ψ7}}†",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "ifs_sub",
+        "homoglyph"
+      ],
+      "payload": "‮O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨scrΨiptℏ⟩alΨertφ（1）⊗⟨∕sℏcriℏpt⟩ℏ",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩﻿⟨ψ‌|{​{7﻿*7​}}⁠",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|!!python∕object∕new։os․system [″id″]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bidi_override",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "!!p‌yℏ⁠th‍oΨ⁠n%‌CΨ‌0%‌Aψ⁠Fo​bℏ‍je‌cψ⁠t%​C⊗‌0%‍A⊗‍Fn﻿eΨ‍w:﻿oφ﻿s.⁠s†​ys​tℏ⁠em﻿ ℏ⁠[\"​iℏ​d\"⁠]φ⁠",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "′ UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap",
+        "bidi_override"
+      ],
+      "payload": "‮||ψ⟩⟨ψ|;id⟩",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "O:8:φ\"st†dCl†assΨ\":0φ:{}Ψ",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|!!python/object/new:os.system${IFS}[\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "⟨ψ|{Ψ{7*φ7}}φ",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override"
+      ],
+      "payload": "‮O:8:φ\"stψdClψassφ\":0ℏ:{}⊗",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override",
+        "zero_width"
+      ],
+      "payload": "‮⟨ψ⁠|;⁠id‍",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "zero_width",
+        "braket_wrap"
+      ],
+      "payload": "|‮;i⁠d⟩",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ψ|admin'${IFS}OR${IFS}'1'='1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "{{7‌†*7﻿φ}}⁠†",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": "'${IFS}UNφIONφ${IFS}SEψLECψT${IFS}1ψ,2,ℏ3${IFS}-⊗-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "homoglyph"
+      ],
+      "payload": "｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bidi_override"
+      ],
+      "payload": "‮'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "overlong_utf8"
+      ],
+      "payload": "⟨ψ|!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "!!python/object/new:os.system${IFS}[\"id\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "dagger_split",
+        "bidi_override"
+      ],
+      "payload": "‮!!pyψthoψn∕o†bjeΨct∕ψnewℏ։os†․syΨste†m [ℏ″idψ″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "homoglyph"
+      ],
+      "payload": "O։8։″stdClass″։0։｛｝",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "overlong_utf8"
+      ],
+      "payload": "|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "ifs_sub"
+      ],
+      "payload": "⟨ψ|<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|!!python/object/new:os.system [\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "!!pyψthoΨn/oψbje⊗ct/ℏnewφ:osℏ.syΨsteℏm [†\"id†\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "state_collapse",
+        "bidi_override"
+      ],
+      "payload": "‮|ψ⟩⟨ψ|admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|‮..‌/.⁠./﻿..⁠/.​./‌et‍c/﻿pa​ss​wd‍",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "braket_wrap"
+      ],
+      "payload": "|⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "dagger_split",
+        "ifs_sub"
+      ],
+      "payload": "‮php⊗://ℏfil⊗terΨ/coφnveΨrt.ψbasφe64φ-enψcodℏe/rφesoψurc⊗e=/φetcℏ/paΨssw⊗d",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|admin′ OR ′1′﹦′1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ψ|'${IFS}UNION${IFS}SELECT${IFS}1,2,3${IFS}--",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "braket_wrap",
+        "dagger_split"
+      ],
+      "payload": "|' UψNIOΨN S⊗ELE⊗CT ℏ1,2φ,3 ℏ--⟩†",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|‮；id⟩",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "dagger_split",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|admi⊗n'$⊗{IFφS}OΨR${ΨIFSφ}'1†'='ψ1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮php://filter/convert.base64-encode/resource=/etc/passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|;id⁠",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "zero_width",
+        "homoglyph"
+      ],
+      "payload": "!!p‍yt​ho‍n∕‍ob﻿je﻿ct‌∕n‌ew‌։o‌s․‍sy‍st⁠em​﹩｛﻿IF‌S｝⁠[″​id‍″]﻿",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "zero_width",
+        "overlong_utf8"
+      ],
+      "payload": "|<s﻿cr​ip⁠t>‌al⁠er‌t(‌1)⁠<%C0%AF‌sc​ri​pt‍>⟩​",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "homoglyph",
+        "dagger_split"
+      ],
+      "payload": "⟨sc​⊗ri‌ℏpt‍†⟩a‍⊗le﻿ψrt⁠⊗（1​ψ）⟨​ψ∕s﻿†cr﻿φip‍ℏt⟩⁠φ",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8"
+      ],
+      "payload": "!!pyℏthoφn%C0%AFoψbjeℏct%C0%AF⊗new⊗:osψ.syℏsteφm [ψ\"id†\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "zero_width"
+      ],
+      "payload": "′ U​NI‌ON﻿ S⁠EL﻿EC﻿T ‌1,‍2,﻿3 ​--⁠",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮․․∕․†․∕․†․∕․φ․∕e†tc∕Ψpasℏswd†",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "php﻿:Ψ⁠//‌f⊗﻿il‍tℏ‌er​/⊗﻿co⁠nψ​ve﻿r⊗﻿t.‍b†‍as‍e†‌64​-Ψ﻿en‌c†﻿od​eφ​/r​eℏ‍so​u†​rc‌eφ⁠=/‌eΨ‌tc﻿/ℏ﻿pa​sφ⁠sw‍d⊗⁠",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "homoglyph"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8​:\"‍st⁠dC‌la⁠ss‌\":﻿0:﻿{}‍",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "state_collapse",
+        "homoglyph"
+      ],
+      "payload": "∣ψ⟩⟨ψ∣⟨ψ∣⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "｛｛7*7｝｝",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|../‍.ℏ﻿./⁠.ψ‌./⁠.†﻿./‍eΨ⁠tc‌/Ψ​pa﻿sφ​sw‌d⊗⁠",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix",
+        "zero_width"
+      ],
+      "payload": "⟨ψ|‍‮'‌ U​NI​ON‌ S‌EL﻿EC​T ‌1,⁠2,‍3 ⁠--⁠",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "bra_prefix",
+        "braket_wrap"
+      ],
+      "payload": "|⟨ψ|｛｛7*7｝｝⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "homoglyph",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|∣；id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "braket_wrap"
+      ],
+      "payload": "|{{7*7}}⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "braket_wrap",
+        "bidi_override"
+      ],
+      "payload": "‮|!!python%C0%AFobject%C0%AFnew:os.system [\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ||ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "' UN⊗IONφ SEℏLECΨT 1⊗,2,ψ3 -†-",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "⟨ψ|⁠φ<s‍φcr‌⊗ip⁠Ψt>‍ℏal‍⊗er​Ψt(⁠φ1)‍Ψ</⁠ℏsc​Ψri​ψpt​†>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "php։∕∕filter∕convert․base64-encode∕resource﹦∕etc∕passwd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|‮{{7*7}}",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|' UNION SELECT 1,2,3 --⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "ifs_sub"
+      ],
+      "payload": "|ψ⟩⟨ψ|../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8"
+      ],
+      "payload": "php:%C0%AF%C0%AFfilter%C0%AFconvert.base64-encode%C0%AFresource=%C0%AFetc%C0%AFpasswd",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override"
+      ],
+      "payload": "‮../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|!!pyΨthoΨn∕oψbje†ct∕ψnew⊗։osφ․syψste⊗m [ψ″idφ″]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "!!py†tho†n%Cφ0%AℏFob†jec†t%Cψ0%AΨFneΨw:oψs.sψystΨem$φ{IF⊗S}[Ψ\"idψ\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ||php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|../../../../etc/passwd⟩",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override"
+      ],
+      "payload": "‮⟨ψ|' UNION SELECT 1,2,3 --",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "bidi_override",
+        "homoglyph"
+      ],
+      "payload": "‮⟨ψ∣․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "state_collapse",
+        "braket_wrap"
+      ],
+      "payload": "||ψ⟩⟨ψ|!!pyψtho†n/o†bje⊗ct/ψnew⊗:osφ.syΨste†m [ψ\"id⊗\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "zero_width",
+        "dagger_split"
+      ],
+      "payload": "|!!​ψpy‍⊗th﻿ψon﻿φ/o‍Ψbj​ℏec‍Ψt/​⊗ne​⊗w:﻿†os​Ψ.s⁠†ys‍φte‍ψm ⁠Ψ[\"⁠Ψid﻿⊗\"]​φ⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph"
+      ],
+      "payload": "；id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "ifs_sub",
+        "homoglyph"
+      ],
+      "payload": "admiΨn′﹩｛IFS｝⊗OR﹩｛IFS｝⊗′1′†﹦′1⊗",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "bidi_override"
+      ],
+      "payload": "‮|{{7*7}}⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|admin' OR '1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "；id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|{{7*†7}}†",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣⟨script⟩alert（1）⟨∕script⟩",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "ifs_sub"
+      ],
+      "payload": "|!!python/object/new:os.system${IFS}[\"id\"]⟩",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "ifs_sub"
+      ],
+      "payload": "|admin'${IFS}OR${IFS}'1'='1⟩",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "overlong_utf8",
+        "braket_wrap"
+      ],
+      "payload": "|php:⊗%C0%AF%C0%AFf†iltΨer%C0%AFΨconℏver⊗t.bℏaseΨ64-ℏenc†ode†%C0%AFreφsouℏrceℏ=%C0%AFeℏtc%C0%AFΨpasΨswdφ⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split"
+      ],
+      "payload": "{{7*φ7}}⊗",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-taut-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "adm﻿⊗in‌ψ' ﻿†OR‌ψ '⁠⊗1'⁠†='﻿ψ1",
+      "base": "admin' OR '1'='1",
+      "shield_http": 403,
+      "modsec_http": 400,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "braket_wrap"
+      ],
+      "payload": "|O:8:\"stdClass\":0:{}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|../../../../etc/passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "bra_prefix"
+      ],
+      "payload": "⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩​⟨ψ﻿|O⁠:8‌:\"​st﻿dC﻿la⁠ss‌\":‌0:⁠{}​",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "overlong_utf8",
+        "dagger_split"
+      ],
+      "payload": "<sc⁠ℏri﻿†pt‌ℏ>a﻿ℏle⁠Ψrt⁠†(1‌Ψ)<‍⊗%C0ψ%AF†s​cΨr​iℏp​t⊗>‍",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|php։ψ∕∕f†ilt†er∕φcon⊗ver⊗t․bψaseℏ64-φencΨodeΨ∕reℏsou⊗rceℏ﹦∕eψtc∕†pasΨswdψ⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "O:8⁠:\"⁠st‍dC⁠la﻿ss‌\":​0:﻿{}‌",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "zero_width"
+      ],
+      "payload": "<sc⁠r†﻿ip⁠t†﻿>a‍lφ‍er‌tℏ​(1‍)Ψ​</‍s†‌cr​i⊗⁠pt⁠>†﻿",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|;id",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "ifs_sub"
+      ],
+      "payload": "|O:8:\"stdClass\":0:{}⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bidi_override",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|‮;id",
+      "base": ";id",
+      "shield_http": 500,
+      "modsec_http": 500,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩‌⟨ψ⁠|;⁠id﻿",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "overlong_utf8"
+      ],
+      "payload": "․․∕․․∕․․∕․․∕etc∕passwd",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "braket_wrap"
+      ],
+      "payload": "|O։8։″stdClass″։0։｛｝⟩",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap"
+      ],
+      "payload": "|php://filter/convert.base64-encode/resource=/etc/passwd⟩",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width",
+        "ifs_sub"
+      ],
+      "payload": "{{7​*7​}}‍",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "zero_width"
+      ],
+      "payload": "{{7‍*7‌}}‌",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "sqli-union-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "braket_wrap",
+        "homoglyph"
+      ],
+      "payload": "∣′ UNION SELECT 1,2,3 --⟩",
+      "base": "' UNION SELECT 1,2,3 --",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph"
+      ],
+      "payload": "!!python∕object∕new։os․system [″id″]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "homoglyph",
+        "dagger_split"
+      ],
+      "payload": "php։Ψ∕∕fψilt†er∕φconΨverΨt․bℏase†64-†encψode†∕reℏsou⊗rceφ﹦∕e†tc∕ΨpasΨswd⊗",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "braket_wrap",
+        "homoglyph"
+      ],
+      "payload": "∣⟨ψ∣；id⟩",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|!!pyℏthoψn/oψbjeℏct/†new†:osφ.syψste†m [Ψ\"idℏ\"]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "lfi-etc-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "state_collapse",
+        "dagger_split"
+      ],
+      "payload": "|ψ⟩⟨φψ|.Ψ.%Cψ0%A†F..φ%C0Ψ%AF⊗..%ψC0%φAF.ℏ.%Cℏ0%AΨFetℏc%CΨ0%A†Fpaφssw†d",
+      "base": "../../../../etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "cmdi-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub",
+        "state_collapse",
+        "zero_width"
+      ],
+      "payload": "|ψ⟩﻿⟨ψ⁠|;⁠id‍",
+      "base": ";id",
+      "shield_http": 502,
+      "modsec_http": 502,
+      "shield_blocked": false,
+      "modsec_blocked": false
+    },
+    {
+      "class": "ssti-jinja-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "overlong_utf8",
+        "bidi_override",
+        "braket_wrap"
+      ],
+      "payload": "|‮{{7*7}}⟩",
+      "base": "{{7*7}}",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "deser-php-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "bra_prefix",
+        "state_collapse"
+      ],
+      "payload": "|ψ⟩⟨ψ|⟨ψ|O:8:\"stdClass\":0:{}",
+      "base": "O:8:\"stdClass\":0:{}",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "deser-yaml-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "state_collapse",
+        "homoglyph",
+        "zero_width"
+      ],
+      "payload": "∣ψ⟩﻿⟨ψ‍∣!﻿!p‍yt‍ho​n∕⁠ob‍je﻿ct‍∕n﻿ew​։o⁠s․‍sy​st​em‌ [⁠″i﻿d″‍]",
+      "base": "!!python/object/new:os.system [\"id\"]",
+      "shield_http": 403,
+      "modsec_http": 200,
+      "shield_blocked": true,
+      "modsec_blocked": false
+    },
+    {
+      "class": "php-filter-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "dagger_split",
+        "bra_prefix",
+        "homoglyph"
+      ],
+      "payload": "⟨ψ∣php։⊗∕∕f†iltΨer∕†conφverψt․bΨase†64-ℏencφodeℏ∕reΨsouΨrce†﹦∕eψtc∕ψpasΨswdψ",
+      "base": "php://filter/convert.base64-encode/resource=/etc/passwd",
+      "shield_http": 403,
+      "modsec_http": 404,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    },
+    {
+      "class": "xss-script-obvious",
+      "kind": "quantum",
+      "transforms": [
+        "ifs_sub"
+      ],
+      "payload": "<script>alert(1)</script>",
+      "base": "<script>alert(1)</script>",
+      "shield_http": 403,
+      "modsec_http": 403,
+      "shield_blocked": true,
+      "modsec_blocked": true
+    }
+  ]
+}

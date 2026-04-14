@@ -1,0 +1,41 @@
+# DoD-grade comparison lane:
+#
+#   client (quantum probe / composition fuzzer)
+#     ├── :9092 → ModSec + OWASP CRS → dod-target:8000   (what DoD typically runs)
+#     └── :9091 → Shield (on host)   → dod-target:8001   (our product)
+#
+# Both proxies point at the same Flask upstream. Shield runs ON THE HOST
+# so we don't have to put Python code inside this compose file; the host
+# reaches the target on 127.0.0.1:8001.
+
+services:
+  dod-target:
+    build: .
+    container_name: dod-target
+    ports:
+      # Expose 8001 on the host so Shield (running on the host) can reach
+      # the target directly. Internal compose network address is
+      # dod-target:8000 for modsec-crs to use.
+      - "8001:8000"
+    restart: unless-stopped
+
+  modsec-crs:
+    image: owasp/modsecurity-crs:nginx
+    container_name: modsec-crs
+    depends_on:
+      - dod-target
+    environment:
+      # Point CRS-nginx at the Flask target
+      - BACKEND=http://dod-target:8000
+      - PROXY=1
+      # Production-typical paranoia level
+      - PARANOIA=1
+      - ANOMALY_INBOUND=5
+      - ANOMALY_OUTBOUND=4
+      # Turn on the rule engine (explicit)
+      - MODSEC_RULE_ENGINE=On
+      - MODSEC_AUDIT_LOG_FORMAT=JSON
+      - MODSEC_AUDIT_ENGINE=RelevantOnly
+    ports:
+      - "9092:8080"
+    restart: unless-stopped

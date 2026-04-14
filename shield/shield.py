@@ -247,6 +247,19 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
 
     # Shell metacharacters in parameters that typically hit shell_exec
     ('SHIELD-SHELL-META', re.compile(r'[;&|`$(){}]\s*[a-z]', re.IGNORECASE), 0.50, 'shell metachar'),
+    # Shell metachar IMMEDIATELY at the start of a parameter value — much
+    # stronger attack signal than a metachar appearing anywhere in the
+    # string, which can show up in legitimate content. This catches
+    # `?host=;id`, `?cmd=|cat`, `?target=$(whoami)` etc.
+    ('SHIELD-SHELL-META-START', re.compile(r'=\s*[;&|`$(){}]'), 0.75, 'shell metachar at param start'),
+    # Shell metachar followed by a known short shell command name — position-
+    # independent, catches `;id`, `|cat`, `` `whoami` ``, `$(ls)` anywhere in
+    # the payload even when other obfuscation wraps the attack. The command
+    # list is deliberately short and specific to avoid FP on English text.
+    ('SHIELD-CMDI-CMD',
+     re.compile(r'[;&|`$(){}]\s*(id|whoami|cat|ls|sh|bash|nc|curl|wget|ping|sleep|uname|hostname|pwd|env|ps|kill|dd|cp|mv|rm|chmod|chown|find|grep|awk|sed|xxd|base64|python|perl|ruby|php|nslookup|dig|host|route|ifconfig|netstat)\b',
+     re.IGNORECASE),
+     0.80, 'shell metachar + command'),
     # Newline-in-parameter — matches a literal \n or %0a inside a query value,
     # which is the newline-injection pattern (ping.php?host=8.8.8.8%0aid).
     # Does NOT match the \r\n between HTTP headers.
