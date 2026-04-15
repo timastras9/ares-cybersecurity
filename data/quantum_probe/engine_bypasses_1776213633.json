@@ -1,0 +1,158 @@
+{
+  "target": "http://127.0.0.1:9091",
+  "stats": {
+    "generations": 10,
+    "total_evals": 1350,
+    "unique_bypasses": 1,
+    "by_category": {
+      "fullwidth": 1,
+      "letterlike": 1,
+      "math_alphanum": 1,
+      "small_form": 1,
+      "tag_chars": 1,
+      "zero_width": 1
+    },
+    "by_base_class": {
+      "dotnet-bf": 1
+    },
+    "history": [
+      {
+        "gen": 0,
+        "avg_fitness": 0.015,
+        "best": 0.1,
+        "unique_bypasses_total": 0,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 1,
+        "avg_fitness": 0.037,
+        "best": 0.1,
+        "unique_bypasses_total": 0,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 2,
+        "avg_fitness": 0.067,
+        "best": 0.1,
+        "unique_bypasses_total": 0,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 3,
+        "avg_fitness": 0.079,
+        "best": 0.1,
+        "unique_bypasses_total": 0,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 4,
+        "avg_fitness": 0.096,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 1
+      },
+      {
+        "gen": 5,
+        "avg_fitness": 0.087,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 6,
+        "avg_fitness": 0.087,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 7,
+        "avg_fitness": 0.088,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 8,
+        "avg_fitness": 0.093,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 9,
+        "avg_fitness": 0.091,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 10,
+        "avg_fitness": 0.091,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      }
+    ]
+  },
+  "bypasses": [
+    {
+      "base_class": "dotnet-bf",
+      "base_payload": "AAEAAAD/////AQAAAAAAAAAMAgAAAF5T",
+      "template": "/api/search?q={}",
+      "mutations": [
+        {
+          "kind": "prefix",
+          "category": "letterlike",
+          "position": 54,
+          "replace_char": ""
+        },
+        {
+          "kind": "homoglyph_sub",
+          "category": "small_form",
+          "position": 10,
+          "replace_char": "N"
+        },
+        {
+          "kind": "homoglyph_sub",
+          "category": "math_alphanum",
+          "position": 9,
+          "replace_char": "A"
+        },
+        {
+          "kind": "suffix",
+          "category": "tag_chars",
+          "position": 7,
+          "replace_char": ""
+        },
+        {
+          "kind": "homoglyph_sub",
+          "category": "tag_chars",
+          "position": 10,
+          "replace_char": "A"
+        },
+        {
+          "kind": "homoglyph_sub",
+          "category": "tag_chars",
+          "position": 5,
+          "replace_char": "}"
+        },
+        {
+          "kind": "suffix",
+          "category": "fullwidth",
+          "position": 19,
+          "replace_char": ""
+        },
+        {
+          "kind": "homoglyph_sub",
+          "category": "zero_width",
+          "position": 18,
+          "replace_char": "T"
+        }
+      ],
+      "mutated_payload": "ℌ𝕒𝕒E𝕒𝕒𝕒D/////𝕒Q𝕒𝕒𝕒𝕒𝕒𝕒𝕒𝕒𝕒M𝕒g𝕒𝕒𝕒F5⁠󠁠ￎ",
+      "fitness": 1.0,
+      "shield_http": 200
+    }
+  ]
+}

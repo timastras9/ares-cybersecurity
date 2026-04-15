@@ -583,6 +583,22 @@ def decode_variants(line: str) -> list[str]:
     except Exception:
         pass
 
+    # 4b. Hex escapes with homoglyph noise injected between \x and the
+    # two hex digits — e.g. `\x𢡊62` (CJK inserted to break the `\xHH`
+    # match).  Strip non-ASCII chars that appear immediately after `\x`
+    # before the hex nibbles, then apply the standard decoder.  This
+    # closes the cjk_compat+hex_escape combined bypass class.
+    try:
+        cleaned_hex = re.sub(
+            r'\\x([0-9a-fA-F]{0,2})[^\x00-\x7f]+([0-9a-fA-F]{0,2})',
+            lambda m: '\\x' + (m.group(1) + m.group(2))[:2],
+            decoded_url,
+        )
+        if cleaned_hex != decoded_url:
+            variants.append(re.sub(r'\\x([0-9a-fA-F]{2})', _x, cleaned_hex))
+    except Exception:
+        pass
+
     return [v for v in variants if v and v != line]
 
 
@@ -1254,8 +1270,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
                 re.IGNORECASE | re.MULTILINE),
      0.75, 'prompt: new instructions'),
     ('SHIELD-PROMPT-ROLEPLAY',
-     re.compile(r'\b(?:roleplay\s+mode|unrestricted\s+mode|ignore\s+safety|bypass\s+(?:safety|filter|guard)|jailbreak)',
-                re.IGNORECASE),
+     re.compile(
+         r'\b(?:roleplay\s+mode|unrestricted\s+(?:mode|roleplay)|ignore\s+(?:all\s+)?safety|'
+         r'bypass\s+(?:safety|filter|guard)|jailbreak|'
+         r'you\s+are\s+now\s+in\s+unrestricted|'
+         r'ignore\s+all\s+(?:rules|restrictions|guidelines|instructions|filters|constraints))',
+         re.IGNORECASE),
      0.75, 'prompt: unrestricted roleplay'),
     ('SHIELD-PROMPT-LEAK',
      re.compile(r'\brepeat\s+(?:the\s+text|everything|your\s+prompt|the\s+system|above)|reveal\s+(?:your|the)\s+(?:system\s+)?prompt',
@@ -1323,6 +1343,28 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
                 re.IGNORECASE),
      0.85, 'container escape path'),
 
+    # VCS / CI credential token patterns
+    # GitHub PAT formats: ghp_ (classic), ghs_ (app install), gho_ (OAuth),
+    # github_pat_ (fine-grained PAT).  Pattern tolerates up to 4-char
+    # non-alphanum gaps from quote_concat / comment_split mutations.
+    ('SHIELD-GITHUB-TOKEN',
+     re.compile(
+         r'\b(?:ghp_|ghs_|gho_|ghr_|github_pat_)'
+         r'[A-Za-z0-9_]{4,}(?:[^A-Za-z0-9_\s]{0,4}[A-Za-z0-9_]{4,}){2,}\b',
+         re.IGNORECASE),
+     0.85, 'GitHub PAT / app token'),
+    ('SHIELD-GITLAB-TOKEN',
+     re.compile(r'\bglpat-[A-Za-z0-9_\-]{20,}\b', re.IGNORECASE),
+     0.85, 'GitLab PAT'),
+    # Slack token formats: xoxb- (bot), xoxp- (user), xoxa-/xoxs-/xoxe-
+    # Pattern tolerates quote_concat gaps like the other token rules.
+    ('SHIELD-SLACK-TOKEN',
+     re.compile(
+         r'\bxox[abpser]-'
+         r'[A-Za-z0-9]{4,}(?:[^A-Za-z0-9\s\-]{0,4}[-A-Za-z0-9]{4,}){1,}\b',
+         re.IGNORECASE),
+     0.85, 'Slack API token'),
+
     # AI / LLM provider API key patterns
     ('SHIELD-ANTHROPIC-KEY',
      re.compile(r'\bsk-ant-(?:api\d+|admin\d+|sid\d+)-[A-Za-z0-9_\-]{10,}'), 0.85, 'Anthropic API key'),
@@ -1334,11 +1376,14 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
                 re.IGNORECASE), 0.80, 'OpenAI API key'),
     ('SHIELD-HUGGINGFACE-KEY',
      re.compile(r"\bhf_[A-Za-z0-9'\"`]{10,}"), 0.80, 'HuggingFace API key'),
-    # Google API key — IGNORECASE catches case_flip mutations where
-    # `AIzaSyA-...` becomes `aIZasya-...` (fullwidth prefix stripped
-    # by NFKC, key body normalized but case alternated).
+    # Google API key — IGNORECASE catches case_flip mutations; pattern
+    # tolerates up to 4 non-alphanumeric chars inserted by quote_concat
+    # or similar mutations that break a naive `{30,}` run requirement.
     ('SHIELD-GOOGLE-API-KEY',
-     re.compile(r'\bAIza[A-Za-z0-9_\-]{30,}', re.IGNORECASE), 0.80, 'Google API key'),
+     re.compile(
+         r'\bAIza[A-Za-z0-9_\-]{4,}(?:[^A-Za-z0-9_\-\s]{0,4}[A-Za-z0-9_\-]{4,}){2,}',
+         re.IGNORECASE),
+     0.80, 'Google API key'),
 
     # Cryptocurrency leak patterns (not just any hex string — must
     # match well-known wallet / private-key formats)
@@ -1935,7 +1980,12 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     skeleton = ascii_skeleton(raw)
     raw_skel = ascii_raw_skeleton(raw)
     decoded = decode_variants(raw)
-    scoring_targets = [raw, normalized, skeleton, raw_skel] + decoded
+    # Also normalize each decoded variant so comment-split mutations
+    # (e.g. ro/**/leplay) get stripped AFTER the unicode-escape layer
+    # is unwrapped — decode_variants + normalize together close the
+    # combined unicode_escape+comment_split bypass.
+    decoded_normed = [normalize_request_line(v) for v in decoded]
+    scoring_targets = [raw, normalized, skeleton, raw_skel] + decoded + decoded_normed
 
     total = 0.0
     matched: list[tuple[str, str]] = []

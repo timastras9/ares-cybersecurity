@@ -1,0 +1,132 @@
+{
+  "target": "http://127.0.0.1:9091",
+  "stats": {
+    "generations": 10,
+    "total_evals": 540,
+    "unique_bypasses": 1,
+    "by_category": {
+      "cjk_compat": 1,
+      "combining": 1,
+      "letterlike": 1,
+      "math_ops": 1
+    },
+    "by_base_class": {
+      "github-token": 1
+    },
+    "history": [
+      {
+        "gen": 0,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 1
+      },
+      {
+        "gen": 1,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 2,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 3,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 4,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 5,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 6,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 7,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 8,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 9,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 10,
+        "avg_fitness": 0.022,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      }
+    ]
+  },
+  "bypasses": [
+    {
+      "base_class": "github-token",
+      "base_payload": "ghp_abcdefghijklmnopqrstuvwxyzABCDEF0123",
+      "template": "/api/search?q={}",
+      "mutations": [
+        {
+          "kind": "case_flip",
+          "category": "letterlike",
+          "position": 8,
+          "replace_char": ""
+        },
+        {
+          "kind": "nested_url_encode",
+          "category": "combining",
+          "position": 27,
+          "replace_char": ""
+        },
+        {
+          "kind": "hex_escape",
+          "category": "math_ops",
+          "position": 19,
+          "replace_char": ""
+        },
+        {
+          "kind": "insert",
+          "category": "cjk_compat",
+          "position": 22,
+          "replace_char": ""
+        }
+      ],
+      "mutated_payload": "\\x47\\x68\\x50\\x5f\\x41\\x𢡊62\\x43\\x64\\x45\\x66\\x47\\x68\\x49\\x6a\\x4b\\x6c\\x4d\\x6e\\x4f\\x70\\x51\\x72\\x53\\x74\\x55\\x76\\x57\\x78\\x59\\x7a\\x61\\x42\\x63\\x44\\x65\\x46\\x30\\x31\\x32\\x33",
+      "fitness": 1.0,
+      "shield_http": 200
+    }
+  ]
+}

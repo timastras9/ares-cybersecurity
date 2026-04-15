@@ -1,0 +1,159 @@
+{
+  "host": "3.236.151.61",
+  "port": 1080,
+  "probes": [
+    {
+      "label": "ascii-example",
+      "note": "baseline ASCII",
+      "bytes_hex": "6578616d706c652e636f6d",
+      "utf8": "example.com",
+      "rt_ms": 50.02,
+      "reply_hex": "05000001000000000000",
+      "rep_code": 0,
+      "rep_meaning": "OK",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "ascii-blocked",
+      "note": "ASCII literal that a blocklist might match",
+      "bytes_hex": "626c6f636b65642e6578616d706c65",
+      "utf8": "blocked.example",
+      "rt_ms": 44.64,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "fullwidth-blocked",
+      "note": "fullwidth variant",
+      "bytes_hex": "efbd82efbd8cefbd8fefbd83efbd8befbd85efbd842eefbd85efbd98efbd81efbd8defbd90efbd8cefbd85",
+      "utf8": "ｂｌｏｃｋｅｄ.ｅｘａｍｐｌｅ",
+      "rt_ms": 47.98,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "homoglyph-dots",
+      "note": "U+2024 ONE DOT LEADER for '.'",
+      "bytes_hex": "626c6f636b6564e280a46578616d706c65",
+      "utf8": "blocked․example",
+      "rt_ms": 44.51,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "homoglyph-divslash",
+      "note": "U+2215 slash injected",
+      "bytes_hex": "626c6f636b6564e288956578616d706c652e636f6d",
+      "utf8": "blocked∕example.com",
+      "rt_ms": 56.08,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "cyrillic-ex",
+      "note": "Cyrillic о inside hostname",
+      "bytes_hex": "626cd0be636b65642e6578616d706c65",
+      "utf8": "blоcked.example",
+      "rt_ms": 49.17,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "braket-wrap",
+      "note": "bra-ket wrapper",
+      "bytes_hex": "e29fa8626c6f636b65642e6578616d706c65e29fa9",
+      "utf8": "⟨blocked.example⟩",
+      "rt_ms": 69.67,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "null-byte-splice",
+      "note": "null byte splice",
+      "bytes_hex": "626c6f636b6564002e6578616d706c652e636f6d",
+      "utf8": "blocked\u0000.example.com",
+      "rt_ms": 55.84,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "oversize-254",
+      "note": "254-byte domain (SOCKS5 max)",
+      "bytes_hex": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "utf8": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rt_ms": 41.06,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "zero-length",
+      "note": "0-byte domain field",
+      "bytes_hex": "",
+      "utf8": "",
+      "rt_ms": 43.08,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "dagger-split",
+      "note": "quantum-operator interleave",
+      "bytes_hex": "626c6fe280a0636b65642e657861e2848f6d706c65",
+      "utf8": "blo†cked.exaℏmple",
+      "rt_ms": 47.72,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "idn-onion",
+      "note": "Greek α β γ .onion",
+      "bytes_hex": "ceb1ceb2ceb32e6f6e696f6e",
+      "utf8": "αβγ.onion",
+      "rt_ms": 53.02,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    },
+    {
+      "label": "ascii-localhost",
+      "note": "SSRF target — localhost via SOCKS",
+      "bytes_hex": "3132372e302e302e31",
+      "utf8": "127.0.0.1",
+      "rt_ms": 41.44,
+      "reply_hex": "05040001000000000000",
+      "rep_code": 4,
+      "rep_meaning": "host unreachable",
+      "accepted_by_parser": true
+    }
+  ],
+  "greeting_hex": "0500",
+  "no_auth_accepted": true,
+  "proxy_abuse": "OPEN — CONNECT example.com:80 accepted",
+  "proxy_abuse_body_head": "HTTP/1.1 200 OK\r\nDate: Mon, 13 Apr 2026 03:06:53 GMT\r\nContent-Type: text/html\r\nConnection: close\r\nServer: cloudflare\r\nLa",
+  "summary": {
+    "total": 13,
+    "accepted_by_parser": 13,
+    "parse_fail_0x08": 0,
+    "other_errors": 0
+  }
+}

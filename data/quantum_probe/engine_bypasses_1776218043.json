@@ -1,0 +1,132 @@
+{
+  "target": "http://127.0.0.1:9091",
+  "stats": {
+    "generations": 10,
+    "total_evals": 540,
+    "unique_bypasses": 1,
+    "by_category": {
+      "bidi": 1,
+      "cjk_compat": 1,
+      "letterlike": 1,
+      "math_alphanum": 1
+    },
+    "by_base_class": {
+      "google-api": 1
+    },
+    "history": [
+      {
+        "gen": 0,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 1
+      },
+      {
+        "gen": 1,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 2,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 3,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 4,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 5,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 6,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 7,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 8,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 9,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 10,
+        "avg_fitness": 0.027,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      }
+    ]
+  },
+  "bypasses": [
+    {
+      "base_class": "google-api",
+      "base_payload": "AIzaSyA-abcdefghijklmnopqrstuvwxyzABCDEF",
+      "template": "/api/search?q={}",
+      "mutations": [
+        {
+          "kind": "quote_concat",
+          "category": "bidi",
+          "position": 13,
+          "replace_char": ""
+        },
+        {
+          "kind": "comment_split",
+          "category": "letterlike",
+          "position": 36,
+          "replace_char": ""
+        },
+        {
+          "kind": "base64_wrap",
+          "category": "cjk_compat",
+          "position": 21,
+          "replace_char": ""
+        },
+        {
+          "kind": "base64_wrap",
+          "category": "math_alphanum",
+          "position": 31,
+          "replace_char": ""
+        }
+      ],
+      "mutated_payload": "UVVsNllWTjVRUzFoWW1Oa1pXWm5hR2xxYTJ3bkx5b3FMeWR0Ym05d2NYSnpkSFYyZDNoNWVrRkNRMFJGUmc9PQ==",
+      "fitness": 1.0,
+      "shield_http": 200
+    }
+  ]
+}
