@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '1.0',
+    'version': '2.4',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -150,6 +150,14 @@ EXPLICIT_HOMOGLYPHS = {
     '\u2067': '',    # RIGHT-TO-LEFT ISOLATE
     '\u2068': '',    # FIRST STRONG ISOLATE
     '\u2069': '',    # POP DIRECTIONAL ISOLATE
+    # Unicode newline equivalents — U+2028 LINE SEPARATOR and U+2029
+    # PARAGRAPH SEPARATOR render as line breaks in JS and are treated
+    # as newlines by some HTTP header parsers, so they're the Unicode
+    # flavour of a CRLF header smuggling attack. Map to literal `\n`
+    # so the SHIELD-CRLF-RAW and SHIELD-NEWLINE-PARAM rules see them.
+    '\u2028': '\n',  # LINE SEPARATOR
+    '\u2029': '\n',  # PARAGRAPH SEPARATOR
+    '\u0085': '\n',  # NEL (NEXT LINE)
 }
 
 # Overlong UTF-8 sequences that some legacy parsers accept but strict
@@ -219,22 +227,13 @@ def _strip_noise_chars(s: str) -> str:
 
 
 def ascii_skeleton(line: str) -> str:
-    """Produce a variant of the request with all non-ASCII codepoints
-    removed AFTER URL-decoding. This exposes attacks where the payload
-    is sprinkled with non-ASCII camouflage whose NFKC decomposition
-    happens to be an ASCII letter (math-alphanum → latin letter), and
-    that decomposed letter is adjacent to a short command like `id` so
-    the `\\b` word-boundary at the end of the command fails.
-
-    Example: `;id` + sprinkled `𝚕` + `ℨ` → NFKC → `l;idZ`. The `Z` is
-    adjacent to `id` so `\\bid\\b` misses. ASCII skeleton:
-        unquote → `;id𝚕ℨ`
-        drop non-ASCII → `;id`
-    Now every rule that requires word-boundary sees the raw attack.
+    """Produce a variant reduced to ASCII-only AFTER NFKC decomposition.
+    This variant is optimised for attacks where non-ASCII chars hide
+    an ASCII letter via NFKC (math-italic `𝔦` → `i`). Keeps the real
+    attack structure when the attacker uses math-alphanum AS letters.
     """
     s = line
-    # Peel percent-encoding the same way normalize_request_line does
-    for _ in range(3):
+    for _ in range(5):
         try:
             decoded = urllib.parse.unquote_plus(s)
         except Exception:
@@ -242,7 +241,28 @@ def ascii_skeleton(line: str) -> str:
         if decoded == s:
             break
         s = decoded
-    # Drop everything that's not ASCII
+    s = unicodedata.normalize('NFKC', s)
+    return ''.join(c for c in s if ord(c) < 128)
+
+
+def ascii_raw_skeleton(line: str) -> str:
+    """A second skeleton variant that drops non-ASCII WITHOUT running
+    NFKC first. This is the complementary view to ascii_skeleton — if
+    the attacker uses a math-alphanum character as CAMOUFLAGE next to
+    an existing ASCII attack string (e.g. `;id` wrapped with `𝗑...𝖟`),
+    NFKC-first would leave `x;idz` which still defeats `\\bid\\b`. By
+    dropping the non-ASCII chars without decomposing them first, this
+    variant gives us the bare `;id` and every \\b-anchored rule fires.
+    """
+    s = line
+    for _ in range(5):
+        try:
+            decoded = urllib.parse.unquote_plus(s)
+        except Exception:
+            decoded = s
+        if decoded == s:
+            break
+        s = decoded
     return ''.join(c for c in s if ord(c) < 128)
 
 
@@ -290,13 +310,13 @@ def normalize_request_line(line: str) -> str:
             s = s.replace(bad, good)
         return s
 
-    # Repeat {translate, NFKC, translate, overlong, decode} up to 3
+    # Repeat {translate, NFKC, translate, overlong, decode} up to 5
     # times to unwrap any layered encoding. Stop when nothing changes.
-    # Use unquote_plus so `+` (standard URL form-encoding of space)
-    # becomes an actual space — otherwise `UNION+SELECT` stays joined
-    # and `\bunion\s+select\b` misses.
+    # 5 is enough to catch `%25252527` → `%252527` → `%2527` → `%27`
+    # → `'` which is a 4-round unwrap; anything deeper is increasingly
+    # unlikely to go anywhere since each round doubles the payload.
     s = line
-    for _ in range(3):
+    for _ in range(5):
         s = strip_and_replace(s)
         try:
             decoded = urllib.parse.unquote_plus(s)
@@ -398,7 +418,8 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # SQL-token requirement keeps this from false-positive-ing on
     # benign English like `union worker ... select items from menu`.
     ('SHIELD-UNION-SELECT',
-     re.compile(r'union[^%]{0,40}?select[^%]{0,5}?(\*|\d|null\b|all\b|distinct\b|top\b|@)', re.IGNORECASE | re.DOTALL),
+     re.compile(r'union[^%]{0,40}?select(?:[^%]{0,5}?(\*|\d|null\b|all\b|distinct\b|top\b|@)|\s*$|["\'`\]])',
+                re.IGNORECASE | re.DOTALL | re.MULTILINE),
      0.85, 'UNION SELECT'),
     # Also catch UNION SELECT with zero-separator concat — the mutation
     # strips whitespace and `unionselect` is the most common result.
@@ -419,11 +440,11 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     ('SHIELD-DESER-PHP-CLS', re.compile(r'"stdClass"|"PDO"|"ReflectionClass"|"SoapClient"', re.IGNORECASE), 0.60, 'PHP serialization class name'),
     ('SHIELD-DESER-PHP-ARR', re.compile(r'\ba:\d+:\{'), 0.75, 'PHP serialized array'),
     ('SHIELD-DESER-JAVA-B64', re.compile(r'rO0AB'), 0.75, 'Java serialized base64'),
-    # YAML Python-object constructor. The `:` after `apply`/`new` was
-    # required in v0.3; v0.4 relaxes to any form of the constructor
-    # prefix so `!!python/object/newos.system` still matches even if
-    # the colon gets stripped by a mutation.
-    ('SHIELD-DESER-PY-YAML', re.compile(r'!!python/object', re.IGNORECASE), 0.80, 'YAML Python object'),
+    # YAML Python-object constructor. Match bare `!!python` — the
+    # engine keeps finding mutations that drop a letter from `object`
+    # (e.g. `!!python/objet/new`) which defeats the full-string
+    # match. `!!python` alone has zero legitimate use in a URL query.
+    ('SHIELD-DESER-PY-YAML', re.compile(r'!!python', re.IGNORECASE), 0.80, 'YAML Python object'),
     ('SHIELD-DESER-PY-SYS', re.compile(r'\bos\.system|\bsubprocess\.(check_output|Popen|run|call)', re.IGNORECASE), 0.60, 'Python system call'),
     ('SHIELD-DESER-FASTJSON', re.compile(r'"@type"\s*:\s*"java\.', re.IGNORECASE), 0.75, 'Fastjson @type'),
 
@@ -449,7 +470,13 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
          r'animationstart|animationend|animationiteration|transitionend|'
          r'play|pause|ended|canplay|volumechange|'
          r'unload|beforeunload|pageshow|pagehide|popstate|'
-         r'scroll|resize|select|abort|show)\s*=',
+         r'scroll|resize|select|abort|show|start|finish|bounce|stalled|stop|'
+         r'search|cuechange|seeked|seeking|timeupdate|emptied|playing|waiting|'
+         r'ratechange|durationchange|loadstart|loadeddata|loadedmetadata|progress|'
+         r'suspend|error|mousewheel|auxclick|gotpointercapture|lostpointercapture|'
+         r'pointerenter|pointerleave|pointerover|pointerout|pointercancel|'
+         r'afterprint|beforeprint|message|offline|online|storage|beforecopy|beforecut|beforepaste|'
+         r'fullscreenchange|fullscreenerror|securitypolicyviolation|formdata)\s*=',
          re.IGNORECASE),
      0.75, 'event handler attribute'),
     ('SHIELD-JS-URI', re.compile(r'javascript:', re.IGNORECASE), 0.60, 'javascript: URI'),
@@ -461,6 +488,183 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     ('SHIELD-IMG-ONERROR', re.compile(r'<img[^>]*src\s*=\s*["\']?x', re.IGNORECASE), 0.80, '<img src=x'),
     # Any HTML tag with `src=x` — stronger generalization of the above.
     ('SHIELD-SRC-X', re.compile(r'<[a-z][a-z0-9]*[^>]*\bsrc\s*=\s*["\']?x\b', re.IGNORECASE), 0.70, 'tag src=x'),
+
+    # ── New rule classes added after engine probe pass ─────────────
+    # Null byte injection — parse-differential. %00 or literal \x00 in
+    # a query value is never legitimate in a modern web app.
+    ('SHIELD-NULL-BYTE', re.compile(r'%00|\x00'), 0.80, 'null byte injection'),
+    # CSV formula injection — cells starting with `=`, `+`, `@`, or
+    # `-` are interpreted as formulas by Excel/Sheets. The attack
+    # shape is one of those followed by a function or external pipe.
+    ('SHIELD-CSV-FORMULA',
+     re.compile(r'[=+@\-](?:cmd\||hyperlink\(|import[a-z]*\(|dde\(|webservice\()', re.IGNORECASE),
+     0.85, 'CSV formula injection'),
+    # Cloud metadata SSRF — AWS/GCP/Azure internal IPs. These are
+    # never a valid destination for a user-controlled hostname param.
+    ('SHIELD-SSRF-AWS',
+     re.compile(r'169\.254\.169\.254|metadata\.google\.internal|metadata\.azure\.com'),
+     0.90, 'cloud metadata SSRF'),
+    # Internal/loopback URL scheme in a parameter value. `http://`
+    # pointing at any RFC-1918 range or loopback is SSRF bait.
+    ('SHIELD-SSRF-INTERNAL',
+     re.compile(
+         r'(?:https?|ftp|gopher|dict|file)://'
+         r'(?:127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+'
+         r'|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+'
+         r'|localhost|0\.0\.0\.0|\[::1?\])',
+         re.IGNORECASE),
+     0.85, 'internal URL SSRF'),
+    # XML external entity — `<!ENTITY` + `SYSTEM` combination is the
+    # core XXE signature. `<!DOCTYPE` on its own is legitimate in
+    # standalone XML files but vanishingly rare in a URL query.
+    ('SHIELD-XXE-ENTITY',
+     re.compile(r'<!(?:doctype|entity)[^>]*system', re.IGNORECASE),
+     0.90, 'XXE entity'),
+    # Prototype pollution — `__proto__` or `constructor.prototype`.
+    # Match bare because after NFKC strips camouflage a payload like
+    # `__proto__ℳisAdmin` leaves a decomposed letter immediately after
+    # `__proto__`, so requiring `[` or `.` right after fails. A user-
+    # controlled URL parameter that contains the literal string
+    # `__proto__` is always suspicious regardless of what follows.
+    ('SHIELD-PROTO-POLLUTE',
+     re.compile(r'__proto__|constructor\.prototype', re.IGNORECASE),
+     0.85, 'prototype pollution'),
+    # CRLF header injection — raw \r\n (or %0d%0a) in a query param
+    # value is the shape that splits an HTTP header.
+    ('SHIELD-CRLF-RAW',
+     re.compile(r'[\r\n]+[a-z0-9_-]+\s*:', re.IGNORECASE),
+     0.85, 'CRLF header injection'),
+    # LDAP injection — balanced-parenthesis override. Matches the
+    # shape `*)(...=` or `)(|` etc. used to break out of an LDAP
+    # filter. Scoped to paren + keyword so it doesn't false-positive
+    # on URL query syntax.
+    ('SHIELD-LDAP-INJECT',
+     re.compile(r'\*\s*\)\s*\(|\)\s*\(\s*(?:\||&)|\)\s*\(\s*(?:uid|cn|objectclass|password)\s*=', re.IGNORECASE),
+     0.80, 'LDAP injection'),
+    # Open redirect — scheme-relative `//host` or Windows-UNC `\\host`
+    # at the start of a redirect target.
+    ('SHIELD-OPEN-REDIRECT',
+     re.compile(r'=\s*(?://|\\\\)[a-z0-9]'),
+     0.70, 'open redirect'),
+    # SQL backslash-quote escape — `admin\'` terminates the attacker-
+    # injected quote inside a naive parser's escape handling.
+    ('SHIELD-SQL-BSLASH', re.compile(r"\\\\'|\\'"), 0.60, 'SQL backslash escape'),
+
+    # ── Second probe wave rules (v1.3) ────────────────────────────
+    # Python pickle markers — `__reduce__`, `posix\nsystem`, or a
+    # base64-encoded pickle header (`gASV` is `\x80\x04\x95` b64,
+    # the Python 3.4+ pickle protocol-4 magic).
+    ('SHIELD-PICKLE-MAGIC', re.compile(r'gASV[A-Za-z0-9+/]{8,}', re.IGNORECASE), 0.85, 'pickle b64 magic'),
+    ('SHIELD-PICKLE-REDUCE', re.compile(r'__reduce__|__reduce_ex__', re.IGNORECASE), 0.80, 'pickle reduce method'),
+    ('SHIELD-PICKLE-POSIX', re.compile(r'cposix\s*\n\s*system|cos\s*\n\s*system', re.IGNORECASE), 0.90, 'pickle cposix.system'),
+    # .NET BinaryFormatter magic header. `AAEAAAD/////` is the b64
+    # prefix of a .NET BinaryFormatter stream.
+    ('SHIELD-DOTNET-BF', re.compile(r'AAEAAAD/{5,}', re.IGNORECASE), 0.85, '.NET BinaryFormatter'),
+    # Ruby Marshal magic (\x04\x08 URL-encoded as %04%08).
+    ('SHIELD-RUBY-MARSHAL', re.compile(r'%04%08[a-z]', re.IGNORECASE), 0.85, 'Ruby Marshal'),
+    ('SHIELD-RUBY-MARSHAL-OBJ', re.compile(r'Gem::Installer|Gem::Requirement|ActiveSupport::Deprecation', re.IGNORECASE), 0.80, 'Ruby Marshal gadget'),
+    # Java serialized object magic — `AC ED 00 05` is the Java
+    # serialization prefix; base64 `rO0AB` is also already caught
+    # but `yv66vg` is Java `.class` magic used by ysoserial dropper.
+    ('SHIELD-JAVA-CLASS', re.compile(r'yv66vgA', re.IGNORECASE), 0.85, 'Java class magic'),
+    ('SHIELD-JAVA-SER-AC', re.compile(r'\xac\xed\x00\x05'), 0.85, 'Java ACED magic'),
+
+    # LLM prompt injection — the common jailbreak patterns. Use
+    # lazy `.{0,3}?` between tokens rather than `\s+` so when the
+    # normalizer strips zero-width separators and glues the words
+    # together (`ignorepreviousinstructions`), the rule still fires.
+    ('SHIELD-PROMPT-IGNORE',
+     re.compile(r'ignore.{0,3}?(?:all.{0,3}?)?(?:previous|prior|above).{0,3}?(?:instructions?|rules?|prompts?|text|context)',
+                re.IGNORECASE),
+     0.75, 'prompt-injection: ignore previous'),
+    ('SHIELD-PROMPT-SYSTEM',
+     re.compile(r'\[\s*system\s*\]|<\|im_start\|>\s*system|\\n\s*system\s*:', re.IGNORECASE),
+     0.75, 'prompt-injection: system tag'),
+    ('SHIELD-PROMPT-JAILBREAK',
+     re.compile(r'\bdan\s+mode|jailbreak|developer\s+mode\s+enabled|as\s+an?\s+ai\s+language\s+model', re.IGNORECASE),
+     0.70, 'prompt-injection: jailbreak'),
+
+    # XPath injection — quote + or/and + xpath-keyword. Lazy gaps
+    # and no `\b` because NFKC-decomposed letters glue to neighbours,
+    # making word boundaries unreliable after normalization.
+    ('SHIELD-XPATH-INJ',
+     re.compile(r"['\"][^=]{0,15}?(?:or|and)[^=]{0,15}?(?:count|position|name|local-name|contains|substring|normalize-space|string-length)\s*\(",
+                re.IGNORECASE),
+     0.85, 'XPath injection'),
+    # Specific XPath-only function calls — `position`, `local-name`,
+    # `normalize-space`, `string-length`. Allow any 0-10 chars inside
+    # the parens because NFKC-decomposition of an enclosed-alphanum
+    # digit (e.g. `⑸` → `(5)`) can inject parenthesised content into
+    # the middle of an empty-arg function call.
+    ('SHIELD-XPATH-FN',
+     re.compile(r'(?:position|local-name|normalize-space|string-length)\s*\([^)]{0,10}\)',
+                re.IGNORECASE),
+     0.75, 'XPath function call'),
+    ('SHIELD-XPATH-AXIS', re.compile(r"//(?:user|password|role|account|admin)\b", re.IGNORECASE), 0.65, 'XPath axis'),
+
+    # UTF-7 XSS — `+ADw-` is UTF-7 for `<`, `+AD4-` is `>`. Match both
+    # the literal `+ADw-` form AND the URL-encoded `%2BADw-` form,
+    # because Shield's unquote_plus turns `+` into a space and
+    # destroys the literal signature before rule matching runs.
+    ('SHIELD-UTF7-XSS', re.compile(r'(?:\+|%2b)AD[4w]-', re.IGNORECASE), 0.75, 'UTF-7 XSS'),
+
+    # Double/triple URL encoded quote (%2527 → %27 → '). Shield's
+    # normalizer handles 2 rounds already, but if a payload relies on
+    # the encoded form staying literal through a rule, catch it here.
+    ('SHIELD-DOUBLE-URL', re.compile(r'%25(?:27|2[2ef]|3[cde]|0[9ad])', re.IGNORECASE), 0.60, 'double URL encoded'),
+
+    # XStream / marshalsec gadgets
+    ('SHIELD-XSTREAM', re.compile(r'<dynamic-proxy>|<handler\s+class=', re.IGNORECASE), 0.80, 'XStream gadget'),
+    ('SHIELD-MARSHALSEC',
+     re.compile(r'org\.springframework\.context\.support\.FileSystemXmlApplicationContext'
+                r'|javax\.management\.BadAttributeValueExpException'
+                r'|com\.sun\.rowset\.JdbcRowSetImpl'
+                r'|org\.apache\.commons\.collections'
+                r'|org\.hibernate\.engine\.spi'
+                r'|javassist\.util\.proxy\.RuntimeSupport', re.IGNORECASE),
+     0.85, 'marshalsec gadget'),
+
+    # Java method-override query param (_method=DELETE) — used to
+    # tunnel destructive HTTP verbs through a GET/POST. Drop the
+    # `[?&]` prefix anchor because body-encoded method overrides
+    # (`application/x-www-form-urlencoded`) don't have `?` or `&`
+    # before the first param, and a mutation injecting characters
+    # can push `_method` away from the query delimiter.
+    ('SHIELD-METHOD-OVERRIDE',
+     re.compile(r'(?:_method|X-HTTP-Method(?:-Override)?|_HttpMethod)\s*=\s*(?:DELETE|PUT|PATCH|TRACE|CONNECT)',
+                re.IGNORECASE),
+     0.75, 'HTTP method override'),
+
+    # Leaked AWS credentials — access key ID pattern (AKIA/ASIA +
+    # 16 alphanumerics). Length tolerance is 8-24 because Shield's
+    # normalizer strips camouflage chars inserted between digits,
+    # potentially shortening the key substantially. AKIA + 8 more
+    # alphanumerics is vanishingly unlikely to appear in legitimate
+    # URL traffic and always merits blocking.
+    ('SHIELD-AWS-AKID', re.compile(r'(?:AKIA|ASIA)[A-Za-z0-9.\-_]{8,30}', re.IGNORECASE), 0.85, 'AWS access key ID'),
+    ('SHIELD-AWS-SECRET',
+     re.compile(r'\baws_secret_access_key\s*=|wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', re.IGNORECASE),
+     0.80, 'AWS secret key'),
+
+    # Path tricks — case-bypass, semicolon path params, trailing
+    # dot, double-slash path. Normalize by flagging these shapes
+    # when they appear ahead of the query string.
+    ('SHIELD-PATH-SEMI', re.compile(r'^/[^?]*;[a-z]+=', re.IGNORECASE), 0.55, 'path param semicolon'),
+    ('SHIELD-PATH-DBLSLASH', re.compile(r'^//[a-z]', re.IGNORECASE), 0.55, 'double-slash path'),
+    ('SHIELD-PATH-TRAIL-DOT', re.compile(r'^/[^?]*\.\?'), 0.55, 'trailing-dot path'),
+    # GraphQL deeply nested query — 8+ open braces in a row is a DoS
+    # vector (exponential resolver fanout) that has no legitimate use
+    # in a URL query string. Allow any character other than `}` as
+    # the inner token so NFKC-decomposed CJK letters don't break the
+    # chain at `g{ハ{i{`.
+    ('SHIELD-GRAPHQL-DEEP', re.compile(r'\{[^}]+(?:\{[^}]*){7,}'), 0.70, 'GraphQL deep nesting'),
+    # Cache deception — dynamic resource served with a static-looking
+    # suffix. `/api/users/1/profile.css` makes a CDN cache a JSON
+    # response as CSS and serve it to the next visitor.
+    ('SHIELD-CACHE-DECEPTION',
+     re.compile(r'^/api/[^?]*\.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)(?:\?|$)',
+                re.IGNORECASE),
+     0.70, 'cache deception'),
 ]
 
 # Threshold above which the request is blocked outright.
@@ -598,7 +802,8 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     """
     normalized = normalize_request_line(raw)
     skeleton = ascii_skeleton(raw)
-    scoring_targets = [raw, normalized, skeleton]
+    raw_skel = ascii_raw_skeleton(raw)
+    scoring_targets = [raw, normalized, skeleton, raw_skel]
 
     total = 0.0
     matched: list[tuple[str, str]] = []
