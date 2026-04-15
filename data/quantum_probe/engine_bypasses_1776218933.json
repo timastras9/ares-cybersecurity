@@ -1,0 +1,202 @@
+{
+  "target": "http://127.0.0.1:9091",
+  "stats": {
+    "generations": 20,
+    "total_evals": 3400,
+    "unique_bypasses": 1,
+    "by_category": {
+      "enclosed_alphanum": 1,
+      "letterlike": 1,
+      "math_alphanum": 1,
+      "math_ops": 1
+    },
+    "by_base_class": {
+      "github-app": 1
+    },
+    "history": [
+      {
+        "gen": 0,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 1
+      },
+      {
+        "gen": 1,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 2,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 3,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 4,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 5,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 6,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 7,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 8,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 9,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 10,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 11,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 12,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 13,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 14,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 15,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 16,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 17,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 18,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 19,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      },
+      {
+        "gen": 20,
+        "avg_fitness": 0.006,
+        "best": 1.0,
+        "unique_bypasses_total": 1,
+        "new_this_gen": 0
+      }
+    ]
+  },
+  "bypasses": [
+    {
+      "base_class": "github-app",
+      "base_payload": "ghs_abcdefghijklmnopqrstuvwxyzABCDEF0123",
+      "template": "/api/search?q={}",
+      "mutations": [
+        {
+          "kind": "null_wrap",
+          "category": "math_alphanum",
+          "position": 27,
+          "replace_char": ""
+        },
+        {
+          "kind": "suffix",
+          "category": "enclosed_alphanum",
+          "position": 28,
+          "replace_char": ""
+        },
+        {
+          "kind": "double_b64",
+          "category": "math_ops",
+          "position": 25,
+          "replace_char": ""
+        },
+        {
+          "kind": "comment_split",
+          "category": "letterlike",
+          "position": 3,
+          "replace_char": ""
+        }
+      ],
+      "mutated_payload": "SlRBd1oyaHpYMkZpWTJSbFptZG9hV3ByYkcxdWIzQnhj/**/bk4wZFhaM2VIbDZRVUpEUkVWR01ERXlNK0tSb0E9PQ==",
+      "fitness": 1.0,
+      "shield_http": 200
+    }
+  ]
+}

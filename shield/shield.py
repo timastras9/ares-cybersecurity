@@ -522,8 +522,20 @@ def decode_variants(line: str) -> list[str]:
     # the decoded URL and decode each. Recurse up to 3 layers so
     # double-encoded attacks (b64 of b64 of `yv66vg`) are unwrapped
     # one layer at a time and each intermediate is scored.
+    #
+    # We also strip inline comments (/**/) BEFORE scanning, so payloads
+    # like `SlRBd...aGhj/**/bk4w...` (comment_split inside b64) get
+    # reassembled into a valid b64 string before the decoder runs.
     try:
-        frontier = [decoded_url]
+        comment_stripped_url = re.sub(r'/\*[^*]{0,64}\*/', '', decoded_url)
+        # Also produce an ASCII-only skeleton — strips Unicode noise chars
+        # (enclosed_alphanum, letterlike, math_ops etc.) that the quantum
+        # probe inserts INSIDE b64 strings to break the contiguous-run
+        # regex match. After stripping, the joined b64 is readable again.
+        ascii_only_url = ''.join(c for c in decoded_url if ord(c) < 128)
+        ascii_comment_stripped = re.sub(r'/\*[^*]{0,64}\*/', '', ascii_only_url)
+        frontier = list({decoded_url, comment_stripped_url,
+                         ascii_only_url, ascii_comment_stripped})
         for depth in range(3):
             next_frontier = []
             for candidate in frontier:
@@ -538,6 +550,18 @@ def decode_variants(line: str) -> list[str]:
                         if any(32 <= ord(c) < 127 for c in text):
                             variants.append(text)
                             next_frontier.append(text)
+                            # Also add a URL-unquoted form with `unquote` (NOT
+                            # `unquote_plus`) so that a literal `+` in the b64
+                            # output is preserved for the NEXT layer of b64
+                            # scanning — `unquote_plus` converts `+` to space
+                            # which breaks the contiguous b64 run.
+                            try:
+                                uq = urllib.parse.unquote(text)
+                                if uq != text and any(32 <= ord(c) < 127 for c in uq):
+                                    variants.append(uq)
+                                    next_frontier.append(uq)
+                            except Exception:
+                                pass
                         for enc in ('utf-16', 'utf-16-le', 'utf-16-be'):
                             try:
                                 t16 = decoded.decode(enc, errors='replace')
@@ -1885,6 +1909,61 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     ('SHIELD-ANSI-ESC',
      re.compile(r'(?:\\x1b|\\033|\x1b|\033)\s*\[[\d;]*[A-Za-z]', re.IGNORECASE),
      0.75, 'ANSI escape injection'),
+
+    # ── Eighth probe wave (v4.6 gap-closure) ─────────────────────
+
+    # gRPC service reflection — attackers enumerate all gRPC services
+    # and methods via the reflection API to discover internal endpoints.
+    ('SHIELD-GRPC-REFLECT',
+     re.compile(r'grpc\.reflection\.|/grpc\.reflection\.|ServerReflectionInfo|'
+                r'ServerReflection/|grpc\.health\.v1', re.IGNORECASE),
+     0.80, 'gRPC service reflection probe'),
+
+    # VBScript URI scheme — IE-era XSS still relevant in intranet / old targets.
+    ('SHIELD-VBSCRIPT-URI',
+     re.compile(r'\bvbscript\s*:', re.IGNORECASE),
+     0.85, 'VBScript URI scheme'),
+
+    # Cache poisoning via X-Original-URL / X-Rewrite-URL / X-Override-URL —
+    # some reverse proxies rewrite the request path from these headers,
+    # allowing an attacker to poison caches with a spoofed internal path.
+    ('SHIELD-CACHE-POISON-HDR',
+     re.compile(
+         r'\bX-Original-URL\s*:\s*/|'
+         r'\bX-Rewrite-URL\s*:\s*/|'
+         r'\bX-Override-URL\s*:\s*/|'
+         r'\bX-HTTP-Method-Override\s*:\s*(?:DELETE|PUT|PATCH)',
+         re.IGNORECASE),
+     0.85, 'cache poisoning via spoofed header'),
+
+    # Semicolon path bypass — Tomcat / Spring interpret `;jsessionid=`
+    # or `;.css` as parameter text after the real path, allowing
+    # `/admin;.css` to bypass `/admin` ACL rules while the servlet
+    # sees `/admin`.
+    ('SHIELD-SEMI-PATH',
+     re.compile(r'/[a-z0-9_\-]+;(?:\.|[a-z]{2,6}=)', re.IGNORECASE),
+     0.75, 'semicolon path ACL bypass'),
+
+    # Memcached injection via CRLF + SET command — injecting `\r\nset`
+    # into a user-controlled value that gets forwarded to Memcached.
+    ('SHIELD-MEMCACHED-INJECT',
+     re.compile(r'(?:%0[aAdD]|\r\n|\n)\s*(?:set|add|replace|delete|incr|decr|get)\s+\S+\s+\d',
+                re.IGNORECASE),
+     0.85, 'Memcached CRLF injection'),
+
+    # Groovy script execution — groovy.util.Eval, GroovyShell, GroovyScriptEngine
+    ('SHIELD-GROOVY-EXEC',
+     re.compile(r'\bgroovy\.(?:util\.Eval|lang\.Groovy(?:Shell|ScriptEngine)|transform\.ASTTransformation)|'
+                r'\bGroovyShell\s*\(|'
+                r'\bnew\s+GroovyShell\b',
+                re.IGNORECASE),
+     0.85, 'Groovy script execution'),
+
+    # JavaScript String.fromCharCode — classic XSS obfuscation / polyglot
+    # technique. Zero legitimate use in a URL query string.
+    ('SHIELD-JS-FROMCHARCODE',
+     re.compile(r'\bString\.fromCharCode\s*\(|\bfromCharCode\s*\(', re.IGNORECASE),
+     0.80, 'JS String.fromCharCode XSS'),
 
     # Kubernetes kubelet API SSRF — direct hits to the kubelet port
     # (10250 exec, 10255 read-only, 10248 healthz) on any RFC-1918 /
