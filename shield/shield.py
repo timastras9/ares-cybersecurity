@@ -396,6 +396,64 @@ EXPLICIT_HOMOGLYPHS = {
     '\u2028': '\n',  # LINE SEPARATOR
     '\u2029': '\n',  # PARAGRAPH SEPARATOR
     '\u0085': '\n',  # NEL (NEXT LINE)
+
+    # ── Cyrillic look-alike homoglyphs (NSI-ZDB-0025) ────────────────
+    # These Cyrillic letters are visually indistinguishable from Latin
+    # equivalents in most fonts. Attackers use them to bypass WAF rules
+    # that match ASCII keywords (SELECT, exec, etc.). Map to their Latin
+    # equivalents so normalization sees the ASCII attack token.
+    #
+    # Lowercase Cyrillic → Latin:
+    '\u0430': 'a',   # а CYRILLIC SMALL LETTER A → a
+    '\u0435': 'e',   # е CYRILLIC SMALL LETTER IE → e
+    '\u043e': 'o',   # о CYRILLIC SMALL LETTER O → o
+    '\u0440': 'p',   # р CYRILLIC SMALL LETTER ER → p
+    '\u0441': 'c',   # с CYRILLIC SMALL LETTER ES → c
+    '\u0445': 'x',   # х CYRILLIC SMALL LETTER HA → x
+    '\u0456': 'i',   # і CYRILLIC SMALL LETTER BYELORUSSIAN-UKRAINIAN I → i
+    '\u0455': 's',   # ѕ CYRILLIC SMALL LETTER DZE → s (close enough)
+    '\u04cf': 'l',   # ӏ CYRILLIC SMALL LETTER PALOCHKA → l
+    '\u0458': 'j',   # ј CYRILLIC SMALL LETTER JE → j
+    '\u0501': 'd',   # ԁ CYRILLIC SMALL LETTER KOMI DE → d
+    # Uppercase Cyrillic → Latin:
+    '\u0410': 'A',   # А CYRILLIC CAPITAL LETTER A → A
+    '\u0412': 'B',   # В CYRILLIC CAPITAL LETTER VE → B
+    '\u0415': 'E',   # Е CYRILLIC CAPITAL LETTER IE → E
+    '\u041d': 'H',   # Н CYRILLIC CAPITAL LETTER EN → H
+    '\u041e': 'O',   # О CYRILLIC CAPITAL LETTER O → O
+    '\u0420': 'P',   # Р CYRILLIC CAPITAL LETTER ER → P
+    '\u0421': 'C',   # С CYRILLIC CAPITAL LETTER ES → C
+    '\u0422': 'T',   # Т CYRILLIC CAPITAL LETTER TE → T (close)
+    '\u0425': 'X',   # Х CYRILLIC CAPITAL LETTER HA → X
+    '\u0426': 'U',   # Ц → U (approximate)
+    '\u0459': 'J',   # Љ → J (approximate)
+    '\u041c': 'M',   # М CYRILLIC CAPITAL LETTER EM → M
+    '\u041a': 'K',   # К CYRILLIC CAPITAL LETTER KA → K
+    '\u0406': 'I',   # І CYRILLIC CAPITAL LETTER BYELORUSSIAN-UKRAINIAN I → I
+
+    # ── Greek look-alike homoglyphs ───────────────────────────────────
+    # Greek letters that resemble Latin, used similarly to Cyrillic
+    # in mixed-script homograph attacks.
+    '\u03b1': 'a',   # α GREEK SMALL LETTER ALPHA → a
+    '\u03b5': 'e',   # ε GREEK SMALL LETTER EPSILON → e
+    '\u03bf': 'o',   # ο GREEK SMALL LETTER OMICRON → o
+    '\u03c1': 'p',   # ρ GREEK SMALL LETTER RHO → p
+    '\u03c2': 'c',   # ς GREEK SMALL LETTER FINAL SIGMA → c (approx)
+    '\u03bd': 'v',   # ν GREEK SMALL LETTER NU → v
+    '\u0391': 'A',   # Α GREEK CAPITAL LETTER ALPHA → A
+    '\u0392': 'B',   # Β GREEK CAPITAL LETTER BETA → B
+    '\u0395': 'E',   # Ε GREEK CAPITAL LETTER EPSILON → E
+    '\u0396': 'Z',   # Ζ GREEK CAPITAL LETTER ZETA → Z
+    '\u0397': 'H',   # Η GREEK CAPITAL LETTER ETA → H
+    '\u0399': 'I',   # Ι GREEK CAPITAL LETTER IOTA → I
+    '\u039a': 'K',   # Κ GREEK CAPITAL LETTER KAPPA → K
+    '\u039c': 'M',   # Μ GREEK CAPITAL LETTER MU → M
+    '\u039d': 'N',   # Ν GREEK CAPITAL LETTER NU → N
+    '\u039f': 'O',   # Ο GREEK CAPITAL LETTER OMICRON → O
+    '\u03a1': 'P',   # Ρ GREEK CAPITAL LETTER RHO → P
+    '\u03a4': 'T',   # Τ GREEK CAPITAL LETTER TAU → T
+    '\u03a5': 'Y',   # Υ GREEK CAPITAL LETTER UPSILON → Y
+    '\u03a7': 'X',   # Χ GREEK CAPITAL LETTER CHI → X
 }
 
 # Overlong UTF-8 sequences that some legacy parsers accept but strict
@@ -604,6 +662,12 @@ def decode_variants(line: str) -> list[str]:
             except Exception:
                 return m.group(0)
         variants.append(re.sub(r'\\x([0-9a-fA-F]{2})', _x, decoded_url))
+        # Also decode after stripping inline comments — catches
+        # `\x31\x36\x39\x/**/2e` where /**/ is injected mid-escape
+        # to break the standard `\xHH` pattern match.
+        _comment_clean = re.sub(r'/\*[^*]{0,64}\*/', '', decoded_url)
+        if _comment_clean != decoded_url:
+            variants.append(re.sub(r'\\x([0-9a-fA-F]{2})', _x, _comment_clean))
     except Exception:
         pass
 
@@ -620,6 +684,41 @@ def decode_variants(line: str) -> list[str]:
         )
         if cleaned_hex != decoded_url:
             variants.append(re.sub(r'\\x([0-9a-fA-F]{2})', _x, cleaned_hex))
+    except Exception:
+        pass
+
+    # 4d. JSON-wrapped payloads — the exploit engine's json_wrap mutation
+    # wraps payloads as `{"q": "PAYLOAD"}`. Unwrap any simple single-key
+    # JSON string value and add the inner value as a decoded variant so
+    # rules fire against the raw attack string instead of the JSON shell.
+    try:
+        import json as _json
+        obj = _json.loads(decoded_url)
+        if isinstance(obj, dict):
+            for v in obj.values():
+                if isinstance(v, str) and len(v) > 2:
+                    variants.append(v)
+    except Exception:
+        pass
+
+    # 4c. Unicode escapes (\uXXXX) with non-ASCII noise injected between
+    # \u and the 4 hex digits — e.g. `\u00\uffee68` where \uffee is a
+    # halfwidth char inserted to break the `\uXXXX` 4-hex-digit match.
+    # Strip non-ASCII chars between `\u` and the hex sequence, then decode.
+    # Mirrors the \xHH cleaner above but for the wider unicode escape form.
+    try:
+        cleaned_uni = re.sub(
+            r'\\u([0-9a-fA-F]{0,3})[^\x00-\x7f]+([0-9a-fA-F]{0,3})',
+            lambda m: '\\u' + (m.group(1) + m.group(2))[:4],
+            decoded_url,
+        )
+        if cleaned_uni != decoded_url:
+            def _u2(m):
+                try:
+                    return chr(int(m.group(1), 16))
+                except Exception:
+                    return m.group(0)
+            variants.append(re.sub(r'\\u([0-9a-fA-F]{4})', _u2, cleaned_uni))
     except Exception:
         pass
 
@@ -815,6 +914,30 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # strips whitespace and `unionselect` is the most common result.
     ('SHIELD-UNION-CONCAT', re.compile(r'unionselect|selectunion', re.IGNORECASE), 0.80, 'UNION SELECT concat'),
 
+    # Standalone SELECT...FROM without UNION — catches direct data-dump
+    # queries like `SELECT password FROM users` and fullwidth-encoded
+    # equivalents like `ＳＥＬＥＣＴpwd ＦＲＯＭ users` after NFKC.
+    # Requires a FROM clause within 60 chars and a word-char after SELECT
+    # to avoid false-positives on English sentences with select/from.
+    # Uses a flex boundary `(?<![A-Za-z])` so fullwidth-concat form
+    # `SELECTpwd` (no space after T) is still caught.
+    ('SHIELD-SELECT-FROM',
+     re.compile(r'(?<![A-Za-z])SELECT.{0,60}?\bFROM\b', re.IGNORECASE | re.DOTALL),
+     0.70, 'SELECT...FROM data dump'),
+
+    # Cyrillic/Greek homoglyph attack detection — if the normalized form
+    # still contains Cyrillic or Greek letters alongside Latin chars in a
+    # query, it's almost certainly a homoglyph WAF evasion attempt.
+    # (After the EXPLICIT_HOMOGLYPHS map, the ASCII attack keywords are
+    # already normalized away, so this rule catches any residual mixed-
+    # script that slipped through the map.)
+    ('SHIELD-MIXED-SCRIPT',
+     re.compile(
+         r'(?:[а-яёА-ЯЁ][a-zA-Z]{2,}|[a-zA-Z]{2,}[а-яёА-ЯЁ])|'   # Cyrillic+Latin mix
+         r'(?:[α-ωΑ-Ω][a-zA-Z]{2,}|[a-zA-Z]{2,}[α-ωΑ-Ω])',         # Greek+Latin mix
+         re.IGNORECASE),
+     0.75, 'mixed-script homoglyph attack'),
+
     # SSTI template markers — belt-and-braces alongside the family registry
     ('SHIELD-SSTI-JINJA', re.compile(r'\{\{[^}]{1,200}\}\}'), 0.75, '{{ }} template marker'),
     ('SHIELD-SSTI-EL', re.compile(r'\$\{[^}]{1,200}\}'), 0.75, '${ } EL marker'),
@@ -904,6 +1027,20 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
          r'|localhost|0\.0\.0\.0|\[::1?\])',
          re.IGNORECASE),
      0.85, 'internal URL SSRF'),
+
+    # Standalone 0.0.0.0 — the unspecified address should never appear
+    # as a target in a user-supplied parameter. On Linux it routes to
+    # localhost, making it an SSRF vector. Also catches reverse_order
+    # mutation results where the protocol is reversed but the IP remains.
+    ('SHIELD-SSRF-ZERO',
+     re.compile(r'\b0\.0\.0\.0\b'), 0.75, 'SSRF 0.0.0.0 unspecified address'),
+
+    # Reversed HTTP URL — the reverse_order mutation flips `http://...`
+    # to `...://:ptth`. Catching the `:ptth` suffix or `ftth:` / `sptth:`
+    # closes this rotation-based evasion class.
+    ('SHIELD-SSRF-REVERSED',
+     re.compile(r'(?:ptth|sptth|retpth|/:ftp|/:retpth)\s*:', re.IGNORECASE),
+     0.80, 'reversed URL SSRF'),
     # XML external entity — `<!ENTITY` + `SYSTEM` combination is the
     # core XXE signature. `<!DOCTYPE` on its own is legitimate in
     # standalone XML files but vanishingly rare in a URL query.
@@ -1077,9 +1214,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      0.90, 'k8s service account secrets'),
     # Docker socket access
     ('SHIELD-DOCKER-SOCK', re.compile(r'/var/run/docker\.sock', re.IGNORECASE), 0.90, 'Docker socket'),
-    # Cloud object store URL schemes
+    # Cloud object store URL schemes — gs://, s3://, azblob://, etc.
+    # Bucket name allows quotes and other mutation chars (['\"]) so that
+    # quote_concat mutations like `bu''cket` are still matched.
     ('SHIELD-CLOUD-BUCKET',
-     re.compile(r'\b(?:gs|s3|azblob|wasb|abfs|oss|cos|obs)://[a-z0-9.\-]+/', re.IGNORECASE),
+     re.compile(r"\b(?:gs|s3|azblob|wasb|abfs|oss|cos|obs)://[a-z0-9._\-'\"]{2,}/",
+                re.IGNORECASE),
      0.75, 'cloud bucket URL'),
     # IoT protocols in SSRF hostname
     ('SHIELD-IOT-SCHEME',
@@ -1116,6 +1256,16 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'\[(?:admin|is_admin|role|is_owner|is_superuser|password(?:_digest)?|password_hash|api_key|auth_token|session_token|permissions?|access_level|verified)\]\s*=',
                 re.IGNORECASE),
      0.80, 'Rails mass-assignment'),
+
+    # JSON mass-assignment — `"role":"admin"` inside a JSON payload sent
+    # to an API endpoint that uses deserialize-all binding. Covers the
+    # b64-encoded form since decode_variants() unwraps it first.
+    ('SHIELD-JSON-MASS-ASSIGN',
+     re.compile(
+         r'"(?:role|is_admin|admin|is_owner|is_superuser|permissions?|access_level|'
+         r'privilege|verified|active|enabled|superuser)"\s*:\s*"(?:admin|superadmin|root|true|1|yes)',
+         re.IGNORECASE),
+     0.80, 'JSON mass-assignment'),
     # Node.js dangerous require — allow up to 10 chars of camouflage
     # between `require(` and the module name, because an enclosed-
     # alphanum char decomposes to `(u)` or similar, injecting
@@ -1279,10 +1429,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}'), 0.85, 'GitHub token'),
     ('SHIELD-SLACK-TOKEN',
      re.compile(r'\bxox[aboprs]-\d+-\d+-[A-Za-z0-9]+'), 0.85, 'Slack token'),
+    # Stripe secret keys — IGNORECASE handles case_flip mutations like
+    # `Sk_lIvE_` that defeat a case-sensitive `sk_live_` pattern.
     ('SHIELD-STRIPE-LIVE',
-     re.compile(r'\bsk_live_[A-Za-z0-9]{20,}'), 0.85, 'Stripe live secret'),
+     re.compile(r'\bsk_live_[A-Za-z0-9]{20,}', re.IGNORECASE), 0.85, 'Stripe live secret'),
     ('SHIELD-STRIPE-TEST',
-     re.compile(r'\bsk_test_[A-Za-z0-9]{20,}'), 0.60, 'Stripe test secret'),
+     re.compile(r'\bsk_test_[A-Za-z0-9]{20,}', re.IGNORECASE), 0.60, 'Stripe test secret'),
     ('SHIELD-GCP-KEY',
      re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'), 0.90, 'PEM private key'),
     ('SHIELD-DISCORD-TOKEN',
@@ -1313,6 +1465,8 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'/\.(?:git|env|aws|ssh|vscode|idea|docker|kube|config|htpasswd|htaccess|bash_history|mysql_history)\b|'
                 r'/(?:wp-admin|wp-login|wp-config|wp-content/uploads|wp-json)\b|'
                 r'/(?:phpmyadmin|adminer|pgadmin|myadmin)\b|'
+                r'/(?:django-admin|admin/login|admin/dashboard|admin/users)\b|'
+                r'/(?:rails-admin|activeadmin|forest-admin|sonata-admin)\b|'
                 # Backup files — match with or without leading / because
                 # the filename can appear in a query param value like
                 # `name=backup.sql.gz` (no leading slash) as well as
@@ -1356,8 +1510,10 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     ('SHIELD-MYSQL-FILE',
      re.compile(r'\b(?:LOAD_FILE|INTO\s+OUTFILE|INTO\s+DUMPFILE)\s*\(?', re.IGNORECASE),
      0.85, 'MySQL file function'),
+    # Postgres COPY TO/FROM — `\s*` after TO/FROM allows zero-space
+    # forms like `TO'' '/tmp/x.csv'` produced by quote_concat mutation.
     ('SHIELD-POSTGRES-COPY',
-     re.compile(r'\bCOPY\s+[a-z_][a-z0-9_]*\s+(?:TO|FROM)\s+[\'"]', re.IGNORECASE),
+     re.compile(r'\bCOPY\s+[a-z_][a-z0-9_]*\s+(?:TO|FROM)\s*[\'"]', re.IGNORECASE),
      0.80, 'Postgres COPY file'),
 
     # Headless browser / automation in User-Agent substring — tracked
@@ -1407,9 +1563,15 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # OpenAI key — allow up to 4 non-alphanum chars inside the key body
     # to tolerate the quote_concat mutation (`''''`) that splits the run
     # and defeats a pure `[A-Za-z0-9]{20,}` pattern.
+    # OpenAI API key — two formats:
+    #  Legacy: sk- + 48 continuous alphanum (no internal gaps)
+    #  New:    sk-proj-/sk-svcacct- prefix + flex segments with gaps
+    # IGNORECASE covers case_flip mutations (Sk- → sk-).
     ('SHIELD-OPENAI-KEY',
-     re.compile(r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{4,}(?:[^A-Za-z0-9]{1,4}[A-Za-z0-9]{4,}){3,}\b',
-                re.IGNORECASE), 0.80, 'OpenAI API key'),
+     re.compile(
+         r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{48,}\b|'
+         r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{4,}(?:[^A-Za-z0-9]{1,4}[A-Za-z0-9]{4,}){3,}\b',
+         re.IGNORECASE), 0.80, 'OpenAI API key'),
     ('SHIELD-HUGGINGFACE-KEY',
      re.compile(r"\bhf_[A-Za-z0-9'\"`]{10,}"), 0.80, 'HuggingFace API key'),
     # Google API key — IGNORECASE catches case_flip mutations; pattern
@@ -1423,8 +1585,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
 
     # Cryptocurrency leak patterns (not just any hex string — must
     # match well-known wallet / private-key formats)
+    # Bitcoin bech32 (bc1q/bc1p) — P2WPKH is bc1q+39, P2WSH bc1q+59,
+    # P2TR bc1p+59. Lowered lower-bound to 30 to catch short test vectors
+    # and address formats with fewer checksum chars.
+    # Legacy (1.../3...) addresses: 25-34 chars of base58check.
     ('SHIELD-BTC-ADDR',
-     re.compile(r'\b(?:bc1[qp][a-z0-9]{38,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b'), 0.65, 'Bitcoin address'),
+     re.compile(r'\b(?:bc1[qp][a-z0-9]{30,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b'), 0.65, 'Bitcoin address'),
     # ETH wallet address (0x + exactly 40 hex chars) — distinct from
     # SHIELD-ETH-PRIV-KEY (64 hex chars). Weight 0.65 since ETH addresses
     # are more commonly seen in legitimate web3 contexts, but still flag.
@@ -1635,11 +1801,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
                 r'ActionController::Parameters|ActionView::Template', re.IGNORECASE),
      0.70, 'Rails gadget class'),
 
-    # CORS origin reflection — any `Origin: https://evil` in a query
-    # or body is trying to trick a reflective CORS policy.
+    # CORS origin reflection — `Origin: https://evil` or `Origin: null`
+    # (null origin) in a query/body. Null-origin attacks exploit CORS
+    # policies that allowlist `null` (sandboxed iframe bypass).
     ('SHIELD-CORS-REFLECT',
-     re.compile(r'Origin\s*:\s*https?://', re.IGNORECASE),
-     0.65, 'CORS origin reflect'),
+     re.compile(r'Origin\s*:\s*(?:https?://|null\b)', re.IGNORECASE),
+     0.65, 'CORS origin reflect/null'),
 
     # JWT `jku` / `x5u` header — claim key URL that defeats kid
     # binding. Valid JWT headers decoded from b64 would contain
@@ -1653,9 +1820,25 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      0.80, 'JWT jku in b64 header'),
 
     # SSRF via non-HTTP URI schemes — jar:, netdoc:, expect:, etc.
+    # Odd-scheme SSRF — non-HTTP URI schemes that servers may forward
+    # to internal services: CoAP (IoT), MQTT (broker), LDAP, Gopher
+    # (Gopher-to-SSRF toolchains), dict, ftp-as-SSRF, TFTP, Telnet.
+    # Also covers browser/runtime schemes that signal client-side XSS.
     ('SHIELD-SSRF-ODD-SCHEME',
-     re.compile(r'\b(?:jar|netdoc|expect|view-source|about|resource|chrome|javascript):\s*[^\s]', re.IGNORECASE),
-     0.75, 'SSRF odd scheme'),
+     re.compile(
+         r'\b(?:jar|netdoc|expect|view-source|about|resource|chrome|javascript|'
+         r'coap|coaps|mqtt|mqtts|amqp|amqps|ldap|ldaps|'
+         r'gopher|dict|tftp|telnet|nntp|imap|pop3|rtsp|rtmp|'
+         r'sftp|scp|vnc|rdp|nfs|smb|cifs|xmpp)\s*:(?://)?[^\s]',
+         re.IGNORECASE),
+     0.80, 'SSRF odd/IoT scheme'),
+
+    # .local mDNS SSRF — hostnames ending in .local resolve only on
+    # the LAN segment; reaching internal-iot.local from the internet
+    # requires a successful SSRF pivot through the web server.
+    ('SHIELD-MDNS-SSRF',
+     re.compile(r'\b[a-z0-9_-]{3,}\.local(?:/|\?|$|:)', re.IGNORECASE),
+     0.75, 'mDNS .local SSRF'),
 
     # PHP stream wrappers — phar:// (deserialization), zip://,
     # compress.bzip2://, compress.zlib://, ogg://.
