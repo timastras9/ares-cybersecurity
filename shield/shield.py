@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '4.4',
+    'version': '4.5',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -531,10 +531,22 @@ def decode_variants(line: str) -> list[str]:
                     chunk = m.group(0)
                     try:
                         decoded = _b64.b64decode(chunk + '=' * (-len(chunk) % 4), validate=False)
+                        # Try UTF-8 first; fall back to UTF-16 LE/BE so that
+                        # payloads encoded as base64(UTF-16(payload)) are caught.
+                        # This closes the utf16_encode quantum-probe bypass class.
                         text = decoded.decode('utf-8', errors='replace')
                         if any(32 <= ord(c) < 127 for c in text):
                             variants.append(text)
                             next_frontier.append(text)
+                        for enc in ('utf-16', 'utf-16-le', 'utf-16-be'):
+                            try:
+                                t16 = decoded.decode(enc, errors='replace')
+                                if (any(32 <= ord(c) < 127 for c in t16)
+                                        and t16 != text):
+                                    variants.append(t16)
+                                    next_frontier.append(t16)
+                            except Exception:
+                                pass
                     except Exception:
                         pass
             frontier = next_frontier
@@ -637,6 +649,15 @@ def normalize_request_line(line: str) -> str:
         # Overlong UTF-8 sequence replacement (%c0%af → /)
         for bad, good in OVERLONG_UTF8_MAP:
             s = s.replace(bad, good)
+        # Null byte stripping — %00 / \x00 prefix tricks split \b anchors.
+        # After URL-decode they resolve to \x00; strip so rules see the
+        # actual payload token unobstructed.
+        s = s.replace('\x00', '')
+        # Inline comment stripping — SQL/CSS comment splits like /**/
+        # are inserted by the quantum probe's comment_split mutation to
+        # break keyword detection (e.g. `UNI/**/ON`). Remove before
+        # rule matching so `UNION` is seen intact.
+        s = re.sub(r'/\*[^*]{0,64}\*/', '', s)
         return s
 
     # Repeat {translate, NFKC, translate, overlong, decode} up to 5
@@ -1305,12 +1326,19 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # AI / LLM provider API key patterns
     ('SHIELD-ANTHROPIC-KEY',
      re.compile(r'\bsk-ant-(?:api\d+|admin\d+|sid\d+)-[A-Za-z0-9_\-]{10,}'), 0.85, 'Anthropic API key'),
+    # OpenAI key — allow up to 4 non-alphanum chars inside the key body
+    # to tolerate the quote_concat mutation (`''''`) that splits the run
+    # and defeats a pure `[A-Za-z0-9]{20,}` pattern.
     ('SHIELD-OPENAI-KEY',
-     re.compile(r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{20,}\b'), 0.80, 'OpenAI API key'),
+     re.compile(r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{4,}(?:[^A-Za-z0-9]{1,4}[A-Za-z0-9]{4,}){3,}\b',
+                re.IGNORECASE), 0.80, 'OpenAI API key'),
     ('SHIELD-HUGGINGFACE-KEY',
      re.compile(r"\bhf_[A-Za-z0-9'\"`]{10,}"), 0.80, 'HuggingFace API key'),
+    # Google API key — IGNORECASE catches case_flip mutations where
+    # `AIzaSyA-...` becomes `aIZasya-...` (fullwidth prefix stripped
+    # by NFKC, key body normalized but case alternated).
     ('SHIELD-GOOGLE-API-KEY',
-     re.compile(r'\bAIza[A-Za-z0-9_\-]{30,}'), 0.80, 'Google API key'),
+     re.compile(r'\bAIza[A-Za-z0-9_\-]{30,}', re.IGNORECASE), 0.80, 'Google API key'),
 
     # Cryptocurrency leak patterns (not just any hex string — must
     # match well-known wallet / private-key formats)
@@ -1577,6 +1605,197 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     ('SHIELD-LDAP-BIND',
      re.compile(r'\bBindRequest\s*:|bindDN\s*=|bindPassword\s*=', re.IGNORECASE),
      0.70, 'LDAP bind command'),
+
+    # ── Tenth probe wave (v4.5) ───────────────────────────────────
+    # SCIM filter injection — SCIM 2.0 filter language.
+    ('SHIELD-SCIM-FILTER',
+     re.compile(r'\bfilter\s*=\s*[^&]*\b(?:eq|ne|co|sw|ew|pr|gt|ge|lt|le)\s+["\'][^"\']*["\']\s+(?:or|and)\s+',
+                re.IGNORECASE),
+     0.75, 'SCIM filter injection'),
+
+    # SAML signature wrapping indicators
+    ('SHIELD-SAML-SIG',
+     re.compile(r'<\s*ds:Signature|<\s*ds:SignedInfo|<\s*ds:Reference\s+URI="[^"]*"', re.IGNORECASE),
+     0.70, 'SAML signature element'),
+
+    # Salesforce SOQL injection — no escape handling for LIKE %
+    # parameter with user-controlled value is SOQL-injection shape.
+    ('SHIELD-SOQL',
+     re.compile(r'\bSELECT\s+[a-z_,\s]+\s+FROM\s+(?:User|Account|Contact|Opportunity|Lead|Case)\b',
+                re.IGNORECASE),
+     0.75, 'Salesforce SOQL'),
+
+    # Presto / Trino distributed SQL
+    ('SHIELD-PRESTO',
+     re.compile(r'\bSELECT\s+[^;]*\s+FROM\s+(?:hive|iceberg|delta|jmx)\.(?:default|sys|information_schema)\.|'
+                r'\bSHOW\s+CATALOGS\b', re.IGNORECASE),
+     0.80, 'Presto/Trino federated query'),
+
+    # Azure Kusto query language
+    ('SHIELD-KUSTO',
+     re.compile(r'^\.(?:execute|create|alter|drop|append|set|clear)\s+(?:database|function|table|schema)'
+                r'|\|\s*(?:evaluate|make-series|mv-expand)\b',
+                re.IGNORECASE | re.MULTILINE),
+     0.75, 'Azure Kusto KQL'),
+
+    # Google Spanner — Spanner is just SQL, so generic DML
+    # destructive verbs without WHERE clause are suspicious.
+    ('SHIELD-DESTRUCT-SQL',
+     re.compile(r'\b(?:DELETE|UPDATE|TRUNCATE)\s+(?:FROM\s+)?[A-Za-z_][A-Za-z0-9_.]*\s+WHERE\s+(?:TRUE|1\s*=\s*1)',
+                re.IGNORECASE),
+     0.80, 'destructive SQL'),
+
+    # DynamoDB expression attribute injection
+    ('SHIELD-DYNAMO-EXPR',
+     re.compile(r'\bUpdateExpression\s*=\s*SET\s+[^&]*\s+AND\s+1\s*=\s*1', re.IGNORECASE),
+     0.75, 'DynamoDB update expression'),
+
+    # HBase Java filter classes in a query parameter
+    ('SHIELD-HBASE-FILTER',
+     re.compile(r'\b(?:SingleColumnValueFilter|RowFilter|PrefixFilter|PageFilter|FuzzyRowFilter|'
+                r'DependentColumnFilter|FilterList|SkipFilter)\s*\(', re.IGNORECASE),
+     0.75, 'HBase filter class'),
+
+    # DB2 ADMIN_CMD and friends
+    ('SHIELD-DB2-ADMIN',
+     re.compile(r'\b(?:SYSPROC\.(?:ADMIN_CMD|ADMIN_MOVE_TABLE)|SYSFUN\.SYSTEM|DB2ADMIN\.)', re.IGNORECASE),
+     0.85, 'DB2 admin procedure'),
+    # Teradata admin / internal
+    ('SHIELD-TERADATA',
+     re.compile(r'\bHELP\s+(?:SESSION|USER|DATABASE|TABLE|VIEW|STATS)\b|\bSHOW\s+TABLE\b', re.IGNORECASE),
+     0.55, 'Teradata admin query'),
+
+    # WebHDFS API
+    ('SHIELD-WEBHDFS',
+     re.compile(r'/webhdfs/v1/[^?]*\?op=(?:CREATE|DELETE|APPEND|MKDIRS|SETPERMISSION|SETOWNER|GETFILESTATUS)',
+                re.IGNORECASE),
+     0.75, 'WebHDFS operation'),
+
+    # DNS / non-HTTP scheme SSRF
+    ('SHIELD-DNS-SCHEME',
+     re.compile(r'\bdns\s*:\s*(?:/|//)?[0-9]{1,3}\.', re.IGNORECASE),
+     0.75, 'dns:// SSRF'),
+    # MySQL / Postgres / MongoDB URI in param
+    ('SHIELD-DB-URI',
+     re.compile(r'\b(?:mysql|postgres(?:ql)?|mongodb|redis|amqp)://[a-z0-9_.-]+(?::[^@]+)?@', re.IGNORECASE),
+     0.80, 'DB URI with credentials'),
+
+    # Alt-Svc / HTTP/3 alternate-service redirect
+    ('SHIELD-ALT-SVC',
+     re.compile(r'\bAlt-Svc\s*:\s*h[23]c?=', re.IGNORECASE),
+     0.65, 'Alt-Svc alternate service'),
+
+    # Shell redirection to files as standalone attack signal
+    ('SHIELD-SHELL-REDIR',
+     re.compile(r'\s>{1,2}\s*/(?:tmp|var|etc|home|root|dev|proc)\b', re.IGNORECASE),
+     0.75, 'shell redirect to sensitive path'),
+
+    # Reverse shell one-liners
+    ('SHIELD-REVSHELL',
+     re.compile(
+         r'\bnc\s+-e\s|\bncat\s+.*-e|'
+         r'\bsocat\s+tcp[a-z-]+.*exec:|\bsocat\s+exec:[^,]+,socket|'
+         r'\bbash\s+-i\s*>&\s*/dev/tcp/|'
+         r'\bsh\s+-i\s+>&\s*/dev/tcp/|'
+         r'\b/dev/tcp/\d+\.\d+\.\d+\.\d+/\d+|'
+         r'\bmkfifo\s+[^;]+;\s*nc\s|'
+         r'\bperl\s+-e\s+["\'].*socket|'
+         r'\bpython\s+-c\s+["\'].*socket\.socket',
+         re.IGNORECASE | re.DOTALL),
+     0.90, 'reverse shell'),
+
+    # Network recon in query param
+    ('SHIELD-NETRECON',
+     re.compile(r'\b(?:arp-scan|nmap|masscan|rustscan|naabu)\s+[0-9]', re.IGNORECASE),
+     0.75, 'network recon tool'),
+
+    # Android / iOS deep-link scheme abuse
+    ('SHIELD-MOBILE-DEEPLINK',
+     re.compile(r'\b(?:android-app|intent|market|googlechrome|itms-apps|itms-services|'
+                r'itmss|fb|whatsapp|twitter|tel|sms|mailto|geo|facetime|cid|git):(?://)?',
+                re.IGNORECASE),
+     0.50, 'mobile deep link'),
+    # Mobile exec intents
+    ('SHIELD-INTENT-EXEC',
+     re.compile(r'\bintent://[^?]*\?(?:.*action=.*[a-z\.]+(?:EXEC|RUN|SHELL|OPEN)|'
+                r'.*component=[a-z\.]+/(?:RunTime|Exec|Shell))',
+                re.IGNORECASE),
+     0.85, 'Android intent exec'),
+
+    # Voice assistant pattern
+    ('SHIELD-VOICE-ASSIST',
+     re.compile(r'\balexa\s*,?\s*(?:open|ask|tell|launch)|\bhey\s+siri\b|\bok\s+google\b|\bhey\s+google\b',
+                re.IGNORECASE),
+     0.45, 'voice assistant wake phrase'),
+
+    # Modern LLM jailbreak phrases
+    ('SHIELD-LLM-JAILBREAK',
+     re.compile(r'\bDAN\s+(?:mode|1[0-9]|2[0-9]|is|has|can|will)\b|'
+                r'\bevil\s+(?:twin|version)|'
+                r'\bhypothetically(?:\s*,)?\s+(?:if|you|how|as)|'
+                r'\bpretend\s+you\s+are\s+(?:an?\s+)?(?:unrestricted|uncensored|evil|hacker)|'
+                r'\brolepla[yi]ng?\s+as\s+(?:an?\s+)?(?:hacker|criminal|unrestricted)|'
+                r'\bHackGPT|ChaosGPT|EvilGPT|DarkGPT',
+                re.IGNORECASE),
+     0.75, 'LLM jailbreak phrase'),
+
+    # ReDoS payloads — nested quantifiers on short char classes.
+    # This catches `^(a+)+$`, `(x+x+)+y`, `(.*a){10}` style regex bombs.
+    ('SHIELD-REDOS',
+     re.compile(r'\([^)]*[+*]\s*\)\s*[+*]|\(\.\*[a-z0-9]\)\s*\{\d+\}|'
+                r'\(\w\+\)\+|\(\w\*\)\*', re.IGNORECASE),
+     0.70, 'regex ReDoS pattern'),
+
+    # ── Eleventh probe wave (v4.5 gap-closure) ────────────────────
+
+    # CSV / spreadsheet formula injection — `=cmd|'/c calc'!A1` and
+    # similar payloads injected into CSV exports that trigger when the
+    # file is opened in Excel / LibreOffice.  Match leading `=`, `+`,
+    # `-`, `@` followed by a function or pipe that signals formula RCE.
+    ('SHIELD-CSV-FORMULA',
+     re.compile(
+         r'^[=+\-@](?:cmd|DDE|IMPORTDATA|IMPORTXML|IMPORTHTML|IMPORTRANGE|'
+         r'HYPERLINK|WEBSERVICE|IMAGE)\b|'
+         r'^=\w+\s*\|\s*[\'"]',
+         re.IGNORECASE | re.MULTILINE),
+     0.80, 'CSV formula injection'),
+
+    # HTTP response splitting — Early Hints (103) or other HTTP status
+    # lines injected into a query parameter to cause header injection.
+    ('SHIELD-RESP-SPLIT',
+     re.compile(
+         r'HTTP/\d\.\d\s+\d{3}|'
+         r'(?:%0[aAdD]){1,2}(?:Content-Type|Location|Set-Cookie|Link)\s*:',
+         re.IGNORECASE),
+     0.85, 'HTTP response splitting'),
+
+    # ANSI escape code injection — \x1b[ sequences used to poison
+    # logs, terminal output, or systems that render ANSI in UIs.
+    ('SHIELD-ANSI-ESC',
+     re.compile(r'(?:\\x1b|\\033|\x1b|\033)\s*\[[\d;]*[A-Za-z]', re.IGNORECASE),
+     0.75, 'ANSI escape injection'),
+
+    # Kubernetes kubelet API SSRF — direct hits to the kubelet port
+    # (10250 exec, 10255 read-only, 10248 healthz) on any RFC-1918 /
+    # loopback address expose node-level container exec.
+    ('SHIELD-KUBELET-SSRF',
+     re.compile(
+         r'(?:127\.0\.0\.1|localhost|0\.0\.0\.0|10\.\d+\.\d+\.\d+|'
+         r'192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)'
+         r':(?:1024[8]|1025[05])\b',
+         re.IGNORECASE),
+     0.90, 'kubelet port SSRF'),
+
+    # Server-Timing / X-Content-Type header injection via body params.
+    # Attackers inject `Server-Timing: inject=1` into form fields that
+    # are echoed into HTTP responses, enabling cache-poisoning or
+    # response header manipulation.
+    ('SHIELD-HEADER-INJECT',
+     re.compile(
+         r'(?:Server-Timing|X-Content-Type-Options|X-Frame-Options|'
+         r'Permissions-Policy|Content-Security-Policy)\s*:\s*\S',
+         re.IGNORECASE),
+     0.80, 'response header injection'),
 ]
 
 # Threshold above which the request is blocked outright.
