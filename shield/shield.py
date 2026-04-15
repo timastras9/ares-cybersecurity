@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '3.4',
+    'version': '4.4',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -518,20 +518,28 @@ def decode_variants(line: str) -> list[str]:
     except Exception:
         decoded_url = line
 
-    # 1. base64 — match any 8+ char run of base64 alphabet inside the
-    # decoded URL and decode each. Apps often pass tokens through b64.
+    # 1. base64 — match any 8+ char run of base64 alphabet inside
+    # the decoded URL and decode each. Recurse up to 3 layers so
+    # double-encoded attacks (b64 of b64 of `yv66vg`) are unwrapped
+    # one layer at a time and each intermediate is scored.
     try:
-        for m in re.finditer(r'[A-Za-z0-9+/]{8,}={0,2}', decoded_url):
-            chunk = m.group(0)
-            try:
-                decoded = _b64.b64decode(chunk + '=' * (-len(chunk) % 4), validate=False)
-                text = decoded.decode('utf-8', errors='replace')
-                # Only keep decodings that contain printable ASCII —
-                # binary b64 blobs would just add noise
-                if any(32 <= ord(c) < 127 for c in text):
-                    variants.append(text)
-            except Exception:
-                pass
+        frontier = [decoded_url]
+        for depth in range(3):
+            next_frontier = []
+            for candidate in frontier:
+                for m in re.finditer(r'[A-Za-z0-9+/]{8,}={0,2}', candidate):
+                    chunk = m.group(0)
+                    try:
+                        decoded = _b64.b64decode(chunk + '=' * (-len(chunk) % 4), validate=False)
+                        text = decoded.decode('utf-8', errors='replace')
+                        if any(32 <= ord(c) < 127 for c in text):
+                            variants.append(text)
+                            next_frontier.append(text)
+                    except Exception:
+                        pass
+            frontier = next_frontier
+            if not frontier:
+                break
     except Exception:
         pass
 
@@ -1279,8 +1287,296 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # separately from the UA classifier because the signature can
     # leak into query strings via webhooks.
     ('SHIELD-HEADLESS',
-     re.compile(r'\bheadless(?:chrome)?|\bphantom(?:js)?|\bpuppeteer|\bplaywright|\bselenium\b', re.IGNORECASE),
-     0.40, 'headless browser UA'),
+     re.compile(r'\bheadless(?:chrome)?|\bphantomjs\b|\bpuppeteer\b|\bplaywright\b|\bselenium\b', re.IGNORECASE),
+     0.65, 'headless browser marker'),
+
+    # ── Sixth probe wave rules (v3.5) ─────────────────────────────
+    # Container / cgroup escape paths — /proc/self, /proc/1/cgroup,
+    # /sys/fs/cgroup release_agent. Any reference is container-aware
+    # attack recon.
+    ('SHIELD-CONTAINER-ESCAPE',
+     re.compile(r'/proc/(?:self|1|\d+)/(?:cgroup|exe|maps|mem|mounts|environ|status|root|cwd|fd/\d)|'
+                r'/sys/fs/cgroup[^?]*release_agent|'
+                r'/sys/fs/cgroup/devices|'
+                r'/var/lib/kubelet|/var/lib/docker/containers',
+                re.IGNORECASE),
+     0.85, 'container escape path'),
+
+    # AI / LLM provider API key patterns
+    ('SHIELD-ANTHROPIC-KEY',
+     re.compile(r'\bsk-ant-(?:api\d+|admin\d+|sid\d+)-[A-Za-z0-9_\-]{10,}'), 0.85, 'Anthropic API key'),
+    ('SHIELD-OPENAI-KEY',
+     re.compile(r'\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{20,}\b'), 0.80, 'OpenAI API key'),
+    ('SHIELD-HUGGINGFACE-KEY',
+     re.compile(r"\bhf_[A-Za-z0-9'\"`]{10,}"), 0.80, 'HuggingFace API key'),
+    ('SHIELD-GOOGLE-API-KEY',
+     re.compile(r'\bAIza[A-Za-z0-9_\-]{30,}'), 0.80, 'Google API key'),
+
+    # Cryptocurrency leak patterns (not just any hex string — must
+    # match well-known wallet / private-key formats)
+    ('SHIELD-BTC-ADDR',
+     re.compile(r'\b(?:bc1[qp][a-z0-9]{38,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b'), 0.65, 'Bitcoin address'),
+    ('SHIELD-ETH-PRIV-KEY',
+     re.compile(r'\b0x[a-fA-F0-9]{64}\b'), 0.70, 'ETH private key (256-bit)'),
+
+    # Novel XSS primitives — SVG / MathML / DOM clobbering
+    ('SHIELD-XSS-SVG',
+     re.compile(r'<\s*(?:svg|math|mglyph|mtext|foreignobject)\b[^>]{0,200}?'
+                r'(?:onload|onerror|onclick|<script|javascript:)',
+                re.IGNORECASE | re.DOTALL),
+     0.85, 'SVG/MathML XSS'),
+    ('SHIELD-XSS-SRCDOC',
+     re.compile(r'<\s*iframe\b[^>]*srcdoc\s*=', re.IGNORECASE), 0.80, 'iframe srcdoc'),
+    ('SHIELD-DOM-CLOBBER',
+     re.compile(r'<\s*form\b[^>]*id\s*=\s*["\']?(?:self|window|document|body|parent|opener|top)\b', re.IGNORECASE),
+     0.75, 'DOM clobbering'),
+
+    # Confluence / Jira / Atlassian REST paths — scanning probes
+    ('SHIELD-ATLASSIAN-PROBE',
+     re.compile(r'/rest/(?:tempo-timesheets|api/2|auth/1|servicedeskapi|ari)|'
+                r'/plugins/servlet/', re.IGNORECASE),
+     0.65, 'Atlassian probe'),
+
+    # SQL hex-encoded keywords — 0x756e696f6e is hex for `union`.
+    # Match any `0x` followed by 8+ hex chars as suspicious in a
+    # query param (real values use decimal or string).
+    ('SHIELD-SQL-HEX',
+     re.compile(r'\b0x[0-9a-fA-F]{8,}\b'), 0.50, 'SQL hex literal'),
+    # select anywhere in the same input as a hex literal — SQLi
+    # shape whether or not they're adjacent. 80 char gap tolerates
+    # typical column lists.
+    ('SHIELD-SQL-HEX-SELECT',
+     re.compile(r'select\b.{0,80}?0x[0-9a-fA-F]{8,}', re.IGNORECASE | re.DOTALL),
+     0.75, 'SELECT with hex literal'),
+
+    # Log4j2 lookups — `${env:`, `${sys:`, `${ctx:`, `${date:}`
+    # alone are signals (without the rest of the chain).
+    ('SHIELD-LOG4J-LOOKUP',
+     re.compile(r'\$\{(?:env|sys|ctx|date|java|lower|upper|base64|jndi|main|ldap|bundle|event|map|marker|mdc|spring):',
+                re.IGNORECASE),
+     0.85, 'Log4j2 lookup'),
+
+    # Generic secret-name = value pattern. Config-key names that
+    # should never appear in a URL query or request body — they're
+    # always either server-side config or exfiltrated credentials.
+    ('SHIELD-SECRET-ASSIGN',
+     re.compile(
+         r'\b(?:jwt_secret|api_secret|client_secret|app_secret|db_password|'
+         r'database_password|mysql_password|postgres_password|redis_password|'
+         r'private_key|encryption_key|master_key|signing_key|'
+         r'access_token|refresh_token|bearer_token|auth_token|'
+         r'aws_secret_access_key|aws_session_token|'
+         r'gcp_service_account_key|azure_client_secret|'
+         r'github_token|slack_webhook_url|stripe_secret_key)\s*=',
+         re.IGNORECASE),
+     0.85, 'secret config assign'),
+
+    # ── Seventh probe wave (v3.9) ─────────────────────────────────
+    # IPv6 SSRF — loopback `[::1]`, link-local `[fe80::...]`,
+    # unique-local `[fc00::]`, IPv4-mapped `[::ffff:127.0.0.1]`.
+    ('SHIELD-SSRF-IPV6',
+     re.compile(r'\[(?:::1|::ffff:(?:127|10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.'
+                r'\d+\.\d+|f[ec][0-9a-f]{2}:[:0-9a-f]*|ff[0-9a-f]{2}:)', re.IGNORECASE),
+     0.85, 'IPv6 SSRF'),
+
+    # DNS rebinding — integer / hex / octal encoded 127.0.0.1 or
+    # RFC1918 as hostname labels.
+    ('SHIELD-DNS-REBIND',
+     re.compile(r'\b(?:2130706433|0x7f[0-9a-f]{6}|0177\.|0300\.)\b', re.IGNORECASE),
+     0.75, 'DNS rebinding numeric host'),
+
+    # Consul / Vault / Hashicorp token headers
+    ('SHIELD-CONSUL-TOKEN',
+     re.compile(r'Consul-Token\s*:|X-Consul-Token\s*:|X-Vault-Token\s*:', re.IGNORECASE),
+     0.75, 'Hashicorp token header'),
+    # Vault token format (hvs.*, hvb.*, hvr.*)
+    ('SHIELD-VAULT-TOKEN',
+     re.compile(r'\bhv[sbreap]\.[A-Za-z0-9]{20,}', re.IGNORECASE),
+     0.80, 'Vault token'),
+
+    # Binary deser magic numbers — CBOR, Avro, MessagePack, Thrift
+    ('SHIELD-CBOR-MAGIC',
+     re.compile(r'\xd9\xd9\xf7'), 0.75, 'CBOR self-describe'),
+    ('SHIELD-AVRO-MAGIC',
+     re.compile(r'Obj\x01'), 0.75, 'Avro file magic'),
+    # MessagePack fixmap (0x80-0x8f) or fixarray (0x90-0x9f) followed
+    # by a fixstr (0xa0-0xbf) — tight enough to flag binary msgpack
+    # payloads without firing on natural text.
+    ('SHIELD-MSGPACK-MAGIC',
+     re.compile(r'[\x80-\x9f][\xa0-\xbf]|\xc6\xc5|\xc4\xc3'), 0.70, 'MessagePack binary'),
+    ('SHIELD-BSON-MAGIC',
+     re.compile(r'\x26\x00\x00\x00\x02'), 0.70, 'BSON document'),
+
+    # Redis / Memcached raw protocol commands — Redis admin verbs
+    # followed by a quoted value are never a legitimate URL-param
+    # shape; normal redis clients use RESP binary encoding.
+    ('SHIELD-REDIS-CMD',
+     re.compile(r'\b(?:SET|FLUSHALL|FLUSHDB|CONFIG|EVAL|SCRIPT|SLAVEOF|MIGRATE|BGSAVE|BGREWRITEAOF|DEBUG|MODULE|FUNCTION|REPLICAOF)\s+[^=]{0,100}?(?:"|\')',
+                re.IGNORECASE),
+     0.70, 'Redis admin command'),
+
+    # FTP bounce — PORT / EPRT commands in a parameter value
+    ('SHIELD-FTP-BOUNCE',
+     re.compile(r'\b(?:PORT|EPRT|EPSV)\s+\d+,\d+,\d+,\d+,\d+', re.IGNORECASE),
+     0.80, 'FTP bounce command'),
+
+    # LD_PRELOAD environment injection
+    ('SHIELD-LD-PRELOAD',
+     re.compile(r'\b(?:LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_INSERT_LIBRARIES|DYLD_LIBRARY_PATH)\s*=',
+                re.IGNORECASE),
+     0.85, 'LD_PRELOAD / DYLD injection'),
+    # binfmt_misc registration path (container escape)
+    ('SHIELD-BINFMT',
+     re.compile(r'/proc/sys/fs/binfmt_misc', re.IGNORECASE),
+     0.85, 'binfmt_misc registration'),
+
+    # VBA / Office macro shell call
+    ('SHIELD-VBA-SHELL',
+     re.compile(r'\bShell\s*\(\s*["\']\s*(?:cmd|powershell|calc|regsvr32|wscript)', re.IGNORECASE),
+     0.85, 'VBA Shell()'),
+
+    # Helm / Terraform / Ansible secret paths
+    ('SHIELD-HELM-VALUES',
+     re.compile(r'\.Values\.(?:secret|secrets|password|credential|token|key|apiKey|config\.secret)',
+                re.IGNORECASE),
+     0.65, 'Helm values secret'),
+    ('SHIELD-TF-STATE',
+     re.compile(r'/terraform\.tfstate|\.tfstate\.backup|\.tfplan\b', re.IGNORECASE),
+     0.75, 'Terraform state file'),
+    ('SHIELD-ANSIBLE-VAULT',
+     re.compile(r'\$ANSIBLE_VAULT;|ansible-vault\s+(?:encrypt|decrypt|view|edit)', re.IGNORECASE),
+     0.75, 'Ansible vault'),
+
+    # Kafka protocol API key magic
+    ('SHIELD-KAFKA-API',
+     re.compile(r'\b(?:ApiVersions|CreateTopics|DeleteTopics|Produce|Fetch|ListOffsets|FindCoordinator)\b', re.IGNORECASE),
+     0.45, 'Kafka API verb'),
+
+    # ── Eighth probe wave (v4.1) ──────────────────────────────────
+    # Rails / Active Support gadgets
+    ('SHIELD-RAILS-MSG-VERIFIER',
+     re.compile(r'ActiveSupport::(?:MessageVerifier|MessageEncryptor|SecureRandom)|'
+                r'ActionController::Parameters|ActionView::Template', re.IGNORECASE),
+     0.70, 'Rails gadget class'),
+
+    # CORS origin reflection — any `Origin: https://evil` in a query
+    # or body is trying to trick a reflective CORS policy.
+    ('SHIELD-CORS-REFLECT',
+     re.compile(r'Origin\s*:\s*https?://', re.IGNORECASE),
+     0.65, 'CORS origin reflect'),
+
+    # JWT `jku` / `x5u` header — claim key URL that defeats kid
+    # binding. Valid JWT headers decoded from b64 would contain
+    # `"jku":"http` or `"x5u":"http`.
+    ('SHIELD-JWT-KEY-URL',
+     re.compile(r'"(?:jku|x5u|x5c)"\s*:\s*"https?:', re.IGNORECASE),
+     0.85, 'JWT jku/x5u key URL'),
+    # Base64 of `{"jku":"http` is `eyJqa3UiOiJodHRw`
+    ('SHIELD-JWT-JKU-B64',
+     re.compile(r'eyJ[a-zA-Z0-9]*(?:amt1|aWt1|eDV1)[a-zA-Z0-9]', re.IGNORECASE),
+     0.80, 'JWT jku in b64 header'),
+
+    # SSRF via non-HTTP URI schemes — jar:, netdoc:, expect:, etc.
+    ('SHIELD-SSRF-ODD-SCHEME',
+     re.compile(r'\b(?:jar|netdoc|expect|view-source|about|resource|chrome|javascript):\s*[^\s]', re.IGNORECASE),
+     0.75, 'SSRF odd scheme'),
+
+    # PHP stream wrappers — phar:// (deserialization), zip://,
+    # compress.bzip2://, compress.zlib://, ogg://.
+    ('SHIELD-PHP-STREAM',
+     re.compile(r'\b(?:phar|zip|compress\.(?:zlib|bzip2)|ogg|rar|glob)://[^\s]', re.IGNORECASE),
+     0.80, 'PHP stream wrapper'),
+
+    # XML Schema inject — `<xs:redefine>` and `<xs:import>` inside
+    # a user-controlled XML pull in a remote schema.
+    ('SHIELD-XSD-INJECT',
+     re.compile(r'<\s*xs(?:d)?\s*:\s*(?:redefine|import|include)\b[^>]*schemaLocation', re.IGNORECASE),
+     0.75, 'XSD import/redefine'),
+
+    # Supply chain: git-URL package installs. `unquote_plus` turns
+    # `+` into space, so `git+https` becomes `git https` in the
+    # normalized form — match both literal forms.
+    ('SHIELD-SUPPLY-CHAIN',
+     re.compile(r'(?:pip|pip3|easy_install|npm|yarn|pnpm|gem|go)\s+(?:install|get|add)\s+git[\s+]'
+                r'|git[\s+]https?://[^\s"\']*(?:@|/.*\.git\b)',
+                re.IGNORECASE),
+     0.75, 'git supply chain'),
+
+    # Linux kernel introspection tools that should never appear in
+    # a web query value
+    ('SHIELD-KEYCTL',
+     re.compile(r'\bkeyctl\s+(?:describe|show|read|pipe|print|list|setperm|session)', re.IGNORECASE),
+     0.80, 'keyctl Linux keyring'),
+    ('SHIELD-BPFTRACE',
+     re.compile(r'\bbpftrace\s+[-]e|\bkprobe\s*:|\buprobe\s*:|\btracepoint\s*:', re.IGNORECASE),
+     0.80, 'bpftrace / kprobe'),
+
+    # Cisco ASA WebVPN probe path
+    ('SHIELD-CISCO-ASA',
+     re.compile(r'/\+CSCOE\+/|/\+webvpn\+/|/\+CSCO\+/', re.IGNORECASE),
+     0.80, 'Cisco ASA path'),
+
+    # ── Ninth probe wave (v4.3) ───────────────────────────────────
+    # Cloud data warehouses — ClickHouse `url()` table function,
+    # Snowflake `COPY INTO @stage`, BigQuery `EXTERNAL_QUERY`.
+    ('SHIELD-DW-EXFIL',
+     re.compile(r"\burl\s*\(\s*['\"]https?://|"
+                r"\bCOPY\s+INTO\s*@|"
+                r"\bEXTERNAL_QUERY\s*\(|"
+                r"\bsystem\.url_table|"
+                r"\bs3\s*\(\s*['\"]|"
+                r"\bremote\s*\(\s*['\"]", re.IGNORECASE),
+     0.80, 'DW remote exfil function'),
+
+    # Cookie header injection in query/body — `Cookie:` with
+    # session key material is either session fixation or session
+    # theft and should never come from a user-controlled value.
+    ('SHIELD-COOKIE-HEADER',
+     re.compile(r'Cookie\s*:\s*[a-z0-9_]+\s*=.*(?:Path|Domain|HttpOnly|Secure|SameSite)',
+                re.IGNORECASE),
+     0.70, 'Cookie header injection'),
+
+    # Billion laughs — nested ENTITY definitions that expand
+    # exponentially. Any `<!ENTITY` followed by `&word;` is
+    # already suspicious (XXE) but the multi-ENTITY shape is the
+    # specific DoS variant.
+    ('SHIELD-BILLION-LAUGHS',
+     re.compile(r'<!ENTITY\s+\w+\s+["\'][^"\']*&\w+;[^"\']*&\w+;', re.IGNORECASE),
+     0.85, 'Billion laughs XML bomb'),
+
+    # SQLite FTS MATCH operator — used in SQL injection against
+    # FTS3/FTS4/FTS5 virtual tables.
+    ('SHIELD-SQLITE-FTS',
+     re.compile(r"\bMATCH\s+['\"][^'\"]+['\"]|\bMATCH\s+NULL",
+                re.IGNORECASE),
+     0.65, 'SQLite FTS MATCH'),
+
+    # .NET reflection loaders used by offensive tooling
+    ('SHIELD-DOTNET-REFL',
+     re.compile(r'\[System\.Reflection\.Assembly\]\s*::\s*Load(?:WithPartialName|File|From|Raw)?|'
+                r'\[Reflection\.Assembly\]|AppDomain\.CurrentDomain\.Load',
+                re.IGNORECASE),
+     0.85, '.NET reflection loader'),
+
+    # PowerShell IEX download cradle
+    ('SHIELD-PS-IEX',
+     re.compile(r'\bIEX\s*\(\s*(?:New-Object\s+(?:Net\.|System\.Net\.)?WebClient|DownloadString)',
+                re.IGNORECASE),
+     0.85, 'PowerShell IEX cradle'),
+    ('SHIELD-PS-DLS',
+     re.compile(r'\.DownloadString\s*\(\s*["\']https?://', re.IGNORECASE),
+     0.80, 'WebClient DownloadString'),
+
+    # IMAP command injection in body/query — the IMAP tag prefix
+    # (`a001`, `.001`, etc.) followed by a command verb is the
+    # classic format. No `^` anchor because path prefix may precede.
+    ('SHIELD-IMAP-CMD',
+     re.compile(r'\b[a-z]\d{3,5}\s+(?:LOGIN|SELECT|LIST|FETCH|STORE|EXPUNGE|UID|APPEND|CAPABILITY|LOGOUT)\b',
+                re.IGNORECASE),
+     0.75, 'IMAP command'),
+    ('SHIELD-LDAP-BIND',
+     re.compile(r'\bBindRequest\s*:|bindDN\s*=|bindPassword\s*=', re.IGNORECASE),
+     0.70, 'LDAP bind command'),
 ]
 
 # Threshold above which the request is blocked outright.
