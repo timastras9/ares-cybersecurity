@@ -1189,7 +1189,7 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # suffix. `/api/users/1/profile.css` makes a CDN cache a JSON
     # response as CSS and serve it to the next visitor.
     ('SHIELD-CACHE-DECEPTION',
-     re.compile(r'^/api/[^?]*\.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)(?:\?|$)',
+     re.compile(r'^/api/[^?]*\.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)(?:[^a-zA-Z0-9_-]|$)',
                 re.IGNORECASE),
      0.70, 'cache deception'),
 
@@ -2674,7 +2674,12 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     # is unwrapped — decode_variants + normalize together close the
     # combined unicode_escape+comment_split bypass.
     decoded_normed = [normalize_request_line(v) for v in decoded]
-    scoring_targets = [raw, normalized, skeleton, raw_skel] + decoded + decoded_normed
+    # ASCII-only skeleton of each decoded variant — catches \uXXXX-decoded payloads
+    # where Unicode noise (CJK, PUA) is appended AFTER the key token to break
+    # end-anchored patterns like cache-deception (?:\?|$). Stripping non-ASCII
+    # leaves the clean ASCII token (e.g. /api/users/1/profile.css) for pattern matching.
+    decoded_ascii = [ascii_skeleton(v) for v in decoded]
+    scoring_targets = [raw, normalized, skeleton, raw_skel] + decoded + decoded_normed + decoded_ascii
 
     total = 0.0
     matched: list[tuple[str, str]] = []
