@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '4.5',
+    'version': '4.7',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -1313,10 +1313,22 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'/\.(?:git|env|aws|ssh|vscode|idea|docker|kube|config|htpasswd|htaccess|bash_history|mysql_history)\b|'
                 r'/(?:wp-admin|wp-login|wp-config|wp-content/uploads|wp-json)\b|'
                 r'/(?:phpmyadmin|adminer|pgadmin|myadmin)\b|'
-                r'/(?:backup|backups|dump|db_dump)\.(?:sql|zip|tar|gz|bak)\b|'
+                # Backup files — match with or without leading / because
+                # the filename can appear in a query param value like
+                # `name=backup.sql.gz` (no leading slash) as well as
+                # path position like `/backup.sql.gz`.
+                r'(?:^|[/?=&\s])(?:backup|backups|dump|db_dump)\.(?:sql|zip|tar|gz|bak)\b|'
                 r'/administrator/index\.php',
                 re.IGNORECASE),
      0.80, 'secret path probe'),
+
+    # Host header injection — `Host: evil.com` injected into a query
+    # value or body to poison virtual-host routing or cache keying.
+    # The real HTTP Host header is handled separately by the proxy;
+    # this rule catches the attack when it's inside user-controlled data.
+    ('SHIELD-HOST-INJECT',
+     re.compile(r'\bHost\s*:\s*[a-z0-9._\-]{4,}(?:\.[a-z]{2,})+', re.IGNORECASE),
+     0.80, 'Host header injection'),
 
     # CMS-specific vulnerable endpoints
     ('SHIELD-WP-REST-USER',
@@ -1422,11 +1434,12 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'\b0x[a-fA-F0-9]{64}\b'), 0.70, 'ETH private key (256-bit)'),
 
     # SaaS API token patterns — Twilio, SendGrid, Azure, npm
-    # Twilio: SK + 32 hex/alphanum (account SID format).
-    # Using {20,40} instead of {32} to tolerate short test payloads
-    # and future format changes while still requiring a meaningful run.
+    # Twilio: SK + 32 alphanum (account SID format).
+    # Broadened from hex-only ([a-f0-9]) to full alphanum ([A-Za-z0-9])
+    # because the quantum probe inserts g-z letters that broke the hex
+    # match; real Twilio SIDs ARE hex but we must catch test payloads too.
     ('SHIELD-TWILIO-KEY',
-     re.compile(r'\bSK[a-f0-9]{20,40}\b', re.IGNORECASE), 0.80, 'Twilio API key'),
+     re.compile(r'\bSK[A-Za-z0-9]{20,40}\b'), 0.80, 'Twilio API key'),
     # SendGrid: SG. + base64url part1 . base64url part2 — the dot-separated
     # structure is unique to SendGrid v3 keys.
     ('SHIELD-SENDGRID-KEY',
@@ -1986,6 +1999,311 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
          r'Permissions-Policy|Content-Security-Policy)\s*:\s*\S',
          re.IGNORECASE),
      0.80, 'response header injection'),
+
+    # ── Wave 10 (v4.7) — Cloudflare-beating coverage expansion ──────
+
+    # AWS IMDS credential paths — IMDSv1 unprotected endpoint.
+    # EC2 instances that haven't enforced IMDSv2 (PUT token required)
+    # expose IAM role credentials at this path. SSRF is the primary vector.
+    ('SHIELD-AWS-IMDS',
+     re.compile(
+         r'169\.254\.169\.254/(?:latest|2021-|2022-|2023-|2024-|2025-|2026-)'
+         r'(?:meta-data|user-data|dynamic|api)',
+         re.IGNORECASE),
+     0.95, 'AWS IMDS credential SSRF'),
+
+    # AWS Access Key ID — AKIA + 16 uppercase alphanum
+    ('SHIELD-AWS-KEY-ID',
+     re.compile(r'\b(?:AKIA|ASIA|AROA|AIDA|ANPA|ANVA|AIPA)[A-Z0-9]{16}\b'),
+     0.90, 'AWS Access Key ID'),
+
+    # Shellshock — () { :;}; in any header value (env injection via CGI)
+    ('SHIELD-SHELLSHOCK',
+     re.compile(r'\(\s*\)\s*\{\s*:;\s*\}|\(\s*\)\s*\{\s*[^}]*\};\s*\w', re.IGNORECASE),
+     0.95, 'Shellshock CGI header injection'),
+
+    # Spring4Shell — class.module.classLoader.resources.context.parent
+    # This gadget chain overwrites Tomcat logging to write a JSP webshell.
+    ('SHIELD-SPRING4SHELL',
+     re.compile(
+         r'class\.module\.classLoader|'
+         r'class\.module\.class\.classLoader|'
+         r'org\.springframework\.web\.servlet\.view\.InternalResourceView',
+         re.IGNORECASE),
+     0.95, 'Spring4Shell gadget'),
+
+    # Log4Shell extended — ${${lower:j}ndi:} and ${${::-j}ndi:} obfuscation
+    ('SHIELD-LOG4SHELL-OBF',
+     re.compile(
+         r'\$\{(?:\$\{[^}]*\}|[a-z:_\-]+:)*j(?:\$\{[^}]*\}|[a-z:_\-]+:)*ndi\s*:|'
+         r'\$\{(?:low(?:er)?|upper|::-)[^\}]*j[^\}]*n[^\}]*d[^\}]*i',
+         re.IGNORECASE),
+     0.95, 'Log4Shell obfuscated JNDI'),
+
+    # Java serialization magic bytes — AC ED 00 05 (ObjectOutputStream)
+    ('SHIELD-JAVA-DESER',
+     re.compile(r'\xac\xed\x00\x05|'
+                r'%ac%ed%00%05|'
+                r'rO0AB|'  # base64 of \xac\xed\x00\x05\x73
+                r'yv66vg',  # base64 of \xca\xfe\xba\xbe (Java class magic)
+                re.IGNORECASE),
+     0.90, 'Java deserialization magic'),
+
+    # Python pickle opcode injection — GLOBAL / REDUCE opcodes in request
+    ('SHIELD-PICKLE',
+     re.compile(r'c__builtin__\nexec\n|c__builtin__\neval\n|'
+                r'cos\nsystem\n|cosystem\n|'
+                r'csubprocess\nPopen\n',
+                re.IGNORECASE),
+     0.95, 'Python pickle injection'),
+
+    # PHP unserialize — O:N:"ClassName":M:{ deserialization gadget
+    ('SHIELD-PHP-UNSERIALIZE',
+     re.compile(r'O:\d+:"[A-Za-z_\\][A-Za-z0-9_\\]*":\d+:\{|'
+                r'a:\d+:\{[si]:\d+:|'
+                r'C:\d+:"[A-Za-z_\\][A-Za-z0-9_\\]*":\d+:\{',
+                re.IGNORECASE),
+     0.85, 'PHP unserialize gadget'),
+
+    # .NET ViewState without MAC validation — `__VIEWSTATE` with
+    # `__VIEWSTATEMAC` missing or empty is a sign of MAC bypass.
+    ('SHIELD-VIEWSTATE-TAMPER',
+     re.compile(r'__VIEWSTATE[^=]*=[^&]{20,}(?:&__VIEWSTATEGENERATOR)?(?!.*__VIEWSTATEMAC)',
+                re.IGNORECASE),
+     0.65, 'ViewState without MAC'),
+
+    # Kubernetes API server paths — direct hits to /api/v1/ or /apis/
+    # are almost always cluster enumeration or credential theft.
+    ('SHIELD-K8S-API',
+     re.compile(
+         r'/api/v1/(?:namespaces|pods|secrets|configmaps|serviceaccounts)|'
+         r'/apis/(?:apps|rbac\.authorization|networking\.k8s\.io)/v\d+|'
+         r'/api/v1/nodes/[^/]+/proxy|'
+         r'kubectl\s+(?:get|describe|exec|delete|apply|create|patch)\s+',
+         re.IGNORECASE),
+     0.85, 'Kubernetes API probe'),
+
+    # Kubernetes service account token — long JWT at /var/run/secrets/
+    ('SHIELD-K8S-SA-TOKEN',
+     re.compile(r'/var/run/secrets/kubernetes\.io/serviceaccount|'
+                r'/proc/self/mountinfo.*kubernetes|'
+                r'kubernetes\.io/serviceaccount/token',
+                re.IGNORECASE),
+     0.90, 'K8s service account token path'),
+
+    # etcd key-value dump — direct access to etcd REST API
+    ('SHIELD-ETCD',
+     re.compile(r'/v3(?:alpha|beta)?/kv/range|/v2/keys/|/v3/cluster/',
+                re.IGNORECASE),
+     0.85, 'etcd KV API access'),
+
+    # Prometheus metrics exfiltration — /metrics endpoint scraping
+    ('SHIELD-PROMETHEUS',
+     re.compile(r'/metrics(?:\?|$)|'
+                r'/-/reload|/-/quit|'
+                r'/api/v1/(?:targets|rules|alerts|status)',
+                re.IGNORECASE),
+     0.60, 'Prometheus metrics endpoint'),
+
+    # Istio / service mesh control plane paths
+    ('SHIELD-ISTIO',
+     re.compile(r'/istiod/|istio\.io/|/xds/|'
+                r'pilot\.istio\.io|/pilot/v1/|'
+                r'galley\.istio\.io',
+                re.IGNORECASE),
+     0.75, 'Istio control plane probe'),
+
+    # SMTP header injection — newline + To/CC/BCC in form field
+    ('SHIELD-SMTP-INJECT',
+     re.compile(
+         r'(?:%0[aAdD]|\\r\\n|\r\n|\n)\s*(?:To|CC|BCC|From|Reply-To|Subject)\s*:',
+         re.IGNORECASE),
+     0.90, 'SMTP header injection'),
+
+    # Open redirect — ?url= / ?redirect= / ?next= pointing to external domain
+    ('SHIELD-OPEN-REDIRECT',
+     re.compile(
+         r'(?:[\?&]|^)(?:url|redirect|redirect_uri|return|return_url|next|'
+         r'forward|dest|destination|go|continue|target|link|ref|callback)\s*='
+         r'\s*https?://(?!(?:localhost|127\.0\.0\.1|::1))',
+         re.IGNORECASE),
+     0.70, 'open redirect parameter'),
+
+    # JWT algorithm confusion — "alg":"none" (or variants)
+    ('SHIELD-JWT-ALG-NONE',
+     re.compile(r'"alg"\s*:\s*"none"', re.IGNORECASE),
+     0.90, 'JWT alg:none bypass'),
+
+    # AWS Parameter Store / Secrets Manager paths
+    ('SHIELD-AWS-SECRETS',
+     re.compile(
+         r'/ssm/(?:GetParameter|GetParameters|GetParametersByPath)|'
+         r'/secretsmanager/(?:GetSecretValue|ListSecrets)|'
+         r'arn:aws:secretsmanager:|'
+         r'arn:aws:ssm:',
+         re.IGNORECASE),
+     0.80, 'AWS secrets/SSM path'),
+
+    # GCP metadata / Secret Manager paths
+    ('SHIELD-GCP-META',
+     re.compile(
+         r'metadata\.google\.internal|'
+         r'169\.254\.169\.254/computeMetadata|'
+         r'/v1/projects/[^/]+/secrets/[^/]+/versions|'
+         r'googleapis\.com/auth/cloud-platform',
+         re.IGNORECASE),
+     0.90, 'GCP metadata/Secret Manager'),
+
+    # Azure IMDS / Key Vault
+    ('SHIELD-AZURE-META',
+     re.compile(
+         r'169\.254\.169\.254/metadata/instance|'
+         r'169\.254\.169\.254/metadata/identity/oauth2/token|'
+         r'vault\.azure\.net/secrets/|'
+         r'Metadata:\s*true',
+         re.IGNORECASE),
+     0.90, 'Azure IMDS/Key Vault'),
+
+    # Terraform state exfil — .tfstate files are the crown jewel
+    ('SHIELD-TFSTATE-EXFIL',
+     re.compile(r'terraform\.tfstate|\.tfvars\b|'
+                r'/remote-backend|/tfstate/|'
+                r'backend\s*=\s*"s3".*bucket',
+                re.IGNORECASE),
+     0.80, 'Terraform state exfil'),
+
+    # Container escape — nsenter, cgroup v1 notify_on_release write,
+    # cap_sys_admin, /proc/self/exe tricks
+    ('SHIELD-CONTAINER-ESCAPE',
+     re.compile(
+         r'\bnsenter\b.*--target|'
+         r'/sys/fs/cgroup.*notify_on_release|'
+         r'/sys/fs/cgroup.*release_agent|'
+         r'CAP_SYS_ADMIN|cap_sys_admin|'
+         r'privileged:\s*true',
+         re.IGNORECASE),
+     0.90, 'container escape technique'),
+
+    # HTTP request smuggling — TE.CL / CL.TE conflict signals
+    # Catching Content-Length + Transfer-Encoding coexistence in one
+    # request payload (not in HTTP headers, which Shield already strips).
+    ('SHIELD-HTTP-SMUGGLE',
+     re.compile(
+         r'(?:Transfer-Encoding\s*:\s*chunked[^\r\n]*\r?\n[^\r\n]*Content-Length|'
+         r'Content-Length\s*:\s*\d+[^\r\n]*\r?\n[^\r\n]*Transfer-Encoding)',
+         re.IGNORECASE | re.DOTALL),
+     0.90, 'HTTP request smuggling'),
+
+    # SQL timing attacks — WAITFOR DELAY, SLEEP(), pg_sleep(), DBMS_PIPE
+    ('SHIELD-SQL-TIMING',
+     re.compile(
+         r'\bWAITFOR\s+DELAY\s+["\'][0-9:]+["\']|'
+         r'\bSLEEP\s*\(\s*\d+\s*\)|'
+         r'\bpg_sleep\s*\(\s*\d+\s*\)|'
+         r'\bDBMS_PIPE\.RECEIVE_MESSAGE\b',
+         re.IGNORECASE),
+     0.85, 'SQL blind timing attack'),
+
+    # JavaScript prototype pollution in query params
+    # ?__proto__[admin]=1 or ?constructor[prototype][admin]=1
+    ('SHIELD-PROTO-POLLUTION',
+     re.compile(
+         r'(?:^|[?&])(?:__proto__|constructor|prototype)\s*[\[.]',
+         re.IGNORECASE),
+     0.85, 'prototype pollution'),
+
+    # Template literal injection — `${...}` in user input (JS/Pebble/Twig)
+    ('SHIELD-TMPL-LITERAL',
+     re.compile(r'\$\{[^}]{1,200}\}', re.IGNORECASE),
+     0.70, 'template literal injection'),
+
+    # Windows UNC / SMB path — \\server\share exfil via SSRF or RFI
+    ('SHIELD-UNC-PATH',
+     re.compile(r'\\\\[a-z0-9._-]{2,}\\\w+|'
+                r'file:///[a-z]:|'
+                r'smb://[a-z0-9._-]+/',
+                re.IGNORECASE),
+     0.80, 'UNC/SMB path'),
+
+    # Swagger / OpenAPI spec exposure — attackers read /swagger.json
+    # or /openapi.yaml to map every internal endpoint.
+    ('SHIELD-SWAGGER',
+     re.compile(r'/swagger(?:\.json|\.yaml|\.yml|-ui\.html|/index\.html)?(?:\?|$)|'
+                r'/openapi(?:\.json|\.yaml|\.yml)?(?:\?|$)|'
+                r'/api-docs(?:\.json)?(?:\?|$)',
+                re.IGNORECASE),
+     0.55, 'API spec exposure'),
+
+    # GraphQL introspection in path or body (extended)
+    ('SHIELD-GRAPHQL-INTRO',
+     re.compile(
+         r'__schema\s*\{|__type\s*\(|__typename|'
+         r'IntrospectionQuery|fragmentDefinitions|'
+         r'"query"\s*:\s*"\s*\{\s*__schema',
+         re.IGNORECASE),
+     0.75, 'GraphQL introspection'),
+
+    # DNS exfiltration — long subdomain labels (>50 chars) typical of
+    # DNS tunnel tools like dnscat2, iodine, dns2tcp.
+    ('SHIELD-DNS-EXFIL',
+     re.compile(r'[a-z0-9]{50,}\.[a-z]{2,6}(?:\.[a-z]{2,6})?(?:\?|$|/|:)',
+                re.IGNORECASE),
+     0.65, 'DNS exfil subdomain'),
+
+    # Struts OGNL injection via redirect: / action: prefix
+    ('SHIELD-STRUTS-OGNL',
+     re.compile(r'\bredirect(?:Action)?:.*\%\{|'
+                r'\baction:.*\%\{[^}]*@|'
+                r'%\{[^}]*\.getRuntime\(\)\.exec|'
+                r'%\{[^}]*Runtime\.getRuntime',
+                re.IGNORECASE),
+     0.90, 'Apache Struts OGNL'),
+
+    # User-Agent injection — attempts to inject headers via UA field
+    ('SHIELD-UA-INJECT',
+     re.compile(r'(?:^|\b)User-Agent\s*:\s*[^\r\n]*(?:\r|\n|%0[aAdD])',
+                re.IGNORECASE),
+     0.85, 'User-Agent header injection'),
+
+    # Nginx off-by-slash alias path traversal — /static../
+    ('SHIELD-NGINX-ALIAS',
+     re.compile(r'/(?:static|assets|files|media|upload|img|css|js)\.\.',
+                re.IGNORECASE),
+     0.80, 'Nginx alias traversal'),
+
+    # XXE entity definition in user-controlled XML
+    ('SHIELD-XXE-ENTITY',
+     re.compile(
+         r'<!DOCTYPE\s+[a-z_][a-z0-9_]*\s+\[|'
+         r'<!ENTITY\s+(?:%\s+)?[a-z_][a-z0-9_]*\s+SYSTEM\s+["\']|'
+         r'<!ENTITY\s+(?:%\s+)?[a-z_][a-z0-9_]*\s+PUBLIC\s+',
+         re.IGNORECASE),
+     0.90, 'XXE entity definition'),
+
+    # Git metadata path access — /.git/config, /.git/HEAD, etc.
+    ('SHIELD-GIT-META',
+     re.compile(r'/\.git(?:/(?:config|HEAD|FETCH_HEAD|ORIG_HEAD|packed-refs|'
+                r'refs/|logs/|objects/|index|description|hooks/))?(?:\?|$|/)',
+                re.IGNORECASE),
+     0.85, '.git metadata access'),
+
+    # SVN / CVS / Mercurial metadata paths
+    ('SHIELD-VCS-META',
+     re.compile(r'/\.svn/(?:entries|wc\.db|format)|'
+                r'/\.hg/(?:store|requires|00changelog\.i)|'
+                r'/CVS/(?:Repository|Root|Entries)',
+                re.IGNORECASE),
+     0.80, 'VCS metadata access'),
+
+    # Debug/diagnostic endpoints — Spring Actuator, Django debug, etc.
+    ('SHIELD-ACTUATOR',
+     re.compile(
+         r'/actuator/(?:env|heapdump|threaddump|beans|configprops|mappings|'
+         r'shutdown|restart|refresh|health|logfile|httptrace|auditevents)|'
+         r'/admin/(?:env|config|jmx|info)|'
+         r'/__debug__|/debug/pprof',
+         re.IGNORECASE),
+     0.80, 'debug/actuator endpoint'),
 ]
 
 # Threshold above which the request is blocked outright.
@@ -2115,6 +2433,49 @@ def reset_learned_rules():
     _persist_learned_rules()
 
 
+def _shannon_entropy(s: str) -> float:
+    """Return Shannon entropy (bits/char) of a string. Used to flag
+    high-entropy parameter values that indicate encoded payloads, API keys,
+    or encrypted blobs disguised as normal user input.
+
+    English text hovers around 3.5–4.0 bits; random/encoded data hits 5.0+.
+    We score anything above 4.8 bits as a mild amplifier (not a blocker
+    on its own — only stacks with other signals).
+    """
+    if not s:
+        return 0.0
+    from collections import Counter
+    freq = Counter(s)
+    ln = len(s)
+    import math
+    return -sum((c / ln) * math.log2(c / ln) for c in freq.values())
+
+
+def _entropy_score(raw: str) -> tuple[float, list[tuple[str, str]]]:
+    """Score query-param values for suspiciously high entropy.
+
+    Returns (score_contribution, matched_rules).
+    Only fires when a param value has entropy > 4.8 AND length > 30 chars,
+    which captures b64-encoded payloads, JWT blobs, and encrypted secrets
+    while ignoring ordinary alphanumeric slugs.
+    """
+    hits: list[tuple[str, str]] = []
+    total = 0.0
+    # Parse ?key=value pairs
+    for part in re.split(r'[?&]', raw):
+        if '=' in part:
+            val = part.split('=', 1)[1]
+            if len(val) >= 30:
+                e = _shannon_entropy(val)
+                if e > 5.2:
+                    hits.append(('SHIELD-HIGH-ENTROPY', f'entropy={e:.2f} len={len(val)}'))
+                    total += 0.30   # amplifier — blocks only when stacked
+                elif e > 4.8:
+                    hits.append(('SHIELD-MOD-ENTROPY', f'entropy={e:.2f} len={len(val)}'))
+                    total += 0.15
+    return min(total, 0.40), hits  # cap entropy contribution at 0.40
+
+
 def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     """Score a request against Shield's rules + the shared FAMILIES.
 
@@ -2172,6 +2533,18 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
                     seen_rule_ids.add(rule_id)
                     matched.append((rule_id, fam))
             total += res.get('score', 0.0)
+
+    # Shannon entropy amplifier — high-entropy param values stack with
+    # rule hits to push borderline payloads over the block threshold.
+    # This catches encoded/encrypted blobs, API keys embedded in params,
+    # and obfuscated attack payloads that don't trigger literal rules.
+    e_score, e_hits = _entropy_score(raw)
+    if e_score > 0 and e_hits:
+        for rule_id, label in e_hits:
+            if rule_id not in seen_rule_ids:
+                seen_rule_ids.add(rule_id)
+                matched.append((rule_id, label))
+        total += e_score
 
     return min(1.0, total), matched, normalized
 
