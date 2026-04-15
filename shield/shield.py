@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '2.9',
+    'version': '3.0',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -80,6 +80,244 @@ IP_ESCALATION_LOCK = threading.Lock()
 
 RECENT_EVENTS: deque = deque(maxlen=500)
 RECENT_EVENTS_LOCK = threading.Lock()
+
+# ───────────────────────────────────────────────────────────────────────
+#  RATE LIMITING — sliding-window per IP
+# ───────────────────────────────────────────────────────────────────────
+#
+# Simple in-memory leaky-bucket per IP. Default is 100 requests per 60
+# seconds per source IP. Attackers hitting the rate limit get tarpitted
+# at 429, then escalated to an auto-quarantine table after repeated
+# breaches. This is Shield's answer to "we also do DDoS mitigation"
+# without pulling in a big rate-limit library.
+
+RATE_WINDOW_S = 60          # sliding window length
+RATE_LIMIT = 100            # requests per window per IP
+RATE_BURST_LIMIT = 30       # requests per 5 seconds per IP
+RATE_BURST_WINDOW_S = 5
+
+RATE_HISTORY: dict[str, deque] = defaultdict(lambda: deque(maxlen=RATE_LIMIT * 2))
+RATE_LOCK = threading.Lock()
+
+# Auto-quarantine: IPs that cross the rate limit N times within an
+# hour get banned for M minutes. This is how Shield handles sustained
+# abuse without needing an external firewall.
+QUARANTINE_STRIKES = 3          # N rate-limit breaches
+QUARANTINE_WINDOW_S = 3600      # within an hour
+QUARANTINE_DURATION_S = 900     # 15 minute ban
+
+QUARANTINE: dict[str, dict] = {}
+QUARANTINE_LOCK = threading.Lock()
+
+
+def rate_check(ip: str) -> tuple[bool, str]:
+    """Returns (allowed, reason). Tracks hits in the sliding window and
+    bumps the strike counter when the limit is exceeded."""
+    now = time.time()
+
+    # Already in quarantine?
+    with QUARANTINE_LOCK:
+        q = QUARANTINE.get(ip)
+        if q and q['until'] > now:
+            return False, f'quarantined until {int(q["until"] - now)}s'
+        elif q and q['until'] <= now:
+            del QUARANTINE[ip]
+
+    with RATE_LOCK:
+        history = RATE_HISTORY[ip]
+        # Drop hits outside the window
+        cutoff = now - RATE_WINDOW_S
+        while history and history[0] < cutoff:
+            history.popleft()
+
+        # Burst check
+        burst_cutoff = now - RATE_BURST_WINDOW_S
+        burst_count = sum(1 for t in history if t >= burst_cutoff)
+
+        # Rate limit?
+        if len(history) >= RATE_LIMIT:
+            _strike(ip, now, 'window')
+            return False, f'rate: {len(history)}/{RATE_LIMIT} in {RATE_WINDOW_S}s'
+        if burst_count >= RATE_BURST_LIMIT:
+            _strike(ip, now, 'burst')
+            return False, f'burst: {burst_count}/{RATE_BURST_LIMIT} in {RATE_BURST_WINDOW_S}s'
+
+        history.append(now)
+
+    return True, ''
+
+
+def _strike(ip: str, now: float, kind: str):
+    """Bump the strike counter and quarantine if threshold hit."""
+    with QUARANTINE_LOCK:
+        q = QUARANTINE.get(ip, {'strikes': [], 'until': 0})
+        q['strikes'] = [t for t in q['strikes'] if t > now - QUARANTINE_WINDOW_S]
+        q['strikes'].append(now)
+        if len(q['strikes']) >= QUARANTINE_STRIKES:
+            q['until'] = now + QUARANTINE_DURATION_S
+            log_event('quarantine',
+                      f'{ip} quarantined for {QUARANTINE_DURATION_S}s after {len(q["strikes"])} {kind} strikes',
+                      'warning', {'ip': ip, 'strikes': len(q['strikes'])})
+        QUARANTINE[ip] = q
+
+
+# ───────────────────────────────────────────────────────────────────────
+#  BOT / AUTOMATION DETECTION
+# ───────────────────────────────────────────────────────────────────────
+
+# User-Agent substrings that unambiguously identify automated traffic.
+# Split into three tiers:
+#   benign_crawler: Googlebot, Bingbot — these are allowed through with
+#                   no rate-limit (but verified against their IP ranges
+#                   in a future revision).
+#   security_tool:  sqlmap, nikto, nmap, Burp Suite, OWASP ZAP, Acunetix
+#   suspicious_lib: python-requests, curl, wget, Go-http-client, java,
+#                   libwww — not inherently malicious but red-flag UA.
+
+BENIGN_CRAWLER_UA = {
+    'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider',
+    'yandexbot', 'facebookexternalhit', 'twitterbot', 'linkedinbot',
+    'applebot', 'pinterest', 'discordbot',
+}
+
+SECURITY_TOOL_UA = {
+    'sqlmap', 'nikto', 'nmap', 'masscan', 'nessus', 'openvas',
+    'acunetix', 'burpsuite', 'burp suite', 'owasp zap', 'zaproxy',
+    'wfuzz', 'ffuf', 'gobuster', 'dirbuster', 'dirb', 'feroxbuster',
+    'nuclei', 'arachni', 'skipfish', 'w3af', 'metasploit',
+    'hydra', 'medusa', 'john the ripper', 'hashcat',
+    'havij', 'pangolin', 'bsqlbf',
+    'xspider', 'netsparker', 'appscan',
+    'commix', 'xsstrike', 'xsser',
+}
+
+SUSPICIOUS_LIB_UA = {
+    'python-requests', 'python-urllib', 'go-http-client', 'java/',
+    'libwww-perl', 'curl/', 'wget/', 'httpclient',
+    'okhttp', 'apache-httpclient', 'ruby', 'node-fetch',
+    'postman', 'insomnia',
+}
+
+
+def classify_ua(ua: str) -> tuple[str, float]:
+    """Classify a User-Agent string. Returns (category, suspicion_score).
+    Category is one of: benign_crawler, security_tool, suspicious_lib,
+    browser, empty, unknown.
+    """
+    if not ua:
+        return 'empty', 0.40
+    lower = ua.lower()
+    for needle in SECURITY_TOOL_UA:
+        if needle in lower:
+            return 'security_tool', 0.90
+    for needle in BENIGN_CRAWLER_UA:
+        if needle in lower:
+            return 'benign_crawler', 0.0
+    for needle in SUSPICIOUS_LIB_UA:
+        if needle in lower:
+            return 'suspicious_lib', 0.25
+    if 'mozilla' in lower or 'chrome' in lower or 'safari' in lower or 'firefox' in lower or 'edg' in lower:
+        return 'browser', 0.0
+    return 'unknown', 0.10
+
+
+# ───────────────────────────────────────────────────────────────────────
+#  THREAT INTEL FEED
+# ───────────────────────────────────────────────────────────────────────
+#
+# Shield can pull a shared threat-intel feed — a list of IP ranges and
+# learned rule fragments from other Shield deployments — via a simple
+# JSON file that can be mounted from a network share, a git pull, or a
+# scheduled fetch. No external dependency.
+#
+# Feed format:
+#   {
+#     "blocked_ips": ["1.2.3.4", "5.6.7.0/24"],
+#     "rules": [{"rule_id": "...", "pattern": "...", "weight": 0.9, "label": "..."}],
+#     "updated_at": "2026-04-14T00:00:00Z"
+#   }
+
+THREAT_FEED_PATH = ROOT / 'data' / 'shield_state' / 'threat_feed.json'
+THREAT_FEED_IPS: set[str] = set()
+THREAT_FEED_CIDRS: list[tuple[int, int]] = []  # (network, mask) for v4
+THREAT_FEED_LOCK = threading.Lock()
+
+
+def _ipv4_to_int(ip: str) -> int | None:
+    parts = ip.split('.')
+    if len(parts) != 4:
+        return None
+    try:
+        return (int(parts[0]) << 24) | (int(parts[1]) << 16) | (int(parts[2]) << 8) | int(parts[3])
+    except ValueError:
+        return None
+
+
+def _parse_cidr(cidr: str) -> tuple[int, int] | None:
+    if '/' in cidr:
+        ip, bits = cidr.split('/', 1)
+        try:
+            bits = int(bits)
+        except ValueError:
+            return None
+    else:
+        ip, bits = cidr, 32
+    val = _ipv4_to_int(ip)
+    if val is None:
+        return None
+    mask = ((1 << bits) - 1) << (32 - bits) if bits > 0 else 0
+    return (val & mask, mask)
+
+
+def load_threat_feed():
+    if not THREAT_FEED_PATH.exists():
+        return
+    try:
+        data = json.loads(THREAT_FEED_PATH.read_text())
+    except Exception as e:
+        log.warning(f'could not load threat feed: {e}')
+        return
+
+    ips, cidrs = set(), []
+    for entry in data.get('blocked_ips', []):
+        if '/' in entry:
+            parsed = _parse_cidr(entry)
+            if parsed:
+                cidrs.append(parsed)
+        else:
+            ips.add(entry)
+
+    with THREAT_FEED_LOCK:
+        global THREAT_FEED_IPS, THREAT_FEED_CIDRS
+        THREAT_FEED_IPS = ips
+        THREAT_FEED_CIDRS = cidrs
+
+    # Also pull any shared rules into the learned-rules store
+    for r in data.get('rules', []):
+        try:
+            rid = r['rule_id']
+            pat = re.compile(r['pattern'], re.IGNORECASE | re.DOTALL)
+            with LEARNED_RULES_LOCK:
+                if not any(x[0] == rid for x in LEARNED_RULES):
+                    LEARNED_RULES.append((rid, pat, float(r['weight']), r.get('label', 'feed')))
+        except Exception as e:
+            log.warning(f'skip feed rule {r.get("rule_id")}: {e}')
+
+    log.info(f'threat feed loaded: {len(ips)} IPs, {len(cidrs)} CIDRs, '
+             f'{len(data.get("rules", []))} rules')
+
+
+def ip_on_feed(ip: str) -> bool:
+    with THREAT_FEED_LOCK:
+        if ip in THREAT_FEED_IPS:
+            return True
+        ip_int = _ipv4_to_int(ip)
+        if ip_int is None:
+            return False
+        for net, mask in THREAT_FEED_CIDRS:
+            if (ip_int & mask) == net:
+                return True
+    return False
 
 
 def log_event(etype: str, message: str, severity: str = 'info', data: dict | None = None):
@@ -1066,6 +1304,41 @@ class ShieldHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
         body_str = body.decode('utf-8', errors='replace') if body else ''
 
+        # ── Threat intel feed — block-on-sight ────────────────────
+        # Shield endpoints are always allowed through so operators can
+        # recover a quarantined IP via the stats API.
+        is_shield_endpoint = self.path.startswith('/shield/')
+
+        if not is_shield_endpoint and ip_on_feed(client_ip):
+            STATE['requests_blocked'] += 1
+            log_event(
+                'block',
+                f'{client_ip} on threat intel feed — {method} {self.path[:80]}',
+                'warning',
+                {'ip': client_ip, 'reason': 'threat_feed'},
+            )
+            code, out, hdrs = _block_response('threat_feed', 1.0, [('SHIELD-FEED', 'threat intel feed')])
+            self._respond_raw(code, out, hdrs)
+            return
+
+        # ── Rate limit gate ───────────────────────────────────────
+        if not is_shield_endpoint:
+            allowed, rate_reason = rate_check(client_ip)
+            if not allowed:
+                STATE['requests_blocked'] += 1
+                log_event('rate_limit', f'{client_ip} {rate_reason}', 'warning',
+                          {'ip': client_ip, 'reason': rate_reason})
+                body_txt = json.dumps({
+                    'error': 'Too Many Requests',
+                    'shield_version': STATE['version'],
+                    'reason': rate_reason,
+                }).encode()
+                self._respond_raw(429, body_txt, {
+                    'Content-Type': 'application/json',
+                    'Retry-After': str(QUARANTINE_DURATION_S),
+                })
+                return
+
         # Shield internal endpoints — served from Shield, never proxied
         if self.path == '/shield/health':
             self._respond_json(200, {'status': 'healthy', 'version': STATE['version']})
@@ -1107,6 +1380,30 @@ class ShieldHandler(BaseHTTPRequestHandler):
                     for rid, pat, w, lbl in LEARNED_RULES
                 ]
             self._respond_json(200, {'learned_count': len(rows), 'rules': rows})
+            return
+        if self.path == '/shield/quarantine':
+            now = time.time()
+            with QUARANTINE_LOCK:
+                rows = [
+                    {
+                        'ip': ip,
+                        'strikes': len(q['strikes']),
+                        'until': q['until'],
+                        'seconds_remaining': max(0, int(q['until'] - now)),
+                    }
+                    for ip, q in QUARANTINE.items()
+                    if q['until'] > now
+                ]
+            self._respond_json(200, {'quarantined': rows, 'count': len(rows)})
+            return
+        if self.path == '/shield/feed/reload' and method == 'POST':
+            load_threat_feed()
+            with THREAT_FEED_LOCK:
+                self._respond_json(200, {
+                    'reloaded': True,
+                    'blocked_ips': len(THREAT_FEED_IPS),
+                    'blocked_cidrs': len(THREAT_FEED_CIDRS),
+                })
             return
         if self.path == '/shield/learn' and method == 'POST':
             try:
@@ -1181,6 +1478,13 @@ class ShieldHandler(BaseHTTPRequestHandler):
             header_score_bonus += 0.80
             header_matches.append(('SHIELD-ROLE-HEADER', 'role elevation header'))
 
+        # Bot / automation classification from User-Agent
+        ua = self.headers.get('User-Agent', '') or ''
+        ua_category, ua_bonus = classify_ua(ua)
+        if ua_bonus > 0:
+            header_score_bonus += ua_bonus
+            header_matches.append((f'SHIELD-UA-{ua_category.upper()}', f'UA: {ua_category}'))
+
         score, matched, normalized = score_request(decision_surface)
         score = min(1.0, score + header_score_bonus)
         matched.extend(header_matches)
@@ -1248,11 +1552,14 @@ def main():
     port = int(port_str)
 
     _load_learned_rules()
+    load_threat_feed()
 
     server = ThreadingHTTPServer((host, port), ShieldHandler)
     log_event('status', f'Shield v{STATE["version"]} online — listening {host}:{port} → {UPSTREAM_URL}', 'info')
     log.info(f'  block threshold = {BLOCK_THRESHOLD}')
     log.info(f'  rules loaded    = {len(SHIELD_RULES)} shield + {sum(len(FAMILIES[f]["rules"]) for f in FAMILIES)} families + {len(LEARNED_RULES)} learned')
+    log.info(f'  rate limit      = {RATE_LIMIT}/{RATE_WINDOW_S}s window, burst {RATE_BURST_LIMIT}/{RATE_BURST_WINDOW_S}s')
+    log.info(f'  threat feed     = {len(THREAT_FEED_IPS)} IPs + {len(THREAT_FEED_CIDRS)} CIDRs')
 
     try:
         server.serve_forever()
