@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '0.3',
+    'version': '1.0',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -168,6 +168,83 @@ OVERLONG_UTF8_MAP = [
 
 _HOMOGLYPH_TRANS = str.maketrans(EXPLICIT_HOMOGLYPHS)
 
+# Unicode general categories we strip from non-ASCII input before rule
+# matching. These categories almost never appear in legitimate user input
+# going to a server-side API, but they're a gold mine for WAF evasion
+# because regex word boundaries break across them. Discovered by the NSI
+# exploit engine's GA search over the Unicode codepoint space.
+#
+#   Cc   Control                   (e.g. U+0000-U+001F except whitespace)
+#   Cf   Format                    (tag chars, bidi, ZWSP, WJ, BOM)
+#   Co   Private Use Area          (U+E000-U+F8FF undefined semantics)
+#   Cn   Unassigned                (not allocated by Unicode)
+#   Cs   Surrogate                 (should never appear in valid input)
+#   Mn   Non-spacing Mark          (combining acutes, variation selectors)
+#   Me   Enclosing Mark            (combining enclosing circle etc)
+#   Sm   Math Symbol               (⊄ ⨡ ⨭ and 700+ others)
+#   So   Other Symbol              (miscellaneous pictographs)
+#   Sk   Modifier Symbol           (spacing modifier symbols)
+#
+# ASCII characters (< 128) are PRESERVED regardless of category because
+# ASCII `<`, `>`, `=`, `+`, `-`, `*`, `/` etc. are in Sm but are
+# legitimate in HTTP paths and query values.
+#
+# Letters (Ll/Lu/Lt/Lm/Lo), numbers (Nd/Nl/No), punctuation (all P*),
+# separators (Z*), and currency (Sc) are PRESERVED — they carry real
+# semantic content in legitimate user input.
+STRIP_NON_ASCII_CATEGORIES = frozenset({
+    'Cc', 'Cf', 'Co', 'Cn', 'Cs',
+    'Mn', 'Me',
+    'Sm', 'So', 'Sk',
+})
+
+
+def _strip_noise_chars(s: str) -> str:
+    """Strip non-ASCII characters from noise categories while preserving
+    all ASCII and all semantic non-ASCII (letters, digits, punctuation,
+    currency). Runs after NFKC so compat decompositions have already
+    converted math-alphanumerics to ASCII letters."""
+    if s.isascii():
+        return s
+    out = []
+    for ch in s:
+        if ord(ch) < 128:
+            out.append(ch)
+            continue
+        cat = unicodedata.category(ch)
+        if cat in STRIP_NON_ASCII_CATEGORIES:
+            continue
+        out.append(ch)
+    return ''.join(out)
+
+
+def ascii_skeleton(line: str) -> str:
+    """Produce a variant of the request with all non-ASCII codepoints
+    removed AFTER URL-decoding. This exposes attacks where the payload
+    is sprinkled with non-ASCII camouflage whose NFKC decomposition
+    happens to be an ASCII letter (math-alphanum → latin letter), and
+    that decomposed letter is adjacent to a short command like `id` so
+    the `\\b` word-boundary at the end of the command fails.
+
+    Example: `;id` + sprinkled `𝚕` + `ℨ` → NFKC → `l;idZ`. The `Z` is
+    adjacent to `id` so `\\bid\\b` misses. ASCII skeleton:
+        unquote → `;id𝚕ℨ`
+        drop non-ASCII → `;id`
+    Now every rule that requires word-boundary sees the raw attack.
+    """
+    s = line
+    # Peel percent-encoding the same way normalize_request_line does
+    for _ in range(3):
+        try:
+            decoded = urllib.parse.unquote_plus(s)
+        except Exception:
+            decoded = s
+        if decoded == s:
+            break
+        s = decoded
+    # Drop everything that's not ASCII
+    return ''.join(c for c in s if ord(c) < 128)
+
 
 def normalize_request_line(line: str) -> str:
     """Collapse Unicode + percent-encoding tricks into ASCII canonical form.
@@ -193,19 +270,20 @@ def normalize_request_line(line: str) -> str:
         #
         #   U+210F PLANCK CONSTANT → NFKC → U+0127 "ħ" (h with stroke)
         #     — not an ASCII char, survives past the translate step.
-        #     We want to strip ℏ to empty as a quantum-operator marker.
         #
         #   U+2033 DOUBLE PRIME → NFKC → U+2032 U+2032 ("''")
-        #     — two single primes, which our table then maps to "''"
-        #     (two apostrophes) instead of the `"` character we want.
+        #     — two single primes instead of the `"` we want.
         #
-        # Running the explicit translate first handles these edge
-        # cases before NFKC sees them. NFKC then handles the fullwidth
-        # block and small-form variants that the explicit table doesn't
-        # cover. The final translate is belt-and-braces for anything
-        # NFKC might expose via decomposition.
+        # After the explicit table runs first, NFKC handles fullwidth
+        # + small-form variants + math alphanumerics. Then we run the
+        # category-based noise strip to catch everything the explicit
+        # table didn't enumerate — math operators (Sm), PUA (Co),
+        # combining marks (Mn), variation selectors (Mn), tag chars
+        # (Cf), unassigned (Cn). The last translate is belt-and-
+        # braces for codepoints NFKC or the strip exposed.
         s = s.translate(_HOMOGLYPH_TRANS)
         s = unicodedata.normalize('NFKC', s)
+        s = _strip_noise_chars(s)
         s = s.translate(_HOMOGLYPH_TRANS)
         # Overlong UTF-8 sequence replacement (%c0%af → /)
         for bad, good in OVERLONG_UTF8_MAP:
@@ -311,21 +389,42 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # SQL comment preceded by a quote or context marker — much more specific
     # than matching bare "--" which appears in user agents / accept-language.
     ('SHIELD-SQLI-COMMENT', re.compile(r"['\)\s](--|#)\s|/\*![0-9]{5}", re.IGNORECASE), 0.50, 'SQL comment marker'),
-    # UNION SELECT with any combination of whitespace, tabs, newlines, or
-    # comments between the keywords. Also catches dagger-residue forms like
-    # "UNIONħSELECT" where Planck-constant fragments survive.
-    ('SHIELD-UNION-SELECT', re.compile(r'\bunion[\s/*\u0127]*select\b', re.IGNORECASE), 0.80, 'UNION SELECT'),
+    # UNION followed by SELECT within 40 chars, AND a SQL-specific
+    # token immediately after `select` (`*`, a digit, `null`, `all`,
+    # `distinct`, `top`, or the `@` variable sigil). The engine keeps
+    # finding attacks where NFKC decomposes a math-alphanumeric
+    # letter (e.g. 𝗤 → Q) into a real ASCII letter between UNION and
+    # SELECT, which defeats a `[^a-z]` separator class. The trailing
+    # SQL-token requirement keeps this from false-positive-ing on
+    # benign English like `union worker ... select items from menu`.
+    ('SHIELD-UNION-SELECT',
+     re.compile(r'union[^%]{0,40}?select[^%]{0,5}?(\*|\d|null\b|all\b|distinct\b|top\b|@)', re.IGNORECASE | re.DOTALL),
+     0.85, 'UNION SELECT'),
+    # Also catch UNION SELECT with zero-separator concat — the mutation
+    # strips whitespace and `unionselect` is the most common result.
+    ('SHIELD-UNION-CONCAT', re.compile(r'unionselect|selectunion', re.IGNORECASE), 0.80, 'UNION SELECT concat'),
 
     # SSTI template markers — belt-and-braces alongside the family registry
     ('SHIELD-SSTI-JINJA', re.compile(r'\{\{[^}]{1,200}\}\}'), 0.75, '{{ }} template marker'),
     ('SHIELD-SSTI-EL', re.compile(r'\$\{[^}]{1,200}\}'), 0.75, '${ } EL marker'),
     ('SHIELD-SSTI-ERB', re.compile(r'<%=?[\s\S]{1,200}%>'), 0.75, 'ERB marker'),
 
-    # PHP / Java / Python deserialization markers — belt-and-braces
-    ('SHIELD-DESER-PHP-OBJ', re.compile(r'O:\d+:"[^"]+":\d+:\{'), 0.80, 'PHP serialized object'),
-    ('SHIELD-DESER-PHP-ARR', re.compile(r'a:\d+:\{i:\d+;'), 0.75, 'PHP serialized array'),
+    # PHP / Java / Python deserialization markers — belt-and-braces.
+    # Rules relaxed in v0.4 after the exploit engine found bypasses where
+    # attackers injected stripped codepoints between digits and colons,
+    # breaking the full-format regex. Now we match on the serialized-
+    # object PREFIX and class names independently; the prefix alone is
+    # enough signal to block.
+    ('SHIELD-DESER-PHP-OBJ', re.compile(r'\bO:\d+:'), 0.70, 'PHP serialized object prefix'),
+    ('SHIELD-DESER-PHP-CLS', re.compile(r'"stdClass"|"PDO"|"ReflectionClass"|"SoapClient"', re.IGNORECASE), 0.60, 'PHP serialization class name'),
+    ('SHIELD-DESER-PHP-ARR', re.compile(r'\ba:\d+:\{'), 0.75, 'PHP serialized array'),
     ('SHIELD-DESER-JAVA-B64', re.compile(r'rO0AB'), 0.75, 'Java serialized base64'),
-    ('SHIELD-DESER-PY-YAML', re.compile(r'!!python/object/(apply|new):', re.IGNORECASE), 0.85, 'YAML Python object'),
+    # YAML Python-object constructor. The `:` after `apply`/`new` was
+    # required in v0.3; v0.4 relaxes to any form of the constructor
+    # prefix so `!!python/object/newos.system` still matches even if
+    # the colon gets stripped by a mutation.
+    ('SHIELD-DESER-PY-YAML', re.compile(r'!!python/object', re.IGNORECASE), 0.80, 'YAML Python object'),
+    ('SHIELD-DESER-PY-SYS', re.compile(r'\bos\.system|\bsubprocess\.(check_output|Popen|run|call)', re.IGNORECASE), 0.60, 'Python system call'),
     ('SHIELD-DESER-FASTJSON', re.compile(r'"@type"\s*:\s*"java\.', re.IGNORECASE), 0.75, 'Fastjson @type'),
 
     # Path traversal
@@ -334,12 +433,161 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
 
     # XSS basics (for commercial customers who care)
     ('SHIELD-SCRIPT-TAG', re.compile(r'<\s*script\b', re.IGNORECASE), 0.75, '<script>'),
-    ('SHIELD-EVENT-HANDLER', re.compile(r'\bon(error|load|click|mouseover|focus)\s*=', re.IGNORECASE), 0.60, 'event handler'),
+    # Event-handler attribute names — matches a specific list of DOM
+    # event handlers rather than `\bon...\b`. This avoids the word-
+    # boundary problem: when Shield's normalizer strips whitespace
+    # between attributes, `<imgsrc=xonerror=` leaves `onerror` glued to
+    # an alphabetic neighbour, which breaks `\bon`. Matching the full
+    # name is unambiguous enough to skip the boundary.
+    ('SHIELD-EVENT-HANDLER',
+     re.compile(
+         r'on(?:error|load|click|dblclick|mouseover|mouseout|mousedown|mouseup|mousemove|mouseenter|mouseleave|'
+         r'focus|focusin|focusout|blur|submit|change|input|reset|invalid|'
+         r'keydown|keyup|keypress|wheel|drag|drop|dragstart|dragend|dragenter|dragleave|dragover|'
+         r'toggle|hashchange|pointerdown|pointerup|pointermove|contextmenu|'
+         r'touchstart|touchmove|touchend|touchcancel|copy|cut|paste|'
+         r'animationstart|animationend|animationiteration|transitionend|'
+         r'play|pause|ended|canplay|volumechange|'
+         r'unload|beforeunload|pageshow|pagehide|popstate|'
+         r'scroll|resize|select|abort|show)\s*=',
+         re.IGNORECASE),
+     0.75, 'event handler attribute'),
     ('SHIELD-JS-URI', re.compile(r'javascript:', re.IGNORECASE), 0.60, 'javascript: URI'),
+    # <tag...src=x...on*=...> is a bare-minimum XSS shape on its own —
+    # legitimate img/script/iframe tags have real URLs, not `src=x`.
+    # Bumped to 0.80 so this rule alone trips the block threshold,
+    # since the event-handler rule can still miss when the attribute
+    # name is obfuscated across a mutation boundary.
+    ('SHIELD-IMG-ONERROR', re.compile(r'<img[^>]*src\s*=\s*["\']?x', re.IGNORECASE), 0.80, '<img src=x'),
+    # Any HTML tag with `src=x` — stronger generalization of the above.
+    ('SHIELD-SRC-X', re.compile(r'<[a-z][a-z0-9]*[^>]*\bsrc\s*=\s*["\']?x\b', re.IGNORECASE), 0.70, 'tag src=x'),
 ]
 
 # Threshold above which the request is blocked outright.
 BLOCK_THRESHOLD = 0.60
+
+# ───────────────────────────────────────────────────────────────────────
+#  LEARNED RULES — Shield self-heal
+# ───────────────────────────────────────────────────────────────────────
+#
+# When the exploit engine finds a bypass, it posts the normalized form
+# to /shield/learn and Shield auto-adds a rule that catches the exact
+# normalized shape. The rule is persisted so it survives restart and
+# can be replayed as a corpus of "attacks we have seen before."
+#
+# /shield/reset clears the learned rules and returns Shield to its
+# stock v0.x ruleset — the baseline of rules compiled from source.
+# Used by the battle harness to run a clean round.
+
+LEARNED_RULES_PATH = ROOT / 'data' / 'shield_state' / 'learned_rules.json'
+LEARNED_RULES: list[tuple[str, re.Pattern[str], float, str]] = []
+LEARNED_RULES_LOCK = threading.Lock()
+
+
+def _load_learned_rules():
+    """Hydrate LEARNED_RULES from disk at startup."""
+    global LEARNED_RULES
+    if not LEARNED_RULES_PATH.exists():
+        return
+    try:
+        data = json.loads(LEARNED_RULES_PATH.read_text())
+    except Exception as e:
+        log.warning(f'could not load learned rules: {e}')
+        return
+    loaded = []
+    for row in data.get('rules', []):
+        try:
+            loaded.append((
+                row['rule_id'],
+                re.compile(row['pattern'], re.IGNORECASE | re.DOTALL),
+                float(row['weight']),
+                row['label'],
+            ))
+        except Exception as e:
+            log.warning(f'skip learned rule {row.get("rule_id")}: {e}')
+    with LEARNED_RULES_LOCK:
+        LEARNED_RULES = loaded
+    log.info(f'loaded {len(loaded)} learned rules from {LEARNED_RULES_PATH}')
+
+
+def _persist_learned_rules():
+    """Write LEARNED_RULES to disk so they survive restart."""
+    LEARNED_RULES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with LEARNED_RULES_LOCK:
+        payload = {
+            'shield_version': STATE['version'],
+            'saved_at': int(time.time()),
+            'rules': [
+                {
+                    'rule_id': rid,
+                    'pattern': pat.pattern,
+                    'weight': w,
+                    'label': lbl,
+                }
+                for rid, pat, w, lbl in LEARNED_RULES
+            ],
+        }
+    LEARNED_RULES_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
+
+
+def _extract_attack_fragment(normalized: str) -> str | None:
+    """Pull a short attack fragment from a normalized bypass payload.
+
+    We don't want the learned rule to be the whole normalized string
+    (too specific, misses the next mutation). We find a short slice
+    around a known attack keyword and escape it as a literal.
+    """
+    attack_tokens = [
+        'union', 'select', '<script', '</script>', 'onerror', 'onload',
+        'onclick', '<img', '<svg', '<iframe', 'javascript:', 'alert(',
+        '${', '{{', '<%', 'o:8:', 'o:7:', 'o:6:', '!!python', 'os.system',
+        'subprocess.', 'eval(', 'system(', 'exec(', 'passthru(',
+        '/etc/passwd', '/etc/shadow', '../../', '../', 'php://filter',
+        'php://input', 'data:text', 'base64', ';id', ';whoami', ';cat',
+        '|cat', '|nc', '|sh', '$(', '`id', '`whoami', '`cat',
+    ]
+    low = normalized.lower()
+    for tok in attack_tokens:
+        idx = low.find(tok.lower())
+        if idx >= 0:
+            # Pull a window of up to 30 chars around the token
+            start = max(0, idx - 5)
+            end = min(len(normalized), idx + len(tok) + 25)
+            return normalized[start:end]
+    return None
+
+
+def learn_bypass(normalized: str, base_class: str = '?') -> tuple[str, str] | None:
+    """Generate a literal-substring rule from a normalized bypass and
+    register it. Returns (rule_id, pattern) or None if we could not
+    extract a usable fragment.
+    """
+    fragment = _extract_attack_fragment(normalized)
+    if not fragment:
+        return None
+    pattern_src = re.escape(fragment)
+    rule_id = f'SHIELD-LEARN-{base_class.upper()}-{abs(hash(fragment)) % 10**8:08d}'
+
+    with LEARNED_RULES_LOCK:
+        # Deduplicate — same rule_id means we already learned this
+        if any(rid == rule_id for rid, _, _, _ in LEARNED_RULES):
+            return None
+        LEARNED_RULES.append((
+            rule_id,
+            re.compile(pattern_src, re.IGNORECASE | re.DOTALL),
+            0.90,
+            f'learned:{base_class}',
+        ))
+    _persist_learned_rules()
+    return (rule_id, pattern_src)
+
+
+def reset_learned_rules():
+    """Wipe the learned rules and persist the empty state. Used by the
+    battle harness to start a clean round."""
+    with LEARNED_RULES_LOCK:
+        LEARNED_RULES.clear()
+    _persist_learned_rules()
 
 
 def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
@@ -349,7 +597,8 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     matched_rules is a list of (rule_id, human_label) tuples.
     """
     normalized = normalize_request_line(raw)
-    scoring_targets = [raw, normalized]
+    skeleton = ascii_skeleton(raw)
+    scoring_targets = [raw, normalized, skeleton]
 
     total = 0.0
     matched: list[tuple[str, str]] = []
@@ -357,6 +606,18 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
 
     # Shield-specific rules
     for rule_id, pattern, weight, label in SHIELD_RULES:
+        for target in scoring_targets:
+            if pattern.search(target):
+                if rule_id not in seen_rule_ids:
+                    total += weight
+                    matched.append((rule_id, label))
+                    seen_rule_ids.add(rule_id)
+                break
+
+    # Learned rules (self-heal corpus from past bypasses)
+    with LEARNED_RULES_LOCK:
+        learned_snapshot = list(LEARNED_RULES)
+    for rule_id, pattern, weight, label in learned_snapshot:
         for target in scoring_targets:
             if pattern.search(target):
                 if rule_id not in seen_rule_ids:
@@ -528,6 +789,57 @@ class ShieldHandler(BaseHTTPRequestHandler):
                 ]
             self._respond_json(200, {'attackers': rows})
             return
+        if self.path == '/shield/learned':
+            with LEARNED_RULES_LOCK:
+                rows = [
+                    {'rule_id': rid, 'pattern': pat.pattern, 'weight': w, 'label': lbl}
+                    for rid, pat, w, lbl in LEARNED_RULES
+                ]
+            self._respond_json(200, {'learned_count': len(rows), 'rules': rows})
+            return
+        if self.path == '/shield/learn' and method == 'POST':
+            try:
+                payload = json.loads(body_str)
+            except Exception as e:
+                self._respond_json(400, {'error': f'invalid JSON: {e}'})
+                return
+            mutated = payload.get('mutated_payload', '')
+            base_class = payload.get('base_class', '?')
+            if not mutated:
+                self._respond_json(400, {'error': 'missing mutated_payload'})
+                return
+            normalized = normalize_request_line(mutated)
+            result = learn_bypass(normalized, base_class)
+            if result is None:
+                self._respond_json(200, {
+                    'learned': False,
+                    'reason': 'no attack fragment extracted or duplicate',
+                    'normalized': normalized[:200],
+                })
+                return
+            rule_id, pattern_src = result
+            log_event('learn', f'learned {rule_id} pattern={pattern_src[:80]}', 'info',
+                      {'base_class': base_class, 'rule_id': rule_id})
+            self._respond_json(200, {
+                'learned': True,
+                'rule_id': rule_id,
+                'pattern': pattern_src,
+                'total_learned': len(LEARNED_RULES),
+            })
+            return
+        if self.path == '/shield/reset' and method == 'POST':
+            reset_learned_rules()
+            STATE['requests_seen'] = 0
+            STATE['requests_blocked'] = 0
+            STATE['requests_forwarded'] = 0
+            STATE['threats_detected'] = 0
+            with IP_ESCALATION_LOCK:
+                IP_ESCALATION.clear()
+            with RECENT_EVENTS_LOCK:
+                RECENT_EVENTS.clear()
+            log_event('reset', 'Shield reset to stock baseline', 'warning', {})
+            self._respond_json(200, {'reset': True, 'version': STATE['version']})
+            return
 
         # Normal request: score it.
         #
@@ -624,10 +936,12 @@ def main():
     host, port_str = args.listen.rsplit(':', 1)
     port = int(port_str)
 
+    _load_learned_rules()
+
     server = ThreadingHTTPServer((host, port), ShieldHandler)
     log_event('status', f'Shield v{STATE["version"]} online — listening {host}:{port} → {UPSTREAM_URL}', 'info')
     log.info(f'  block threshold = {BLOCK_THRESHOLD}')
-    log.info(f'  rules loaded    = {len(SHIELD_RULES)} shield + {sum(len(FAMILIES[f]["rules"]) for f in FAMILIES)} families')
+    log.info(f'  rules loaded    = {len(SHIELD_RULES)} shield + {sum(len(FAMILIES[f]["rules"]) for f in FAMILIES)} families + {len(LEARNED_RULES)} learned')
 
     try:
         server.serve_forever()
