@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '2.4',
+    'version': '2.9',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -665,6 +665,112 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'^/api/[^?]*\.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)(?:\?|$)',
                 re.IGNORECASE),
      0.70, 'cache deception'),
+
+    # ── Third probe wave rules (v2.5) ─────────────────────────────
+    # JWT token pattern — `eyJ` is the base64 of `{"` which prefixes
+    # every JWT header. `eyJ[a-zA-Z0-9+/=._-]{10,}` catches a JWT
+    # carried in a query param (typically auth bypass / token
+    # extraction attempts). The `alg:none` specifier is an immediate
+    # red flag.
+    ('SHIELD-JWT-NONE', re.compile(r'eyJ[A-Za-z0-9+/=_-]{4,}\.eyJ[A-Za-z0-9+/=_-]{4,}\.', re.IGNORECASE), 0.75, 'JWT token in query'),
+    ('SHIELD-JWT-NONE-ALG',
+     re.compile(r'"alg"\s*:\s*"none"|eyJhbGciOiJub25l', re.IGNORECASE),
+     0.90, 'JWT alg:none'),
+
+    # Kubernetes secret filesystem paths — any reference to
+    # `/var/run/secrets/kubernetes.io/` is accessing the service
+    # account token and never legitimate from a user-controlled
+    # input.
+    ('SHIELD-K8S-SECRETS',
+     re.compile(r'/var/run/secrets/kubernetes\.io|/serviceaccount/(?:token|ca\.crt|namespace)',
+                re.IGNORECASE),
+     0.90, 'k8s service account secrets'),
+    # Docker socket access
+    ('SHIELD-DOCKER-SOCK', re.compile(r'/var/run/docker\.sock', re.IGNORECASE), 0.90, 'Docker socket'),
+    # Cloud object store URL schemes
+    ('SHIELD-CLOUD-BUCKET',
+     re.compile(r'\b(?:gs|s3|azblob|wasb|abfs|oss|cos|obs)://[a-z0-9.\-]+/', re.IGNORECASE),
+     0.75, 'cloud bucket URL'),
+    # IoT protocols in SSRF hostname
+    ('SHIELD-IOT-SCHEME',
+     re.compile(r'\b(?:coap|coaps|mqtt|mqtts|rtsp|rtmp|ssh|sftp|smb|ldap|ldaps|tftp|redis|memcached|vnc)://',
+                re.IGNORECASE),
+     0.75, 'IoT/internal protocol scheme'),
+
+    # ANSI escape injection — `\x1b[` CSI sequence is never in a
+    # legitimate HTTP parameter value and affects terminal-based
+    # log viewers.
+    ('SHIELD-ANSI-ESC',
+     re.compile(r'\x1b[\[\]]|\%1b\%5b|\%1b\%5d', re.IGNORECASE),
+     0.75, 'ANSI escape injection'),
+
+    # PHP dangerous-function callsites
+    ('SHIELD-PHP-ASSERT', re.compile(r'\bassert\s*\(', re.IGNORECASE), 0.70, 'php assert()'),
+    ('SHIELD-PHP-CREATE-FUNCTION', re.compile(r'\bcreate_function\s*\(', re.IGNORECASE), 0.75, 'php create_function'),
+
+    # Python dangerous-function callsites. No `\b` because numeric
+    # prefixes from enclosed-alphanum decomposition (`⓴exec` → `8exec`)
+    # glue to the keyword after normalization, defeating the boundary.
+    ('SHIELD-PY-EXEC-COMPILE',
+     re.compile(r'exec\s*\([^)]{0,10}?compile\s*\(', re.IGNORECASE), 0.85, 'python exec(compile(...))'),
+    ('SHIELD-PY-EVAL-INPUT',
+     re.compile(r'eval\s*\([^)]{0,10}?(?:input|raw_input)\s*\(', re.IGNORECASE), 0.85, 'python eval(input())'),
+
+    # Framework-specific deserialization gadgets
+    ('SHIELD-DJANGO-PICKLE',
+     re.compile(r'django\.contrib\.sessions\.serializers\.PickleSerializer|django\.core\.signing', re.IGNORECASE),
+     0.85, 'Django pickle serializer'),
+    # Rails mass-assignment — `user[admin]=` and similar sensitive
+    # attribute overrides are classic mass-assignment attacks.
+    ('SHIELD-RAILS-MASS-ASSIGN',
+     re.compile(r'\[(?:admin|is_admin|role|is_owner|is_superuser|password(?:_digest)?|password_hash|api_key|auth_token|session_token|permissions?|access_level|verified)\]\s*=',
+                re.IGNORECASE),
+     0.80, 'Rails mass-assignment'),
+    # Node.js dangerous require — allow up to 10 chars of camouflage
+    # between `require(` and the module name, because an enclosed-
+    # alphanum char decomposes to `(u)` or similar, injecting
+    # parenthesised content before the real quoted module string.
+    ('SHIELD-NODE-REQUIRE',
+     re.compile(r'require\s*\([^)]{0,15}?["\']?(?:child_process|fs|net|dns|cluster|dgram|vm|repl)["\']?',
+                re.IGNORECASE),
+     0.85, 'node dangerous require'),
+    # Struts2 OGNL
+    ('SHIELD-STRUTS-OGNL',
+     re.compile(r'%\{[^}]*(?:#_|\#context|#application|#request|#parameters|#session|@ognl|\bognl)', re.IGNORECASE),
+     0.85, 'Struts2 OGNL'),
+
+    # SQL time-based blind. Match the function name followed by `(`
+    # — the closing paren is optional because mutations can replace
+    # `)` with a char that decomposes into something else (e.g.
+    # `⓺` → `6`), destroying the closing paren while keeping the
+    # attack intact.
+    ('SHIELD-SQL-SLEEP',
+     re.compile(r'(?:sleep|benchmark|pg_sleep|dbms_lock\.sleep)\s*\(|waitfor\s*delay',
+                re.IGNORECASE),
+     0.80, 'SQL time-based blind'),
+    # SQL stacked queries — `;` + SQL verb. No whitespace required
+    # between verb and next token because the normalizer may have
+    # glued `DROPTABLE` together.
+    ('SHIELD-SQL-STACKED',
+     re.compile(r";\s*(?:drop|truncate|delete|insert|update|create|alter|grant|revoke|exec|execute)"
+                r"(?:\s+|\s*table|\s*from|\s*into|\s*database|\s*user|\s*procedure)",
+                re.IGNORECASE),
+     0.85, 'SQL stacked query'),
+    # SQL char() / ascii-value encoding. Match function name +
+    # `(` + 2+ digits. The comma between arguments is often the
+    # char a mutation replaces, so the normalized form has run-on
+    # digits — still an unambiguous attack signal.
+    ('SHIELD-SQL-CHAR-FN',
+     re.compile(r'(?:char|chr|ascii|hex|unhex|ord)\s*\(\s*\d{2,}', re.IGNORECASE),
+     0.70, 'SQL char() obfuscation'),
+
+    # Redis abuse. Match `EVAL` + any content + `redis.call`/etc.
+    # within ~60 chars. `.{0,60}?` (not `[^a-z]{0,60}?`) because the
+    # Lua body contains the word `return` between them.
+    ('SHIELD-REDIS-EVAL',
+     re.compile(r'EVAL.{0,60}?redis\.(?:call|pcall|replicate_commands)', re.IGNORECASE | re.DOTALL),
+     0.85, 'Redis Lua eval'),
+    ('SHIELD-REDIS-DEBUG', re.compile(r'\bCONFIG\s+(?:SET|GET|REWRITE)|\bDEBUG\s+(?:SLEEP|SEGFAULT)', re.IGNORECASE), 0.75, 'Redis CONFIG/DEBUG'),
 ]
 
 # Threshold above which the request is blocked outright.

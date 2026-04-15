@@ -1,0 +1,67 @@
+# Shield systemd unit — drop into /etc/systemd/system/shield.service
+# on any systemd Linux (Ubuntu, Debian, RHEL, Fedora, Arch, Amazon
+# Linux 2023, CoreOS). Works on x86_64, aarch64, riscv64.
+#
+# Install:
+#   sudo cp shield/deploy/shield.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now shield
+#
+# Tail logs:   journalctl -u shield -f
+# Reload:      systemctl restart shield
+
+[Unit]
+Description=NSI Shield — defensive WAF reverse proxy
+Documentation=https://nsicorp.org
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# Runs under a dedicated system user with no login shell.
+# Create it once:
+#   sudo useradd -r -s /sbin/nologin -d /opt/shield shield
+User=shield
+Group=shield
+
+WorkingDirectory=/opt/shield
+ExecStart=/usr/bin/python3 /opt/shield/shield/shield.py \
+    --listen 0.0.0.0:9091 \
+    --upstream http://127.0.0.1:9090
+
+# Environment — override per-host if the upstream lives elsewhere
+Environment=PYTHONUNBUFFERED=1
+Environment=SHIELD_UPSTREAM=http://127.0.0.1:9090
+
+Restart=on-failure
+RestartSec=5s
+
+# ── Hardening (stock systemd sandbox, no third-party tooling) ──
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=yes
+
+# Let Shield write its learned-rules state
+ReadWritePaths=/opt/shield/data
+
+[Install]
+WantedBy=multi-user.target

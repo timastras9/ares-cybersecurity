@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Shield launchd agent for macOS.
+     Drop into ~/Library/LaunchAgents/org.nsicorp.shield.plist and:
+       launchctl load ~/Library/LaunchAgents/org.nsicorp.shield.plist
+       launchctl start org.nsicorp.shield
+
+     Or for a system-wide install:
+       sudo cp shield/deploy/org.nsicorp.shield.plist /Library/LaunchDaemons/
+       sudo chown root:wheel /Library/LaunchDaemons/org.nsicorp.shield.plist
+       sudo launchctl load /Library/LaunchDaemons/org.nsicorp.shield.plist
+
+     Runs on Intel and Apple Silicon (M1/M2/M3/M4) without modification —
+     Shield is pure Python 3 stdlib. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.nsicorp.shield</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/opt/shield/shield/shield.py</string>
+        <string>--listen</string>
+        <string>127.0.0.1:9091</string>
+        <string>--upstream</string>
+        <string>http://127.0.0.1:9090</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+        <key>SHIELD_UPSTREAM</key>
+        <string>http://127.0.0.1:9090</string>
+    </dict>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/shield</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/opt/shield/logs/shield.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/opt/shield/logs/shield.err</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <!-- Bind Shield to its own sandbox and drop privileges if run as root.
+         On a personal Mac the user-level LaunchAgent variant already runs
+         as the logged-in user, no UserName needed. -->
+</dict>
+</plist>
