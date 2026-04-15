@@ -559,22 +559,8 @@
       "bypassed": false,
       "bypass_payload": "",
       "generation": 1
-    },
-    {
-      "rule_id": "ARES-FOF-01-0040",
-      "vuln_type": "prototype_pollution",
-      "attack_payload": "{\"$gt\":\"\"}",
-      "detection_regex": "__proto__|constructor.*prototype",
-      "block_action": "block",
-      "waf_rule": "SecRule ARGS|REQUEST_URI|REQUEST_BODY \"__proto__|constructor.*prototype\" \"id:9000040,phase:2,deny,status:403,msg:'ARES Defense: prototype_pollution blocked',severity:CRITICAL,tag:'ares/prototype_pollution'\"",
-      "description": "prototype_pollution attack via /api/merge: {\"$gt\":\"\"}",
-      "mitre_id": "T1190 - Exploit Public-Facing Application",
-      "confidence": 0.9,
-      "bypassed": false,
-      "bypass_payload": "",
-      "generation": 1
     }
   ],
   "rounds": [],
-  "updated": 1775349139.02604
+  "updated": 1776035669.838531
 }

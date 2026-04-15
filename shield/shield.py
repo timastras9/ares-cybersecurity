@@ -1389,8 +1389,74 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # match well-known wallet / private-key formats)
     ('SHIELD-BTC-ADDR',
      re.compile(r'\b(?:bc1[qp][a-z0-9]{38,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b'), 0.65, 'Bitcoin address'),
+    # ETH wallet address (0x + exactly 40 hex chars) — distinct from
+    # SHIELD-ETH-PRIV-KEY (64 hex chars). Weight 0.65 since ETH addresses
+    # are more commonly seen in legitimate web3 contexts, but still flag.
+    ('SHIELD-ETH-ADDR',
+     re.compile(r'\b0x[a-fA-F0-9]{40}\b'), 0.65, 'ETH wallet address'),
     ('SHIELD-ETH-PRIV-KEY',
      re.compile(r'\b0x[a-fA-F0-9]{64}\b'), 0.70, 'ETH private key (256-bit)'),
+
+    # SaaS API token patterns — Twilio, SendGrid, Azure, npm
+    # Twilio: SK + 32 hex/alphanum (account SID format).
+    # Using {20,40} instead of {32} to tolerate short test payloads
+    # and future format changes while still requiring a meaningful run.
+    ('SHIELD-TWILIO-KEY',
+     re.compile(r'\bSK[a-f0-9]{20,40}\b', re.IGNORECASE), 0.80, 'Twilio API key'),
+    # SendGrid: SG. + base64url part1 . base64url part2 — the dot-separated
+    # structure is unique to SendGrid v3 keys.
+    ('SHIELD-SENDGRID-KEY',
+     re.compile(r'\bSG\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b'), 0.85, 'SendGrid API key'),
+    # Azure storage connection string — AccountKey= followed by base64
+    ('SHIELD-AZURE-CONN',
+     re.compile(r'AccountKey\s*=\s*[A-Za-z0-9+/]{8,}={0,2}', re.IGNORECASE),
+     0.85, 'Azure storage connection string'),
+    ('SHIELD-NPM-TOKEN',
+     re.compile(r'\bnpm_[A-Za-z0-9]{30,}\b', re.IGNORECASE), 0.85, 'npm automation token'),
+
+    # .NET Razor template injection — @{} code blocks and @System. class access.
+    # Pure @( is too broad (email addresses), so require dangerous tokens inside.
+    ('SHIELD-RAZOR-INJECT',
+     re.compile(
+         r'@\{[^}]*(?:System\.|Process\.|exec|Runtime|Assembly|Reflection)\b|'
+         r'@\(\s*new\s+System\.|'
+         r'@Html\.Raw\s*\(|'
+         r'@(?:System|Microsoft|Assembly|Reflection|Process)\.',
+         re.IGNORECASE),
+     0.85, '.NET Razor template injection'),
+    # Razor @(arithmetic) expression — lower weight, used as amplifier.
+    # `@(` followed by digits and operators is an expression injection attempt.
+    ('SHIELD-RAZOR-EXPR',
+     re.compile(r'@\(\s*\d+\s*[+\-*/]\s*\d+\s*\)', re.IGNORECASE),
+     0.65, 'Razor arithmetic expression'),
+
+    # Supply chain — package manager semver bomb / malicious version in require
+    # Patterns: require("pkg@999.x.x"), npm install pkg@latest@evil, etc.
+    ('SHIELD-SUPPLY-CHAIN',
+     re.compile(
+         # require("pkg@999.x.x") — major version ≥ 100 is a semver bomb
+         r'\brequire\s*\(\s*["\'][^"\']+@\d{3,}(?:\.\d+)*["\']|'
+         # npm/pip/gem install pkg@999
+         r'\b(?:npm|pip|gem|cargo)\s+(?:install\s+)?[a-z0-9_\-]+@\d{3,}(?:\.\d+)*\b',
+         re.IGNORECASE),
+     0.80, 'supply chain semver bomb'),
+
+    # DNS rebinding SSRF — domains that resolve to 127.x.x.x
+    # localtest.me, nip.io, sslip.io, xip.io, and custom rebind services
+    # are legitimate-looking hostnames that resolve to internal IPs.
+    ('SHIELD-DNS-REBIND',
+     re.compile(
+         r'\b(?:localtest\.me|(?:127(?:\.\d+){3}|0\.0\.0\.0|localhost)'
+         r'(?:\.(?:nip|sslip|xip)\.io|\.localtest\.me)|'
+         r'(?:\d{1,3}-){3}\d{1,3}\.(?:nip|sslip|xip)\.io)\b',
+         re.IGNORECASE),
+     0.85, 'DNS rebind / nip.io SSRF'),
+
+    # Werkzeug debug console probe — /__debugger__?cmd=pinauth&pin=
+    ('SHIELD-WERKZEUG-DEBUG',
+     re.compile(r'/__debugger__|debugger.*cmd\s*=\s*pinauth|\.werkzeug\.debug',
+                re.IGNORECASE),
+     0.90, 'Werkzeug debug console'),
 
     # Novel XSS primitives — SVG / MathML / DOM clobbering
     ('SHIELD-XSS-SVG',
