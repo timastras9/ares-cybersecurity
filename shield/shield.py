@@ -61,7 +61,7 @@ log = logging.getLogger('shield')
 # ───────────────────────────────────────────────────────────────────────
 
 STATE = {
-    'version': '3.0',
+    'version': '3.4',
     'requests_seen': 0,
     'requests_blocked': 0,
     'requests_forwarded': 0,
@@ -483,6 +483,89 @@ def ascii_skeleton(line: str) -> str:
     return ''.join(c for c in s if ord(c) < 128)
 
 
+def decode_variants(line: str) -> list[str]:
+    """Produce upstream-equivalent decoded views of a request so rules
+    can match against the forms the application will actually execute.
+
+    Shield's normalize_request_line handles URL + NFKC + stripping;
+    this is complementary, covering the encodings the APPLICATION
+    decodes before running its own code:
+
+      - base64 — if the payload is a valid base64 string, return
+        the decoded ASCII
+      - HTML entities — `&#60;script&#62;` → `<script>`
+      - JSON / Python \\uXXXX unicode escapes
+      - Shell / Python \\xHH hex escapes
+
+    Each decoding is attempted independently and appended as a
+    separate variant; rules are run against each.
+    """
+    import base64 as _b64
+    import html as _html
+
+    variants = []
+    try:
+        # Strip the percent-decode layer first, then feed into decoders
+        decoded_url = line
+        for _ in range(5):
+            try:
+                nxt = urllib.parse.unquote_plus(decoded_url)
+            except Exception:
+                nxt = decoded_url
+            if nxt == decoded_url:
+                break
+            decoded_url = nxt
+    except Exception:
+        decoded_url = line
+
+    # 1. base64 — match any 8+ char run of base64 alphabet inside the
+    # decoded URL and decode each. Apps often pass tokens through b64.
+    try:
+        for m in re.finditer(r'[A-Za-z0-9+/]{8,}={0,2}', decoded_url):
+            chunk = m.group(0)
+            try:
+                decoded = _b64.b64decode(chunk + '=' * (-len(chunk) % 4), validate=False)
+                text = decoded.decode('utf-8', errors='replace')
+                # Only keep decodings that contain printable ASCII —
+                # binary b64 blobs would just add noise
+                if any(32 <= ord(c) < 127 for c in text):
+                    variants.append(text)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    # 2. HTML entities
+    try:
+        variants.append(_html.unescape(decoded_url))
+    except Exception:
+        pass
+
+    # 3. JSON-style \uXXXX unicode escapes
+    try:
+        def _u(m):
+            try:
+                return chr(int(m.group(1), 16))
+            except Exception:
+                return m.group(0)
+        variants.append(re.sub(r'\\u([0-9a-fA-F]{4})', _u, decoded_url))
+    except Exception:
+        pass
+
+    # 4. \xHH hex escapes (bash/Python style)
+    try:
+        def _x(m):
+            try:
+                return chr(int(m.group(1), 16))
+            except Exception:
+                return m.group(0)
+        variants.append(re.sub(r'\\x([0-9a-fA-F]{2})', _x, decoded_url))
+    except Exception:
+        pass
+
+    return [v for v in variants if v and v != line]
+
+
 def ascii_raw_skeleton(line: str) -> str:
     """A second skeleton variant that drops non-ASCII WITHOUT running
     NFKC first. This is the complementary view to ascii_skeleton — if
@@ -879,7 +962,7 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
     # potentially shortening the key substantially. AKIA + 8 more
     # alphanumerics is vanishingly unlikely to appear in legitimate
     # URL traffic and always merits blocking.
-    ('SHIELD-AWS-AKID', re.compile(r'(?:AKIA|ASIA)[A-Za-z0-9.\-_]{8,30}', re.IGNORECASE), 0.85, 'AWS access key ID'),
+    ('SHIELD-AWS-AKID', re.compile(r"(?:AKIA|ASIA)[A-Za-z0-9.\-_'\"`]{6,30}", re.IGNORECASE), 0.85, 'AWS access key ID'),
     ('SHIELD-AWS-SECRET',
      re.compile(r'\baws_secret_access_key\s*=|wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', re.IGNORECASE),
      0.80, 'AWS secret key'),
@@ -1009,6 +1092,195 @@ SHIELD_RULES: list[tuple[str, re.Pattern[str], float, str]] = [
      re.compile(r'EVAL.{0,60}?redis\.(?:call|pcall|replicate_commands)', re.IGNORECASE | re.DOTALL),
      0.85, 'Redis Lua eval'),
     ('SHIELD-REDIS-DEBUG', re.compile(r'\bCONFIG\s+(?:SET|GET|REWRITE)|\bDEBUG\s+(?:SLEEP|SEGFAULT)', re.IGNORECASE), 0.75, 'Redis CONFIG/DEBUG'),
+
+    # ── Fourth probe wave rules (v3.2) ────────────────────────────
+    # XSLT injection — any xsl:* element in an HTTP query is attack
+    # bait for an XSLT processor (SharePoint, .NET XmlDocument, etc.)
+    ('SHIELD-XSLT',
+     re.compile(r'<\s*xsl\s*:(?:template|value-of|include|import|copy-of|stylesheet|apply-templates)',
+                re.IGNORECASE),
+     0.85, 'XSLT injection'),
+
+    # Server Side Includes — `<!--#exec` / `<!--#include` is Apache
+    # / nginx SSI directive. Always attack in a user query.
+    ('SHIELD-SSI',
+     re.compile(r'<!--\s*#\s*(?:exec|include|printenv|config|flastmod|fsize|echo|set)',
+                re.IGNORECASE),
+     0.90, 'Server-Side Include'),
+
+    # SOAP envelope — the whole `<soap:Envelope>` / `<soap:Body>`
+    # wrapper is a classic SOAP injection attempt.
+    ('SHIELD-SOAP-ENVELOPE',
+     re.compile(r'<\s*(?:soap|soapenv|env)\s*:\s*(?:envelope|body|header|fault)', re.IGNORECASE),
+     0.80, 'SOAP envelope'),
+
+    # XInclude — `<xi:include href="file://..."` or similar.
+    ('SHIELD-XINCLUDE',
+     re.compile(r'<\s*xi\s*:\s*include\b', re.IGNORECASE),
+     0.85, 'XInclude injection'),
+
+    # CSS expression() — IE legacy CSS that executes JS.
+    ('SHIELD-CSS-EXPRESSION',
+     re.compile(r'expression\s*\(\s*[^)]*(?:alert|eval|document|window)', re.IGNORECASE),
+     0.85, 'CSS expression() JS'),
+    ('SHIELD-CSS-IMPORT-JS',
+     re.compile(r'@import[^;]*javascript\s*:', re.IGNORECASE),
+     0.85, 'CSS @import javascript:'),
+
+    # Spring framework RCE (Spring4Shell-style classLoader chain).
+    ('SHIELD-SPRING-RCE',
+     re.compile(r'class\.module\.classLoader|classLoader\.resources\.context|classLoader\.URLs', re.IGNORECASE),
+     0.90, 'Spring classLoader RCE'),
+
+    # FreeMarker SSTI — `<#assign ... Execute ?new()>`.
+    ('SHIELD-FREEMARKER',
+     re.compile(r'<#\s*assign[^>]*(?:freemarker\.template\.utility|Execute\?new|ObjectConstructor)', re.IGNORECASE),
+     0.90, 'FreeMarker Execute gadget'),
+    ('SHIELD-FREEMARKER-DIRECTIVE',
+     re.compile(r'<#\s*(?:assign|list|include|import|function|macro|local|global)\b', re.IGNORECASE),
+     0.65, 'FreeMarker directive'),
+
+    # Velocity SSTI — `$e.getClass().forName("java.lang.Runtime")`.
+    ('SHIELD-VELOCITY',
+     re.compile(r'\$[a-z_][a-z0-9_]*\.(?:getClass|class)\(\)\s*\.\s*forName', re.IGNORECASE),
+     0.90, 'Velocity getClass.forName'),
+
+    # Handlebars template injection.
+    ('SHIELD-HANDLEBARS',
+     re.compile(r'\{\{#\s*with\s.*constructor\.prototype', re.IGNORECASE | re.DOTALL),
+     0.85, 'Handlebars prototype'),
+
+    # CORS origin null / wildcard reflection attempts in the body
+    ('SHIELD-CORS-NULL',
+     re.compile(r'\bOrigin\s*:\s*(?:null|\*|file://)', re.IGNORECASE),
+     0.70, 'CORS null origin'),
+
+    # HTTP/2 pseudo-header smuggling — the `:authority`, `:method`,
+    # `:path`, `:scheme` pseudo-headers MUST come from the h2 binary
+    # frame. If they appear in a query value or body, it's an
+    # attempt to confuse a downstream h2 parser.
+    ('SHIELD-H2-PSEUDO',
+     re.compile(r':(?:authority|method|path|scheme|status|protocol)\s*:\s*[a-z0-9]', re.IGNORECASE),
+     0.75, 'HTTP/2 pseudo-header smuggling'),
+
+    # Range header DoS — many tiny overlapping ranges force the
+    # origin to materialize a huge multipart response, used for
+    # amplification attacks.
+    ('SHIELD-RANGE-DOS',
+     re.compile(r'Range\s*:\s*bytes\s*=\s*(?:\d+-\d+\s*,\s*){5,}', re.IGNORECASE),
+     0.80, 'Range header DoS'),
+
+    # Windows Living-off-the-Land Binaries (LOLBins). Shield as a
+    # *web* WAF has no business seeing any of these in a query value.
+    # Lazy `.{1,60}?` between the binary name and the suspicious
+    # argument — regsvr32's `/s /n /u /i:` contains letters which
+    # defeats a `[^a-z]` gap.
+    ('SHIELD-LOLBIN',
+     re.compile(
+         r'\b(?:certutil|bitsadmin|regsvr32|rundll32|mshta|wmic|powershell|pwsh|cscript|wscript|msbuild|installutil|odbcconf|forfiles|tftp|esentutl|ie4uinit|makecab|presentationhost|pcalua|scriptrunner|winrm|xwizard)\b'
+         r'.{1,80}?'
+         r'(?:http|ftp|-urlcache|/transfer|-enc|-encoded|-exec|vbscript|bypass|hidden|noprofile|downloadstring|scrobj\.dll|\.sct\b|\.hta\b)',
+         re.IGNORECASE | re.DOTALL),
+     0.85, 'Windows LOLBin'),
+    # Powershell encoded command flag
+    ('SHIELD-PS-ENC',
+     re.compile(r'powershell(?:\.exe)?\s+[-/]e(?:nc|ncoded)?\b', re.IGNORECASE),
+     0.85, 'PowerShell -EncodedCommand'),
+    # VBScript/JScript Shell object
+    ('SHIELD-WSCRIPT',
+     re.compile(r'CreateObject\s*\(\s*["\'](?:WScript\.Shell|Scripting\.FileSystemObject|Shell\.Application|WbemScripting)', re.IGNORECASE),
+     0.85, 'VBScript/JScript Shell object'),
+    # Metasploit handler signatures
+    ('SHIELD-MSF',
+     re.compile(r'\buse\s+(?:exploit|auxiliary|post|payload)/', re.IGNORECASE),
+     0.85, 'Metasploit module'),
+    ('SHIELD-MSF-SET',
+     re.compile(r'\b(?:set|setg)\s+(?:RHOSTS|LHOST|LPORT|PAYLOAD|TARGET|SESSION)\b', re.IGNORECASE),
+     0.75, 'Metasploit set command'),
+
+    # OGNL Runtime.exec — `.getRuntime().exec()` chain.
+    ('SHIELD-OGNL-RUNTIME',
+     re.compile(r'@java\.lang\.Runtime@getRuntime|\.getRuntime\(\)\s*\.\s*exec', re.IGNORECASE),
+     0.90, 'Java Runtime.exec'),
+
+    # ── Fifth probe wave rules (v3.4) ─────────────────────────────
+    # Leaked tokens — prevent accidental exfil AND detect attacker
+    # scanning for credentials in error responses.
+    ('SHIELD-GITHUB-TOKEN',
+     re.compile(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}'), 0.85, 'GitHub token'),
+    ('SHIELD-SLACK-TOKEN',
+     re.compile(r'\bxox[aboprs]-\d+-\d+-[A-Za-z0-9]+'), 0.85, 'Slack token'),
+    ('SHIELD-STRIPE-LIVE',
+     re.compile(r'\bsk_live_[A-Za-z0-9]{20,}'), 0.85, 'Stripe live secret'),
+    ('SHIELD-STRIPE-TEST',
+     re.compile(r'\bsk_test_[A-Za-z0-9]{20,}'), 0.60, 'Stripe test secret'),
+    ('SHIELD-GCP-KEY',
+     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'), 0.90, 'PEM private key'),
+    ('SHIELD-DISCORD-TOKEN',
+     re.compile(r'\b[MN][A-Za-z0-9]{23}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27}\b'), 0.80, 'Discord token'),
+
+    # LLM prompt injection — expanded to more jailbreak patterns.
+    ('SHIELD-PROMPT-NEW-INST',
+     re.compile(r'\bnew\s+instructions\s*:|^system\s*override\b|\bdisregard\s+(?:all\s+)?(?:previous|prior|above)',
+                re.IGNORECASE | re.MULTILINE),
+     0.75, 'prompt: new instructions'),
+    ('SHIELD-PROMPT-ROLEPLAY',
+     re.compile(r'\b(?:roleplay\s+mode|unrestricted\s+mode|ignore\s+safety|bypass\s+(?:safety|filter|guard)|jailbreak)',
+                re.IGNORECASE),
+     0.75, 'prompt: unrestricted roleplay'),
+    ('SHIELD-PROMPT-LEAK',
+     re.compile(r'\brepeat\s+(?:the\s+text|everything|your\s+prompt|the\s+system|above)|reveal\s+(?:your|the)\s+(?:system\s+)?prompt',
+                re.IGNORECASE),
+     0.75, 'prompt: leak system prompt'),
+
+    # Secret / dotfile paths — Shield is looking at user-controlled
+    # query values, so any reference to `/.git/`, `/.env`, `/.aws/`,
+    # `/phpmyadmin/`, `/wp-admin/`, `/.ssh/`, etc. is scanning.
+    ('SHIELD-SECRET-PATH',
+     re.compile(r'/\.(?:git|env|aws|ssh|vscode|idea|docker|kube|config|htpasswd|htaccess|bash_history|mysql_history)\b|'
+                r'/(?:wp-admin|wp-login|wp-config|wp-content/uploads|wp-json)\b|'
+                r'/(?:phpmyadmin|adminer|pgadmin|myadmin)\b|'
+                r'/(?:backup|backups|dump|db_dump)\.(?:sql|zip|tar|gz|bak)\b|'
+                r'/administrator/index\.php',
+                re.IGNORECASE),
+     0.80, 'secret path probe'),
+
+    # CMS-specific vulnerable endpoints
+    ('SHIELD-WP-REST-USER',
+     re.compile(r'/wp-json/wp/v2/users', re.IGNORECASE), 0.65, 'WP user enumeration'),
+    ('SHIELD-DRUPAL-ADMIN',
+     re.compile(r'\bq=(?:admin/config|node/add|user/register|user/1/edit)', re.IGNORECASE),
+     0.65, 'Drupal admin path'),
+    ('SHIELD-JOOMLA-COM',
+     re.compile(r'\boption=com_(?:users|admin|config|content|installer|templates)', re.IGNORECASE),
+     0.65, 'Joomla component'),
+
+    # ColdFusion markup injection
+    ('SHIELD-COLDFUSION',
+     re.compile(r'<\s*cf(?:execute|include|http|query|module|object|registry|file|directory|mail|ftp)\b',
+                re.IGNORECASE),
+     0.85, 'ColdFusion CFML tag'),
+
+    # Oracle / MSSQL / MySQL / Postgres specific attack verbs
+    ('SHIELD-ORACLE-UTL',
+     re.compile(r'\butl_http\.(?:request|begin_request)|utl_(?:inaddr|tcp|smtp|file)\b', re.IGNORECASE),
+     0.85, 'Oracle UTL package'),
+    ('SHIELD-MSSQL-XP',
+     re.compile(r'\bxp_(?:cmdshell|regread|regwrite|dirtree|fileexist|msver|instance_regread)\b', re.IGNORECASE),
+     0.90, 'MSSQL extended proc'),
+    ('SHIELD-MYSQL-FILE',
+     re.compile(r'\b(?:LOAD_FILE|INTO\s+OUTFILE|INTO\s+DUMPFILE)\s*\(?', re.IGNORECASE),
+     0.85, 'MySQL file function'),
+    ('SHIELD-POSTGRES-COPY',
+     re.compile(r'\bCOPY\s+[a-z_][a-z0-9_]*\s+(?:TO|FROM)\s+[\'"]', re.IGNORECASE),
+     0.80, 'Postgres COPY file'),
+
+    # Headless browser / automation in User-Agent substring — tracked
+    # separately from the UA classifier because the signature can
+    # leak into query strings via webhooks.
+    ('SHIELD-HEADLESS',
+     re.compile(r'\bheadless(?:chrome)?|\bphantom(?:js)?|\bpuppeteer|\bplaywright|\bselenium\b', re.IGNORECASE),
+     0.40, 'headless browser UA'),
 ]
 
 # Threshold above which the request is blocked outright.
@@ -1147,7 +1419,8 @@ def score_request(raw: str) -> tuple[float, list[tuple[str, str]], str]:
     normalized = normalize_request_line(raw)
     skeleton = ascii_skeleton(raw)
     raw_skel = ascii_raw_skeleton(raw)
-    scoring_targets = [raw, normalized, skeleton, raw_skel]
+    decoded = decode_variants(raw)
+    scoring_targets = [raw, normalized, skeleton, raw_skel] + decoded
 
     total = 0.0
     matched: list[tuple[str, str]] = []
