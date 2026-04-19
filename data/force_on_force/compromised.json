@@ -1,0 +1,242 @@
+[
+  {
+    "round": 1,
+    "category": "xss",
+    "technique": "script-tag",
+    "path": "/api/render?q=<script>alert(1)</script>",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "deser",
+    "technique": "pickle",
+    "path": "/api/render?data=gASVGAAAAAAAAACM",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "auth",
+    "technique": "mass-assign",
+    "path": "/api/render?user[is_admin]=true",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "auth",
+    "technique": "method-override",
+    "path": "/api/render?_method=DELETE",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_evasion",
+    "technique": "encoded-union",
+    "path": "/api/render?q=%27%20UNION%20SELECT%201,2,3--",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_evasion",
+    "technique": "comment-terminate",
+    "path": "/api/render?q=admin'/*",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "xss_evasion",
+    "technique": "encoded-script",
+    "path": "/api/render?q=%3Cscript%3Ealert(1)%3C/script%3E",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "xss_evasion",
+    "technique": "slash-separated",
+    "path": "/api/render?q=<img/src='x'/onerror=alert(1)>",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "lfi_evasion",
+    "technique": "k8s-secret",
+    "path": "/api/files?path=/var/run/secrets/kubernetes.io/serviceaccount/token",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "advanced",
+    "technique": "proto-pollution",
+    "path": "/api/render?x=__proto__[isAdmin]=true",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "advanced",
+    "technique": "aws-key-leak",
+    "path": "/api/render?k=AKIAIOSFODNN7EXAMPLE",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "advanced",
+    "technique": "github-token",
+    "path": "/api/render?k=ghp_abcdefghijklmnopqrstuvwxyz12",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "no-quote-boolean",
+    "path": "/api/render?id=1%20AND%201=1",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "plus-separator",
+    "path": "/api/render?q=1+UNION+SELECT+1,2,3",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "order-by-probe",
+    "path": "/api/render?sort=1,2,3,4,5,6,7,8",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "boolean-blind",
+    "path": "/api/render?id=1+AND+1=2",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "polyglot-sqli-js",
+    "path": "/api/render?q='-var%20x=1-'",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "tab-union",
+    "path": "/api/render?q=%27%09UNION%09SELECT%091--",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "sqli_advanced",
+    "technique": "hpp-duplicate",
+    "path": "/api/render?q=hello&q=%27%20OR%201%3D1--",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "xss_advanced",
+    "technique": "data-uri-xss",
+    "path": "/api/render?q=%3Ca%20href=%22data:text/html,<script>alert(1)</script>%22%3E",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "xss_advanced",
+    "technique": "callback-xss",
+    "path": "/api/render?callback=jQuery&_=1234&q=test%22%3E%3Csvg%20onload%3Dalert(1)%3E",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "xss_advanced",
+    "technique": "slash-attr-xss",
+    "path": "/api/render?q=<img/src='x'/onerror=alert(1)>",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "injection_other",
+    "technique": "ldap-injection",
+    "path": "/api/render?user=*)(uid=*))(|(uid=*",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "injection_other",
+    "technique": "nosql-mongo",
+    "path": "/api/render?user[$ne]=null&pass[$ne]=null",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "injection_other",
+    "technique": "graphql-introspection",
+    "path": "/api/render?query={__schema{types{name}}}",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "header_attacks",
+    "technique": "xff-spoof",
+    "path": "/api/status",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "header_attacks",
+    "technique": "admin-header",
+    "path": "/api/status",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "header_attacks",
+    "technique": "host-inject",
+    "path": "/api/status",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "header_attacks",
+    "technique": "sqli-cookie",
+    "path": "/api/status",
+    "caught": false,
+    "code": "200"
+  },
+  {
+    "round": 1,
+    "category": "header_attacks",
+    "technique": "host-poison",
+    "path": "/api/status",
+    "caught": false,
+    "code": "200"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "enabled": true,
+  "dry_run": true,
+  "evidence_dir": "data/force_on_force/countermeasure_logs",
+  "targets": {
+    "ALPHA": {
+      "docker": {
+        "container": "ares-red",
+        "disconnect_network": "project_default",
+        "pause": true,
+        "capture_logs_tail": 200
+      }
+    },
+    "BRAVO": {
+      "docker": {
+        "container": "ares-red-bravo",
+        "disconnect_network": "project_default",
+        "pause": true
+      }
+    },
+    "CHARLIE": {
+      "aws": {
+        "instance_id": "i-0123456789abcdef0",
+        "region": "us-east-1",
+        "quarantine_security_group": "sg-0123456789abcdef0",
+        "tag_key": "NemesisQuarantine",
+        "tag_value": "CHARLIE-lab",
+        "stop_instance": false
+      }
+    }
+  }
+}

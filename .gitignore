@@ -12,24 +12,41 @@ build/
 */portscan
 */proxy
 */sshbrute
+
+# ── Generated data (recreatable via scripts) ──
 data/models/*.json
+data/models/adversarial/
+data/models/neural/*.pt
 data/beacons/
 data/proxies.json
 data/c2_logs/
-
-# Generated data (recreatable via scripts)
 data/zero_days/
 data/exploit_patterns/patterns.json
 data/lockouts/
 data/red_probe/
 data/force_on_force/live.json
 data/force_on_force/state.json
+data/force_on_force/battle_live.json
 data/force_on_force/nginx_waf.conf
 data/force_on_force/snort_rules.txt
 data/force_on_force/waf_rules.conf
+data/force_on_force/nemesis_battle_*.json
+data/force_on_force/arena_cycle_*.json
+data/quantum_probe/
 
-# Large binary files (exceed GitHub 100MB limit)
+# ── Large binary files ──
 *.db
 *.db-journal
 data/*.db
-data/models/neural/*.pt
+
+# ── Office docs (keep in Google Drive, not repo) ──
+*.docx
+~$*
+
+# ── Generated visuals ──
+visuals/
+
+# ── Stale/duplicate scripts (consolidated into battle.py + adversarial_trainer.py) ──
+scripts/nemesis_arena.py
+scripts/nemesis_battle.py
+scripts/nemesis_command.py

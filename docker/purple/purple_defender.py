@@ -759,8 +759,17 @@ def detect_threat(path: str, headers: dict, client_ip: str = '0.0.0.0') -> tuple
             tier1_signals.append(label)
 
     ua = headers.get('user-agent', '').lower()
-    if any(x in ua for x in ['ares', 'scanner', 'exploit', 'nikto', 'sqlmap', 'burp', 'dirbuster']):
+    if any(x in ua for x in ['ares', 'scanner', 'exploit', 'nikto', 'sqlmap', 'burp', 'dirbuster',
+                               'nmap', 'masscan', 'gobuster', 'ffuf', 'wfuzz', 'hydra', 'nuclei']):
         tier1_signals.append('attack user-agent')
+    if '() {' in ua or '() {' in headers.get('referer', '').lower():
+        tier1_signals.append('shellshock CVE-2014-6271')
+
+    # Check ALL headers for injection patterns
+    for hname, hval in headers.items():
+        hval_lower = hval.lower() if isinstance(hval, str) else ''
+        if any(x in hval_lower for x in ['${jndi:', '() {', '<script', '{{', '../', '%0a']):
+            tier1_signals.append(f'header injection ({hname})')
 
     if tier1_signals:
         with STATS_LOCK:

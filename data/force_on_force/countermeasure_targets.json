@@ -1,0 +1,29 @@
+{
+  "enabled": true,
+  "dry_run": true,
+  "evidence_dir": "data/force_on_force/countermeasure_logs",
+  "targets": {
+    "ALPHA": {
+      "docker": {
+        "container": "ares-red",
+        "disconnect_network": "project_default",
+        "pause": true,
+        "capture_logs_tail": 200
+      }
+    },
+    "BRAVO": {
+      "docker": {
+        "container": "ares-red-bravo",
+        "disconnect_network": "project_default",
+        "pause": true
+      }
+    },
+    "CHARLIE": {
+      "docker": {
+        "container": "ares-red-charlie",
+        "disconnect_network": "project_default",
+        "pause": true
+      }
+    }
+  }
+}

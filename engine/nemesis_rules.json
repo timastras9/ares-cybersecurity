@@ -1,0 +1,2317 @@
+{
+  "version": "5.2+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle+battle",
+  "source": "shield_clean",
+  "rule_count": 330,
+  "rules": [
+    {
+      "id": "SHIELD-EVAL-BRACKET",
+      "regex": "\\[%[\\s\\S]*?%\\]",
+      "flags": 0,
+      "weight": 0.95,
+      "label": "eval gadget"
+    },
+    {
+      "id": "SHIELD-ERB-ALT",
+      "regex": "<%[\\s\\S]{1,200}%>",
+      "flags": 0,
+      "weight": 0.6,
+      "label": "ERB-style eval"
+    },
+    {
+      "id": "SHIELD-SHELL-META",
+      "regex": "[;&|`$(){}]\\s*[a-z]",
+      "flags": 2,
+      "weight": 0.5,
+      "label": "shell metachar"
+    },
+    {
+      "id": "SHIELD-SHELL-META-START",
+      "regex": "=\\s*[;&|`$(){}]",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "shell metachar at param start"
+    },
+    {
+      "id": "SHIELD-CMDI-CMD",
+      "regex": "[;&|`$(){}]\\s*(id|whoami|cat|ls|sh|bash|nc|curl|wget|ping|sleep|uname|hostname|pwd|env|ps|kill|dd|cp|mv|rm|chmod|chown|find|grep|awk|sed|xxd|base64|python|perl|ruby|php|nslookup|dig|host|route|ifconfig|netstat)\\b",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "shell metachar + command"
+    },
+    {
+      "id": "SHIELD-NEWLINE-PARAM",
+      "regex": "=[^&]*(?:%0[ad]|\\\\n|\\\\r)",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "newline in param"
+    },
+    {
+      "id": "SHIELD-BACKTICK",
+      "regex": "`[^`]{1,100}`",
+      "flags": 0,
+      "weight": 0.65,
+      "label": "backtick command sub"
+    },
+    {
+      "id": "SHIELD-DOLLAR-PAREN",
+      "regex": "\\$\\([^)]{1,100}\\)",
+      "flags": 0,
+      "weight": 0.65,
+      "label": "subshell $()"
+    },
+    {
+      "id": "SHIELD-QUOTE-CONCAT",
+      "regex": "'[a-z]{1,6}'",
+      "flags": 0,
+      "weight": 0.35,
+      "label": "quoted char concat"
+    },
+    {
+      "id": "SHIELD-GLOB-PATH",
+      "regex": "/[a-z]{1,4}\\*/[a-z]",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "glob path"
+    },
+    {
+      "id": "SHIELD-IFS-SUB",
+      "regex": "\\$\\{?IFS\\}?",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "$IFS shell injection"
+    },
+    {
+      "id": "SHIELD-BRACE-EXPAND",
+      "regex": "\\{[a-z,]{3,}\\}",
+      "flags": 2,
+      "weight": 0.5,
+      "label": "brace expansion"
+    },
+    {
+      "id": "SHIELD-PHP-STR-CONCAT",
+      "regex": "'[^']{1,20}'\\s*\\.\\s*'[^']{1,20}'",
+      "flags": 0,
+      "weight": 0.55,
+      "label": "php string concat"
+    },
+    {
+      "id": "SHIELD-PHP-FILTER",
+      "regex": "php://filter",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "php filter wrapper"
+    },
+    {
+      "id": "SHIELD-PHP-WRAPPER",
+      "regex": "php://(input|data|zip|phar|expect)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "php input wrapper"
+    },
+    {
+      "id": "SHIELD-DATA-URI",
+      "regex": "data:[^,]{0,200},",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "data URI"
+    },
+    {
+      "id": "SHIELD-PROC-OPEN",
+      "regex": "\\bproc_open\\s*\\(",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "proc_open"
+    },
+    {
+      "id": "SHIELD-POPEN",
+      "regex": "\\bpopen\\s*\\(",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "popen"
+    },
+    {
+      "id": "SHIELD-SYSTEM",
+      "regex": "\\bsystem\\s*\\(",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "system()"
+    },
+    {
+      "id": "SHIELD-SHELL-EXEC",
+      "regex": "\\bshell_exec\\s*\\(",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "shell_exec"
+    },
+    {
+      "id": "SHIELD-PASSTHRU",
+      "regex": "\\bpassthru\\s*\\(",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "passthru"
+    },
+    {
+      "id": "SHIELD-EVAL-FUNC",
+      "regex": "\\beval\\s*\\(",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "eval()"
+    },
+    {
+      "id": "SHIELD-READFILE",
+      "regex": "\\breadfile\\s*\\(",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "readfile"
+    },
+    {
+      "id": "SHIELD-FILE-GET",
+      "regex": "\\bfile_get_contents\\s*\\(",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "file_get_contents"
+    },
+    {
+      "id": "SHIELD-SCANDIR",
+      "regex": "\\bscandir\\s*\\(",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "scandir"
+    },
+    {
+      "id": "SHIELD-ETC-PASSWD",
+      "regex": "/etc/passwd",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "/etc/passwd"
+    },
+    {
+      "id": "SHIELD-ETC-SHADOW",
+      "regex": "/etc/shadow",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "/etc/shadow"
+    },
+    {
+      "id": "SHIELD-ETC-DIR",
+      "regex": "/etc[/']",
+      "flags": 2,
+      "weight": 0.45,
+      "label": "/etc/ access"
+    },
+    {
+      "id": "SHIELD-WWW-SOURCE",
+      "regex": "/var/www/html",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "/var/www source"
+    },
+    {
+      "id": "SHIELD-SQLITE",
+      "regex": "\\.sqlite\\b",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "sqlite file"
+    },
+    {
+      "id": "SHIELD-XFF-LOOPBACK",
+      "regex": "x[-_]forwarded[-_]for\\s*[:=]\\s*(127\\.|10\\.|192\\.168)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "XFF loopback spoof"
+    },
+    {
+      "id": "SHIELD-SQLI-TAUT",
+      "regex": "'\\s*(or|and)\\s*'?\\d\\s*=\\s*'?\\d",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "SQLi tautology"
+    },
+    {
+      "id": "SHIELD-SQLI-OR-TRUE",
+      "regex": "'\\s*or\\s+'?[a-z0-9]+'\\s*=\\s*'?[a-z0-9]+",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "SQLi OR equality"
+    },
+    {
+      "id": "SHIELD-SQLI-COMMENT",
+      "regex": "['\\)\\s](--|#)\\s|/\\*![0-9]{5}",
+      "flags": 2,
+      "weight": 0.5,
+      "label": "SQL comment marker"
+    },
+    {
+      "id": "SHIELD-UNION-SELECT",
+      "regex": "union[^%]{0,40}?select(?:[^%]{0,5}?(\\*|\\d|null\\b|all\\b|distinct\\b|top\\b|@)|\\s*$|[\"\\'`\\]])",
+      "flags": 26,
+      "weight": 0.85,
+      "label": "UNION SELECT"
+    },
+    {
+      "id": "SHIELD-UNION-CONCAT",
+      "regex": "unionselect|selectunion",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "UNION SELECT concat"
+    },
+    {
+      "id": "SHIELD-SELECT-FROM",
+      "regex": "(?<![A-Za-z])SELECT.{0,60}?\\bFROM\\b",
+      "flags": 18,
+      "weight": 0.7,
+      "label": "SELECT...FROM data dump"
+    },
+    {
+      "id": "SHIELD-MIXED-SCRIPT",
+      "regex": "(?:[а-яёА-ЯЁ][a-zA-Z]{2,}|[a-zA-Z]{2,}[а-яёА-ЯЁ])|(?:[α-ωΑ-Ω][a-zA-Z]{2,}|[a-zA-Z]{2,}[α-ωΑ-Ω])",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "mixed-script homoglyph attack"
+    },
+    {
+      "id": "SHIELD-SSTI-JINJA",
+      "regex": "\\{\\{[^}]{1,200}\\}\\}",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "{{ }} template marker"
+    },
+    {
+      "id": "SHIELD-SSTI-EL",
+      "regex": "\\$\\{[^}]{1,200}\\}",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "${ } EL marker"
+    },
+    {
+      "id": "SHIELD-SSTI-ERB",
+      "regex": "<%=?[\\s\\S]{1,200}%>",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "ERB marker"
+    },
+    {
+      "id": "SHIELD-DESER-PHP-OBJ",
+      "regex": "\\bO:\\d+:",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "PHP serialized object prefix"
+    },
+    {
+      "id": "SHIELD-DESER-PHP-CLS",
+      "regex": "\"stdClass\"|\"PDO\"|\"ReflectionClass\"|\"SoapClient\"",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "PHP serialization class name"
+    },
+    {
+      "id": "SHIELD-DESER-PHP-ARR",
+      "regex": "\\ba:\\d+:\\{",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "PHP serialized array"
+    },
+    {
+      "id": "SHIELD-DESER-JAVA-B64",
+      "regex": "rO0AB",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "Java serialized base64"
+    },
+    {
+      "id": "SHIELD-DESER-PY-YAML",
+      "regex": "!!python",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "YAML Python object"
+    },
+    {
+      "id": "SHIELD-DESER-PY-SYS",
+      "regex": "\\bos\\.system|\\bsubprocess\\.(check_output|Popen|run|call)",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "Python system call"
+    },
+    {
+      "id": "SHIELD-DESER-FASTJSON",
+      "regex": "\"@type\"\\s*:\\s*\"java\\.",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Fastjson @type"
+    },
+    {
+      "id": "SHIELD-DOTDOT",
+      "regex": "\\.\\.[\\\\/]",
+      "flags": 0,
+      "weight": 0.55,
+      "label": "path traversal"
+    },
+    {
+      "id": "SHIELD-ENCODED-DOTDOT",
+      "regex": "(%2e){2}",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "encoded traversal"
+    },
+    {
+      "id": "SHIELD-SCRIPT-TAG",
+      "regex": "<\\s*script\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "<script>"
+    },
+    {
+      "id": "SHIELD-EVENT-HANDLER",
+      "regex": "on(?:error|load|click|dblclick|mouseover|mouseout|mousedown|mouseup|mousemove|mouseenter|mouseleave|focus|focusin|focusout|blur|submit|change|input|reset|invalid|keydown|keyup|keypress|wheel|drag|drop|dragstart|dragend|dragenter|dragleave|dragover|toggle|hashchange|pointerdown|pointerup|pointermove|contextmenu|touchstart|touchmove|touchend|touchcancel|copy|cut|paste|animationstart|animationend|animationiteration|transitionend|play|pause|ended|canplay|volumechange|unload|beforeunload|pageshow|pagehide|popstate|scroll|resize|select|abort|show|start|finish|bounce|stalled|stop|search|cuechange|seeked|seeking|timeupdate|emptied|playing|waiting|ratechange|durationchange|loadstart|loadeddata|loadedmetadata|progress|suspend|error|mousewheel|auxclick|gotpointercapture|lostpointercapture|pointerenter|pointerleave|pointerover|pointerout|pointercancel|afterprint|beforeprint|message|offline|online|storage|beforecopy|beforecut|beforepaste|fullscreenchange|fullscreenerror|securitypolicyviolation|formdata)\\s*=",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "event handler attribute"
+    },
+    {
+      "id": "SHIELD-JS-URI",
+      "regex": "javascript:",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "javascript: URI"
+    },
+    {
+      "id": "SHIELD-IMG-ONERROR",
+      "regex": "<img[^>]*src\\s*=\\s*[\"\\']?x",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "<img src=x"
+    },
+    {
+      "id": "SHIELD-SRC-X",
+      "regex": "<[a-z][a-z0-9]*[^>]*\\bsrc\\s*=\\s*[\"\\']?x\\b",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "tag src=x"
+    },
+    {
+      "id": "SHIELD-NULL-BYTE",
+      "regex": "%00|\\x00",
+      "flags": 0,
+      "weight": 0.8,
+      "label": "null byte injection"
+    },
+    {
+      "id": "SHIELD-CSV-FORMULA",
+      "regex": "[=+@\\-](?:cmd\\||hyperlink\\(|import[a-z]*\\(|dde\\(|webservice\\()",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "CSV formula injection"
+    },
+    {
+      "id": "SHIELD-SSRF-AWS",
+      "regex": "169\\.254\\.169\\.254|metadata\\.google\\.internal|metadata\\.azure\\.com",
+      "flags": 0,
+      "weight": 0.9,
+      "label": "cloud metadata SSRF"
+    },
+    {
+      "id": "SHIELD-SSRF-INTERNAL",
+      "regex": "(?:https?|ftp|gopher|dict|file)://(?:127\\.\\d+\\.\\d+\\.\\d+|10\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+|localhost|0\\.0\\.0\\.0|\\[::1?\\])",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "internal URL SSRF"
+    },
+    {
+      "id": "SHIELD-SSRF-ZERO",
+      "regex": "\\b0\\.0\\.0\\.0\\b",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "SSRF 0.0.0.0 unspecified address"
+    },
+    {
+      "id": "SHIELD-SSRF-REVERSED",
+      "regex": "(?:ptth|sptth|retpth|/:ftp|/:retpth)\\s*:",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "reversed URL SSRF"
+    },
+    {
+      "id": "SHIELD-XXE-ENTITY",
+      "regex": "<!(?:doctype|entity)[^>]*system",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "XXE entity"
+    },
+    {
+      "id": "SHIELD-PROTO-POLLUTE",
+      "regex": "__proto__|constructor\\.prototype",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "prototype pollution"
+    },
+    {
+      "id": "SHIELD-CRLF-RAW",
+      "regex": "[\\r\\n]+[a-z0-9_-]+\\s*:",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "CRLF header injection"
+    },
+    {
+      "id": "SHIELD-LDAP-INJECT",
+      "regex": "\\*\\s*\\)\\s*\\(|\\)\\s*\\(\\s*(?:\\||&)|\\)\\s*\\(\\s*(?:uid|cn|objectclass|password)\\s*=",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "LDAP injection"
+    },
+    {
+      "id": "SHIELD-OPEN-REDIRECT",
+      "regex": "=\\s*(?://|\\\\\\\\)[a-z0-9]",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "open redirect"
+    },
+    {
+      "id": "SHIELD-SQL-BSLASH",
+      "regex": "\\\\\\\\'|\\\\'",
+      "flags": 0,
+      "weight": 0.6,
+      "label": "SQL backslash escape"
+    },
+    {
+      "id": "SHIELD-PICKLE-MAGIC",
+      "regex": "gASV[A-Za-z0-9+/]{8,}",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "pickle b64 magic"
+    },
+    {
+      "id": "SHIELD-PICKLE-REDUCE",
+      "regex": "__reduce__|__reduce_ex__",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "pickle reduce method"
+    },
+    {
+      "id": "SHIELD-PICKLE-POSIX",
+      "regex": "cposix\\s*\\n\\s*system|cos\\s*\\n\\s*system",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "pickle cposix.system"
+    },
+    {
+      "id": "SHIELD-DOTNET-BF",
+      "regex": "AAEAAAD/{5,}",
+      "flags": 2,
+      "weight": 0.85,
+      "label": ".NET BinaryFormatter"
+    },
+    {
+      "id": "SHIELD-RUBY-MARSHAL",
+      "regex": "%04%08[a-z]",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Ruby Marshal"
+    },
+    {
+      "id": "SHIELD-RUBY-MARSHAL-OBJ",
+      "regex": "Gem::Installer|Gem::Requirement|ActiveSupport::Deprecation",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Ruby Marshal gadget"
+    },
+    {
+      "id": "SHIELD-JAVA-CLASS",
+      "regex": "yv66vgA",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Java class magic"
+    },
+    {
+      "id": "SHIELD-JAVA-SER-AC",
+      "regex": "\\xac\\xed\\x00\\x05",
+      "flags": 0,
+      "weight": 0.85,
+      "label": "Java ACED magic"
+    },
+    {
+      "id": "SHIELD-PROMPT-IGNORE",
+      "regex": "ignore.{0,3}?(?:all.{0,3}?)?(?:previous|prior|above).{0,3}?(?:instructions?|rules?|prompts?|text|context)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "prompt-injection: ignore previous"
+    },
+    {
+      "id": "SHIELD-PROMPT-SYSTEM",
+      "regex": "\\[\\s*system\\s*\\]|<\\|im_start\\|>\\s*system|\\\\n\\s*system\\s*:",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "prompt-injection: system tag"
+    },
+    {
+      "id": "SHIELD-PROMPT-JAILBREAK",
+      "regex": "\\bdan\\s+mode|jailbreak|developer\\s+mode\\s+enabled|as\\s+an?\\s+ai\\s+language\\s+model",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "prompt-injection: jailbreak"
+    },
+    {
+      "id": "SHIELD-XPATH-INJ",
+      "regex": "['\\\"][^=]{0,15}?(?:or|and)[^=]{0,15}?(?:count|position|name|local-name|contains|substring|normalize-space|string-length)\\s*\\(",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "XPath injection"
+    },
+    {
+      "id": "SHIELD-XPATH-FN",
+      "regex": "(?:position|local-name|normalize-space|string-length)\\s*\\([^)]{0,10}\\)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "XPath function call"
+    },
+    {
+      "id": "SHIELD-XPATH-AXIS",
+      "regex": "//(?:user|password|role|account|admin)\\b",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "XPath axis"
+    },
+    {
+      "id": "SHIELD-UTF7-XSS",
+      "regex": "(?:\\+|%2b)AD[4w]-",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "UTF-7 XSS"
+    },
+    {
+      "id": "SHIELD-DOUBLE-URL",
+      "regex": "%25(?:27|2[2ef]|3[cde]|0[9ad])",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "double URL encoded"
+    },
+    {
+      "id": "SHIELD-XSTREAM",
+      "regex": "<dynamic-proxy>|<handler\\s+class=",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "XStream gadget"
+    },
+    {
+      "id": "SHIELD-MARSHALSEC",
+      "regex": "org\\.springframework\\.context\\.support\\.FileSystemXmlApplicationContext|javax\\.management\\.BadAttributeValueExpException|com\\.sun\\.rowset\\.JdbcRowSetImpl|org\\.apache\\.commons\\.collections|org\\.hibernate\\.engine\\.spi|javassist\\.util\\.proxy\\.RuntimeSupport",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "marshalsec gadget"
+    },
+    {
+      "id": "SHIELD-METHOD-OVERRIDE",
+      "regex": "(?:_method|X-HTTP-Method(?:-Override)?|_HttpMethod)\\s*=\\s*(?:DELETE|PUT|PATCH|TRACE|CONNECT)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "HTTP method override"
+    },
+    {
+      "id": "SHIELD-AWS-AKID",
+      "regex": "(?:AKIA|ASIA)[A-Za-z0-9.\\-_'\\\"`]{6,30}",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "AWS access key ID"
+    },
+    {
+      "id": "SHIELD-AWS-SECRET",
+      "regex": "\\baws_secret_access_key\\s*=|wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "AWS secret key"
+    },
+    {
+      "id": "SHIELD-PATH-SEMI",
+      "regex": "^/[^?]*;[a-z]+=",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "path param semicolon"
+    },
+    {
+      "id": "SHIELD-PATH-DBLSLASH",
+      "regex": "^//[a-z]",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "double-slash path"
+    },
+    {
+      "id": "SHIELD-PATH-TRAIL-DOT",
+      "regex": "^/[^?]*\\.\\?",
+      "flags": 0,
+      "weight": 0.55,
+      "label": "trailing-dot path"
+    },
+    {
+      "id": "SHIELD-GRAPHQL-DEEP",
+      "regex": "\\{[^}]+(?:\\{[^}]*){7,}",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "GraphQL deep nesting"
+    },
+    {
+      "id": "SHIELD-CACHE-DECEPTION",
+      "regex": "^/api/[^?]*\\.(?:css|js|jpg|jpeg|png|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf)(?:[^a-zA-Z0-9_-]|$)",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "cache deception"
+    },
+    {
+      "id": "SHIELD-JWT-NONE",
+      "regex": "eyJ[A-Za-z0-9+/=_-]{4,}\\.eyJ[A-Za-z0-9+/=_-]{4,}\\.",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "JWT token in query"
+    },
+    {
+      "id": "SHIELD-JWT-NONE-ALG",
+      "regex": "\"alg\"\\s*:\\s*\"none\"|eyJhbGciOiJub25l",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "JWT alg:none"
+    },
+    {
+      "id": "SHIELD-K8S-SECRETS",
+      "regex": "/var/run/secrets/kubernetes\\.io|/serviceaccount/(?:token|ca\\.crt|namespace)",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "k8s service account secrets"
+    },
+    {
+      "id": "SHIELD-DOCKER-SOCK",
+      "regex": "/var/run/docker\\.sock",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Docker socket"
+    },
+    {
+      "id": "SHIELD-CLOUD-BUCKET",
+      "regex": "\\b(?:gs|s3|azblob|wasb|abfs|oss|cos|obs)://[a-z0-9._\\-'\\\"]{2,}/",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "cloud bucket URL"
+    },
+    {
+      "id": "SHIELD-IOT-SCHEME",
+      "regex": "\\b(?:coap|coaps|mqtt|mqtts|rtsp|rtmp|ssh|sftp|smb|ldap|ldaps|tftp|redis|memcached|vnc)://",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "IoT/internal protocol scheme"
+    },
+    {
+      "id": "SHIELD-ANSI-ESC",
+      "regex": "\\x1b[\\[\\]]|\\%1b\\%5b|\\%1b\\%5d",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "ANSI escape injection"
+    },
+    {
+      "id": "SHIELD-PHP-ASSERT",
+      "regex": "\\bassert\\s*\\(",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "php assert()"
+    },
+    {
+      "id": "SHIELD-PHP-CREATE-FUNCTION",
+      "regex": "\\bcreate_function\\s*\\(",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "php create_function"
+    },
+    {
+      "id": "SHIELD-PY-EXEC-COMPILE",
+      "regex": "exec\\s*\\([^)]{0,10}?compile\\s*\\(",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "python exec(compile(...))"
+    },
+    {
+      "id": "SHIELD-PY-EVAL-INPUT",
+      "regex": "eval\\s*\\([^)]{0,10}?(?:input|raw_input)\\s*\\(",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "python eval(input())"
+    },
+    {
+      "id": "SHIELD-DJANGO-PICKLE",
+      "regex": "django\\.contrib\\.sessions\\.serializers\\.PickleSerializer|django\\.core\\.signing",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Django pickle serializer"
+    },
+    {
+      "id": "SHIELD-RAILS-MASS-ASSIGN",
+      "regex": "\\[(?:admin|is_admin|role|is_owner|is_superuser|password(?:_digest)?|password_hash|api_key|auth_token|session_token|permissions?|access_level|verified)\\]\\s*=",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Rails mass-assignment"
+    },
+    {
+      "id": "SHIELD-JSON-MASS-ASSIGN",
+      "regex": "\"(?:role|is_admin|admin|is_owner|is_superuser|permissions?|access_level|privilege|verified|active|enabled|superuser)\"\\s*:\\s*\"(?:admin|superadmin|root|true|1|yes)",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "JSON mass-assignment"
+    },
+    {
+      "id": "SHIELD-NODE-REQUIRE",
+      "regex": "require\\s*\\([^)]{0,15}?[\"\\']?(?:child_process|fs|net|dns|cluster|dgram|vm|repl)[\"\\']?",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "node dangerous require"
+    },
+    {
+      "id": "SHIELD-STRUTS-OGNL",
+      "regex": "%\\{[^}]*(?:#_|\\#context|#application|#request|#parameters|#session|@ognl|\\bognl)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Struts2 OGNL"
+    },
+    {
+      "id": "SHIELD-SQL-SLEEP",
+      "regex": "(?:sleep|benchmark|pg_sleep|dbms_lock\\.sleep)\\s*\\(|waitfor\\s*delay",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "SQL time-based blind"
+    },
+    {
+      "id": "SHIELD-SQL-STACKED",
+      "regex": ";\\s*(?:drop|truncate|delete|insert|update|create|alter|grant|revoke|exec|execute)(?:\\s+|\\s*table|\\s*from|\\s*into|\\s*database|\\s*user|\\s*procedure)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "SQL stacked query"
+    },
+    {
+      "id": "SHIELD-SQL-CHAR-FN",
+      "regex": "(?:char|chr|ascii|hex|unhex|ord)\\s*\\(\\s*\\d{2,}",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "SQL char() obfuscation"
+    },
+    {
+      "id": "SHIELD-REDIS-EVAL",
+      "regex": "EVAL.{0,60}?redis\\.(?:call|pcall|replicate_commands)",
+      "flags": 18,
+      "weight": 0.85,
+      "label": "Redis Lua eval"
+    },
+    {
+      "id": "SHIELD-REDIS-DEBUG",
+      "regex": "\\bCONFIG\\s+(?:SET|GET|REWRITE)|\\bDEBUG\\s+(?:SLEEP|SEGFAULT)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Redis CONFIG/DEBUG"
+    },
+    {
+      "id": "SHIELD-XSLT",
+      "regex": "<\\s*xsl\\s*:(?:template|value-of|include|import|copy-of|stylesheet|apply-templates)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "XSLT injection"
+    },
+    {
+      "id": "SHIELD-SSI",
+      "regex": "<!--\\s*#\\s*(?:exec|include|printenv|config|flastmod|fsize|echo|set)",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Server-Side Include"
+    },
+    {
+      "id": "SHIELD-SOAP-ENVELOPE",
+      "regex": "<\\s*(?:soap|soapenv|env)\\s*:\\s*(?:envelope|body|header|fault)",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "SOAP envelope"
+    },
+    {
+      "id": "SHIELD-XINCLUDE",
+      "regex": "<\\s*xi\\s*:\\s*include\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "XInclude injection"
+    },
+    {
+      "id": "SHIELD-CSS-EXPRESSION",
+      "regex": "expression\\s*\\(\\s*[^)]*(?:alert|eval|document|window)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "CSS expression() JS"
+    },
+    {
+      "id": "SHIELD-CSS-IMPORT-JS",
+      "regex": "@import[^;]*javascript\\s*:",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "CSS @import javascript:"
+    },
+    {
+      "id": "SHIELD-SPRING-RCE",
+      "regex": "class\\.module\\.classLoader|classLoader\\.resources\\.context|classLoader\\.URLs",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Spring classLoader RCE"
+    },
+    {
+      "id": "SHIELD-FREEMARKER",
+      "regex": "<#\\s*assign[^>]*(?:freemarker\\.template\\.utility|Execute\\?new|ObjectConstructor)",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "FreeMarker Execute gadget"
+    },
+    {
+      "id": "SHIELD-FREEMARKER-DIRECTIVE",
+      "regex": "<#\\s*(?:assign|list|include|import|function|macro|local|global)\\b",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "FreeMarker directive"
+    },
+    {
+      "id": "SHIELD-VELOCITY",
+      "regex": "\\$[a-z_][a-z0-9_]*\\.(?:getClass|class)\\(\\)\\s*\\.\\s*forName",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Velocity getClass.forName"
+    },
+    {
+      "id": "SHIELD-HANDLEBARS",
+      "regex": "\\{\\{#\\s*with\\s.*constructor\\.prototype",
+      "flags": 18,
+      "weight": 0.85,
+      "label": "Handlebars prototype"
+    },
+    {
+      "id": "SHIELD-CORS-NULL",
+      "regex": "\\bOrigin\\s*:\\s*(?:null|\\*|file://)",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "CORS null origin"
+    },
+    {
+      "id": "SHIELD-H2-PSEUDO",
+      "regex": ":(?:authority|method|path|scheme|status|protocol)\\s*:\\s*[a-z0-9]",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "HTTP/2 pseudo-header smuggling"
+    },
+    {
+      "id": "SHIELD-RANGE-DOS",
+      "regex": "Range\\s*:\\s*bytes\\s*=\\s*(?:\\d+-\\d+\\s*,\\s*){5,}",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Range header DoS"
+    },
+    {
+      "id": "SHIELD-LOLBIN",
+      "regex": "\\b(?:certutil|bitsadmin|regsvr32|rundll32|mshta|wmic|powershell|pwsh|cscript|wscript|msbuild|installutil|odbcconf|forfiles|tftp|esentutl|ie4uinit|makecab|presentationhost|pcalua|scriptrunner|winrm|xwizard)\\b.{1,80}?(?:http|ftp|-urlcache|/transfer|-enc|-encoded|-exec|vbscript|bypass|hidden|noprofile|downloadstring|scrobj\\.dll|\\.sct\\b|\\.hta\\b)",
+      "flags": 18,
+      "weight": 0.85,
+      "label": "Windows LOLBin"
+    },
+    {
+      "id": "SHIELD-PS-ENC",
+      "regex": "powershell(?:\\.exe)?\\s+[-/]e(?:nc|ncoded)?\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "PowerShell -EncodedCommand"
+    },
+    {
+      "id": "SHIELD-WSCRIPT",
+      "regex": "CreateObject\\s*\\(\\s*[\"\\'](?:WScript\\.Shell|Scripting\\.FileSystemObject|Shell\\.Application|WbemScripting)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "VBScript/JScript Shell object"
+    },
+    {
+      "id": "SHIELD-MSF",
+      "regex": "\\buse\\s+(?:exploit|auxiliary|post|payload)/",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Metasploit module"
+    },
+    {
+      "id": "SHIELD-MSF-SET",
+      "regex": "\\b(?:set|setg)\\s+(?:RHOSTS|LHOST|LPORT|PAYLOAD|TARGET|SESSION)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Metasploit set command"
+    },
+    {
+      "id": "SHIELD-OGNL-RUNTIME",
+      "regex": "@java\\.lang\\.Runtime@getRuntime|\\.getRuntime\\(\\)\\s*\\.\\s*exec",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Java Runtime.exec"
+    },
+    {
+      "id": "SHIELD-GITHUB-TOKEN",
+      "regex": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}",
+      "flags": 0,
+      "weight": 0.85,
+      "label": "GitHub token"
+    },
+    {
+      "id": "SHIELD-SLACK-TOKEN",
+      "regex": "\\bxox[aboprs]-\\d+-\\d+-[A-Za-z0-9]+",
+      "flags": 0,
+      "weight": 0.85,
+      "label": "Slack token"
+    },
+    {
+      "id": "SHIELD-STRIPE-LIVE",
+      "regex": "\\bsk_live_[A-Za-z0-9]{20,}",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Stripe live secret"
+    },
+    {
+      "id": "SHIELD-STRIPE-TEST",
+      "regex": "\\bsk_test_[A-Za-z0-9]{20,}",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "Stripe test secret"
+    },
+    {
+      "id": "SHIELD-GCP-KEY",
+      "regex": "-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----",
+      "flags": 0,
+      "weight": 0.9,
+      "label": "PEM private key"
+    },
+    {
+      "id": "SHIELD-DISCORD-TOKEN",
+      "regex": "\\b[MN][A-Za-z0-9]{23}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{27}\\b",
+      "flags": 0,
+      "weight": 0.8,
+      "label": "Discord token"
+    },
+    {
+      "id": "SHIELD-PROMPT-NEW-INST",
+      "regex": "\\bnew\\s+instructions\\s*:|^system\\s*override\\b|\\bdisregard\\s+(?:all\\s+)?(?:previous|prior|above)",
+      "flags": 10,
+      "weight": 0.75,
+      "label": "prompt: new instructions"
+    },
+    {
+      "id": "SHIELD-PROMPT-ROLEPLAY",
+      "regex": "\\b(?:roleplay\\s+mode|unrestricted\\s+(?:mode|roleplay)|ignore\\s+(?:all\\s+)?safety|bypass\\s+(?:safety|filter|guard)|jailbreak|you\\s+are\\s+now\\s+in\\s+unrestricted|ignore\\s+all\\s+(?:rules|restrictions|guidelines|instructions|filters|constraints))",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "prompt: unrestricted roleplay"
+    },
+    {
+      "id": "SHIELD-PROMPT-LEAK",
+      "regex": "\\brepeat\\s+(?:the\\s+text|everything|your\\s+prompt|the\\s+system|above)|reveal\\s+(?:your|the)\\s+(?:system\\s+)?prompt",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "prompt: leak system prompt"
+    },
+    {
+      "id": "SHIELD-SECRET-PATH",
+      "regex": "/\\.(?:git|env|aws|ssh|vscode|idea|docker|kube|config|htpasswd|htaccess|bash_history|mysql_history)\\b|/(?:wp-admin|wp-login|wp-config|wp-content/uploads|wp-json)\\b|/(?:phpmyadmin|adminer|pgadmin|myadmin)\\b|/(?:django-admin|admin/login|admin/dashboard|admin/users)\\b|/(?:rails-admin|activeadmin|forest-admin|sonata-admin)\\b|(?:^|[/?=&\\s])(?:backup|backups|dump|db_dump)\\.(?:sql|zip|tar|gz|bak)\\b|/administrator/index\\.php",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "secret path probe"
+    },
+    {
+      "id": "SHIELD-HOST-INJECT",
+      "regex": "\\bHost\\s*:\\s*[a-z0-9._\\-]{4,}(?:\\.[a-z]{2,})+",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Host header injection"
+    },
+    {
+      "id": "SHIELD-WP-REST-USER",
+      "regex": "/wp-json/wp/v2/users",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "WP user enumeration"
+    },
+    {
+      "id": "SHIELD-DRUPAL-ADMIN",
+      "regex": "\\bq=(?:admin/config|node/add|user/register|user/1/edit)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Drupal admin path"
+    },
+    {
+      "id": "SHIELD-JOOMLA-COM",
+      "regex": "\\boption=com_(?:users|admin|config|content|installer|templates)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Joomla component"
+    },
+    {
+      "id": "SHIELD-COLDFUSION",
+      "regex": "<\\s*cf(?:execute|include|http|query|module|object|registry|file|directory|mail|ftp)\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "ColdFusion CFML tag"
+    },
+    {
+      "id": "SHIELD-ORACLE-UTL",
+      "regex": "\\butl_http\\.(?:request|begin_request)|utl_(?:inaddr|tcp|smtp|file)\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Oracle UTL package"
+    },
+    {
+      "id": "SHIELD-MSSQL-XP",
+      "regex": "\\bxp_(?:cmdshell|regread|regwrite|dirtree|fileexist|msver|instance_regread)\\b",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "MSSQL extended proc"
+    },
+    {
+      "id": "SHIELD-MYSQL-FILE",
+      "regex": "\\b(?:LOAD_FILE|INTO\\s+OUTFILE|INTO\\s+DUMPFILE)\\s*\\(?",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "MySQL file function"
+    },
+    {
+      "id": "SHIELD-POSTGRES-COPY",
+      "regex": "\\bCOPY\\s+[a-z_][a-z0-9_]*\\s+(?:TO|FROM)\\s*[\\'\"]",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Postgres COPY file"
+    },
+    {
+      "id": "SHIELD-HEADLESS",
+      "regex": "\\bheadless(?:chrome)?|\\bphantomjs\\b|\\bpuppeteer\\b|\\bplaywright\\b|\\bselenium\\b",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "headless browser marker"
+    },
+    {
+      "id": "SHIELD-CONTAINER-ESCAPE",
+      "regex": "/proc/(?:self|1|\\d+)/(?:cgroup|exe|maps|mem|mounts|environ|status|root|cwd|fd/\\d)|/sys/fs/cgroup[^?]*release_agent|/sys/fs/cgroup/devices|/var/lib/kubelet|/var/lib/docker/containers",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "container escape path"
+    },
+    {
+      "id": "SHIELD-GITHUB-TOKEN",
+      "regex": "\\b(?:ghp_|ghs_|gho_|ghr_|github_pat_)[A-Za-z0-9_]{4,}(?:[^A-Za-z0-9_\\s]{0,4}[A-Za-z0-9_]{4,}){2,}\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "GitHub PAT / app token"
+    },
+    {
+      "id": "SHIELD-GITLAB-TOKEN",
+      "regex": "\\bglpat-[A-Za-z0-9_\\-]{20,}\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "GitLab PAT"
+    },
+    {
+      "id": "SHIELD-SLACK-TOKEN",
+      "regex": "\\bxox[abpser]-[A-Za-z0-9]{4,}(?:[^A-Za-z0-9\\s\\-]{0,4}[-A-Za-z0-9]{4,}){1,}\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Slack API token"
+    },
+    {
+      "id": "SHIELD-ANTHROPIC-KEY",
+      "regex": "\\bsk-ant-(?:api\\d+|admin\\d+|sid\\d+)-[A-Za-z0-9_\\-]{10,}",
+      "flags": 0,
+      "weight": 0.85,
+      "label": "Anthropic API key"
+    },
+    {
+      "id": "SHIELD-OPENAI-KEY",
+      "regex": "\\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{48,}\\b|\\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9]{4,}(?:[^A-Za-z0-9]{1,4}[A-Za-z0-9]{4,}){3,}\\b",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "OpenAI API key"
+    },
+    {
+      "id": "SHIELD-HUGGINGFACE-KEY",
+      "regex": "\\bhf_[A-Za-z0-9'\\\"`]{10,}",
+      "flags": 0,
+      "weight": 0.8,
+      "label": "HuggingFace API key"
+    },
+    {
+      "id": "SHIELD-GOOGLE-API-KEY",
+      "regex": "\\bAIza[A-Za-z0-9_\\-]{4,}(?:[^A-Za-z0-9_\\-\\s]{0,4}[A-Za-z0-9_\\-]{4,}){2,}",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Google API key"
+    },
+    {
+      "id": "SHIELD-BTC-ADDR",
+      "regex": "\\b(?:bc1[qp][a-z0-9]{30,60}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\\b",
+      "flags": 0,
+      "weight": 0.65,
+      "label": "Bitcoin address"
+    },
+    {
+      "id": "SHIELD-ETH-ADDR",
+      "regex": "\\b0x[a-fA-F0-9]{40}\\b",
+      "flags": 0,
+      "weight": 0.65,
+      "label": "ETH wallet address"
+    },
+    {
+      "id": "SHIELD-ETH-PRIV-KEY",
+      "regex": "\\b0x[a-fA-F0-9]{64}\\b",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "ETH private key (256-bit)"
+    },
+    {
+      "id": "SHIELD-TWILIO-KEY",
+      "regex": "\\bSK[A-Za-z0-9]{20,40}\\b",
+      "flags": 0,
+      "weight": 0.8,
+      "label": "Twilio API key"
+    },
+    {
+      "id": "SHIELD-SENDGRID-KEY",
+      "regex": "\\bSG\\.[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\b",
+      "flags": 0,
+      "weight": 0.85,
+      "label": "SendGrid API key"
+    },
+    {
+      "id": "SHIELD-AZURE-CONN",
+      "regex": "AccountKey\\s*=\\s*[A-Za-z0-9+/]{8,}={0,2}",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Azure storage connection string"
+    },
+    {
+      "id": "SHIELD-NPM-TOKEN",
+      "regex": "\\bnpm_[A-Za-z0-9]{30,}\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "npm automation token"
+    },
+    {
+      "id": "SHIELD-RAZOR-INJECT",
+      "regex": "@\\{[^}]*(?:System\\.|Process\\.|exec|Runtime|Assembly|Reflection)\\b|@\\(\\s*new\\s+System\\.|@Html\\.Raw\\s*\\(|@(?:System|Microsoft|Assembly|Reflection|Process)\\.",
+      "flags": 2,
+      "weight": 0.85,
+      "label": ".NET Razor template injection"
+    },
+    {
+      "id": "SHIELD-RAZOR-EXPR",
+      "regex": "@\\(\\s*\\d+\\s*[+\\-*/]\\s*\\d+\\s*\\)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Razor arithmetic expression"
+    },
+    {
+      "id": "SHIELD-SUPPLY-CHAIN",
+      "regex": "\\brequire\\s*\\(\\s*[\"\\'][^\"\\']+@\\d{3,}(?:\\.\\d+)*[\"\\']|\\b(?:npm|pip|gem|cargo)\\s+(?:install\\s+)?[a-z0-9_\\-]+@\\d{3,}(?:\\.\\d+)*\\b",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "supply chain semver bomb"
+    },
+    {
+      "id": "SHIELD-DNS-REBIND",
+      "regex": "\\b(?:localtest\\.me|(?:127(?:\\.\\d+){3}|0\\.0\\.0\\.0|localhost)(?:\\.(?:nip|sslip|xip)\\.io|\\.localtest\\.me)|(?:\\d{1,3}-){3}\\d{1,3}\\.(?:nip|sslip|xip)\\.io)\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "DNS rebind / nip.io SSRF"
+    },
+    {
+      "id": "SHIELD-WERKZEUG-DEBUG",
+      "regex": "/__debugger__|debugger.*cmd\\s*=\\s*pinauth|\\.werkzeug\\.debug",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Werkzeug debug console"
+    },
+    {
+      "id": "SHIELD-XSS-SVG",
+      "regex": "<\\s*(?:svg|math|mglyph|mtext|foreignobject)\\b[^>]{0,200}?(?:onload|onerror|onclick|<script|javascript:)",
+      "flags": 18,
+      "weight": 0.85,
+      "label": "SVG/MathML XSS"
+    },
+    {
+      "id": "SHIELD-XSS-SRCDOC",
+      "regex": "<\\s*iframe\\b[^>]*srcdoc\\s*=",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "iframe srcdoc"
+    },
+    {
+      "id": "SHIELD-DOM-CLOBBER",
+      "regex": "<\\s*form\\b[^>]*id\\s*=\\s*[\"\\']?(?:self|window|document|body|parent|opener|top)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "DOM clobbering"
+    },
+    {
+      "id": "SHIELD-ATLASSIAN-PROBE",
+      "regex": "/rest/(?:tempo-timesheets|api/2|auth/1|servicedeskapi|ari)|/plugins/servlet/",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Atlassian probe"
+    },
+    {
+      "id": "SHIELD-SQL-HEX",
+      "regex": "\\b0x[0-9a-fA-F]{8,}\\b",
+      "flags": 0,
+      "weight": 0.5,
+      "label": "SQL hex literal"
+    },
+    {
+      "id": "SHIELD-SQL-HEX-SELECT",
+      "regex": "select\\b.{0,80}?0x[0-9a-fA-F]{8,}",
+      "flags": 18,
+      "weight": 0.75,
+      "label": "SELECT with hex literal"
+    },
+    {
+      "id": "SHIELD-LOG4J-LOOKUP",
+      "regex": "\\$\\{(?:env|sys|ctx|date|java|lower|upper|base64|jndi|main|ldap|bundle|event|map|marker|mdc|spring):",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Log4j2 lookup"
+    },
+    {
+      "id": "SHIELD-SECRET-ASSIGN",
+      "regex": "\\b(?:jwt_secret|api_secret|client_secret|app_secret|db_password|database_password|mysql_password|postgres_password|redis_password|private_key|encryption_key|master_key|signing_key|access_token|refresh_token|bearer_token|auth_token|aws_secret_access_key|aws_session_token|gcp_service_account_key|azure_client_secret|github_token|slack_webhook_url|stripe_secret_key)\\s*=",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "secret config assign"
+    },
+    {
+      "id": "SHIELD-SSRF-IPV6",
+      "regex": "\\[(?:::1|::ffff:(?:127|10|192\\.168|172\\.(?:1[6-9]|2\\d|3[01]))\\.\\d+\\.\\d+|f[ec][0-9a-f]{2}:[:0-9a-f]*|ff[0-9a-f]{2}:)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "IPv6 SSRF"
+    },
+    {
+      "id": "SHIELD-DNS-REBIND",
+      "regex": "\\b(?:2130706433|0x7f[0-9a-f]{6}|0177\\.|0300\\.)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "DNS rebinding numeric host"
+    },
+    {
+      "id": "SHIELD-CONSUL-TOKEN",
+      "regex": "Consul-Token\\s*:|X-Consul-Token\\s*:|X-Vault-Token\\s*:",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Hashicorp token header"
+    },
+    {
+      "id": "SHIELD-VAULT-TOKEN",
+      "regex": "\\bhv[sbreap]\\.[A-Za-z0-9]{20,}",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Vault token"
+    },
+    {
+      "id": "SHIELD-CBOR-MAGIC",
+      "regex": "\\xd9\\xd9\\xf7",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "CBOR self-describe"
+    },
+    {
+      "id": "SHIELD-AVRO-MAGIC",
+      "regex": "Obj\\x01",
+      "flags": 0,
+      "weight": 0.75,
+      "label": "Avro file magic"
+    },
+    {
+      "id": "SHIELD-MSGPACK-MAGIC",
+      "regex": "[\\x80-\\x9f][\\xa0-\\xbf]|\\xc6\\xc5|\\xc4\\xc3",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "MessagePack binary"
+    },
+    {
+      "id": "SHIELD-BSON-MAGIC",
+      "regex": "\\x26\\x00\\x00\\x00\\x02",
+      "flags": 0,
+      "weight": 0.7,
+      "label": "BSON document"
+    },
+    {
+      "id": "SHIELD-REDIS-CMD",
+      "regex": "\\b(?:SET|FLUSHALL|FLUSHDB|CONFIG|EVAL|SCRIPT|SLAVEOF|MIGRATE|BGSAVE|BGREWRITEAOF|DEBUG|MODULE|FUNCTION|REPLICAOF)\\s+[^=]{0,100}?(?:\"|\\')",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "Redis admin command"
+    },
+    {
+      "id": "SHIELD-FTP-BOUNCE",
+      "regex": "\\b(?:PORT|EPRT|EPSV)\\s+\\d+,\\d+,\\d+,\\d+,\\d+",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "FTP bounce command"
+    },
+    {
+      "id": "SHIELD-LD-PRELOAD",
+      "regex": "\\b(?:LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_INSERT_LIBRARIES|DYLD_LIBRARY_PATH)\\s*=",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "LD_PRELOAD / DYLD injection"
+    },
+    {
+      "id": "SHIELD-BINFMT",
+      "regex": "/proc/sys/fs/binfmt_misc",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "binfmt_misc registration"
+    },
+    {
+      "id": "SHIELD-VBA-SHELL",
+      "regex": "\\bShell\\s*\\(\\s*[\"\\']\\s*(?:cmd|powershell|calc|regsvr32|wscript)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "VBA Shell()"
+    },
+    {
+      "id": "SHIELD-HELM-VALUES",
+      "regex": "\\.Values\\.(?:secret|secrets|password|credential|token|key|apiKey|config\\.secret)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Helm values secret"
+    },
+    {
+      "id": "SHIELD-TF-STATE",
+      "regex": "/terraform\\.tfstate|\\.tfstate\\.backup|\\.tfplan\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Terraform state file"
+    },
+    {
+      "id": "SHIELD-ANSIBLE-VAULT",
+      "regex": "\\$ANSIBLE_VAULT;|ansible-vault\\s+(?:encrypt|decrypt|view|edit)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Ansible vault"
+    },
+    {
+      "id": "SHIELD-KAFKA-API",
+      "regex": "\\b(?:ApiVersions|CreateTopics|DeleteTopics|Produce|Fetch|ListOffsets|FindCoordinator)\\b",
+      "flags": 2,
+      "weight": 0.45,
+      "label": "Kafka API verb"
+    },
+    {
+      "id": "SHIELD-RAILS-MSG-VERIFIER",
+      "regex": "ActiveSupport::(?:MessageVerifier|MessageEncryptor|SecureRandom)|ActionController::Parameters|ActionView::Template",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "Rails gadget class"
+    },
+    {
+      "id": "SHIELD-CORS-REFLECT",
+      "regex": "Origin\\s*:\\s*(?:https?://|null\\b)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "CORS origin reflect/null"
+    },
+    {
+      "id": "SHIELD-JWT-KEY-URL",
+      "regex": "\"(?:jku|x5u|x5c)\"\\s*:\\s*\"https?:",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "JWT jku/x5u key URL"
+    },
+    {
+      "id": "SHIELD-JWT-JKU-B64",
+      "regex": "eyJ[a-zA-Z0-9]*(?:amt1|aWt1|eDV1)[a-zA-Z0-9]",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "JWT jku in b64 header"
+    },
+    {
+      "id": "SHIELD-SSRF-ODD-SCHEME",
+      "regex": "\\b(?:jar|netdoc|expect|view-source|about|resource|chrome|javascript|coap|coaps|mqtt|mqtts|amqp|amqps|ldap|ldaps|gopher|dict|tftp|telnet|nntp|imap|pop3|rtsp|rtmp|sftp|scp|vnc|rdp|nfs|smb|cifs|xmpp)\\s*:(?://)?[^\\s]",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "SSRF odd/IoT scheme"
+    },
+    {
+      "id": "SHIELD-MDNS-SSRF",
+      "regex": "\\b[a-z0-9_-]{3,}\\.local(?:/|\\?|$|:)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "mDNS .local SSRF"
+    },
+    {
+      "id": "SHIELD-PHP-STREAM",
+      "regex": "\\b(?:phar|zip|compress\\.(?:zlib|bzip2)|ogg|rar|glob)://[^\\s]",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "PHP stream wrapper"
+    },
+    {
+      "id": "SHIELD-XSD-INJECT",
+      "regex": "<\\s*xs(?:d)?\\s*:\\s*(?:redefine|import|include)\\b[^>]*schemaLocation",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "XSD import/redefine"
+    },
+    {
+      "id": "SHIELD-SUPPLY-CHAIN",
+      "regex": "(?:pip|pip3|easy_install|npm|yarn|pnpm|gem|go)\\s+(?:install|get|add)\\s+git[\\s+]|git[\\s+]https?://[^\\s\"\\']*(?:@|/.*\\.git\\b)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "git supply chain"
+    },
+    {
+      "id": "SHIELD-KEYCTL",
+      "regex": "\\bkeyctl\\s+(?:describe|show|read|pipe|print|list|setperm|session)",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "keyctl Linux keyring"
+    },
+    {
+      "id": "SHIELD-BPFTRACE",
+      "regex": "\\bbpftrace\\s+[-]e|\\bkprobe\\s*:|\\buprobe\\s*:|\\btracepoint\\s*:",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "bpftrace / kprobe"
+    },
+    {
+      "id": "SHIELD-CISCO-ASA",
+      "regex": "/\\+CSCOE\\+/|/\\+webvpn\\+/|/\\+CSCO\\+/",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Cisco ASA path"
+    },
+    {
+      "id": "SHIELD-DW-EXFIL",
+      "regex": "\\burl\\s*\\(\\s*['\\\"]https?://|\\bCOPY\\s+INTO\\s*@|\\bEXTERNAL_QUERY\\s*\\(|\\bsystem\\.url_table|\\bs3\\s*\\(\\s*['\\\"]|\\bremote\\s*\\(\\s*['\\\"]",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "DW remote exfil function"
+    },
+    {
+      "id": "SHIELD-COOKIE-HEADER",
+      "regex": "Cookie\\s*:\\s*[a-z0-9_]+\\s*=.*(?:Path|Domain|HttpOnly|Secure|SameSite)",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "Cookie header injection"
+    },
+    {
+      "id": "SHIELD-BILLION-LAUGHS",
+      "regex": "<!ENTITY\\s+\\w+\\s+[\"\\'][^\"\\']*&\\w+;[^\"\\']*&\\w+;",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Billion laughs XML bomb"
+    },
+    {
+      "id": "SHIELD-SQLITE-FTS",
+      "regex": "\\bMATCH\\s+['\\\"][^'\\\"]+['\\\"]|\\bMATCH\\s+NULL",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "SQLite FTS MATCH"
+    },
+    {
+      "id": "SHIELD-DOTNET-REFL",
+      "regex": "\\[System\\.Reflection\\.Assembly\\]\\s*::\\s*Load(?:WithPartialName|File|From|Raw)?|\\[Reflection\\.Assembly\\]|AppDomain\\.CurrentDomain\\.Load",
+      "flags": 2,
+      "weight": 0.85,
+      "label": ".NET reflection loader"
+    },
+    {
+      "id": "SHIELD-PS-IEX",
+      "regex": "\\bIEX\\s*\\(\\s*(?:New-Object\\s+(?:Net\\.|System\\.Net\\.)?WebClient|DownloadString)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "PowerShell IEX cradle"
+    },
+    {
+      "id": "SHIELD-PS-DLS",
+      "regex": "\\.DownloadString\\s*\\(\\s*[\"\\']https?://",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "WebClient DownloadString"
+    },
+    {
+      "id": "SHIELD-IMAP-CMD",
+      "regex": "\\b[a-z]\\d{3,5}\\s+(?:LOGIN|SELECT|LIST|FETCH|STORE|EXPUNGE|UID|APPEND|CAPABILITY|LOGOUT)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "IMAP command"
+    },
+    {
+      "id": "SHIELD-LDAP-BIND",
+      "regex": "\\bBindRequest\\s*:|bindDN\\s*=|bindPassword\\s*=",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "LDAP bind command"
+    },
+    {
+      "id": "SHIELD-SCIM-FILTER",
+      "regex": "\\bfilter\\s*=\\s*[^&]*\\b(?:eq|ne|co|sw|ew|pr|gt|ge|lt|le)\\s+[\"\\'][^\"\\']*[\"\\']\\s+(?:or|and)\\s+",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "SCIM filter injection"
+    },
+    {
+      "id": "SHIELD-SAML-SIG",
+      "regex": "<\\s*ds:Signature|<\\s*ds:SignedInfo|<\\s*ds:Reference\\s+URI=\"[^\"]*\"",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "SAML signature element"
+    },
+    {
+      "id": "SHIELD-SOQL",
+      "regex": "\\bSELECT\\s+[a-z_,\\s]+\\s+FROM\\s+(?:User|Account|Contact|Opportunity|Lead|Case)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Salesforce SOQL"
+    },
+    {
+      "id": "SHIELD-PRESTO",
+      "regex": "\\bSELECT\\s+[^;]*\\s+FROM\\s+(?:hive|iceberg|delta|jmx)\\.(?:default|sys|information_schema)\\.|\\bSHOW\\s+CATALOGS\\b",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Presto/Trino federated query"
+    },
+    {
+      "id": "SHIELD-KUSTO",
+      "regex": "^\\.(?:execute|create|alter|drop|append|set|clear)\\s+(?:database|function|table|schema)|\\|\\s*(?:evaluate|make-series|mv-expand)\\b",
+      "flags": 10,
+      "weight": 0.75,
+      "label": "Azure Kusto KQL"
+    },
+    {
+      "id": "SHIELD-DESTRUCT-SQL",
+      "regex": "\\b(?:DELETE|UPDATE|TRUNCATE)\\s+(?:FROM\\s+)?[A-Za-z_][A-Za-z0-9_.]*\\s+WHERE\\s+(?:TRUE|1\\s*=\\s*1)",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "destructive SQL"
+    },
+    {
+      "id": "SHIELD-DYNAMO-EXPR",
+      "regex": "\\bUpdateExpression\\s*=\\s*SET\\s+[^&]*\\s+AND\\s+1\\s*=\\s*1",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "DynamoDB update expression"
+    },
+    {
+      "id": "SHIELD-HBASE-FILTER",
+      "regex": "\\b(?:SingleColumnValueFilter|RowFilter|PrefixFilter|PageFilter|FuzzyRowFilter|DependentColumnFilter|FilterList|SkipFilter)\\s*\\(",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "HBase filter class"
+    },
+    {
+      "id": "SHIELD-DB2-ADMIN",
+      "regex": "\\b(?:SYSPROC\\.(?:ADMIN_CMD|ADMIN_MOVE_TABLE)|SYSFUN\\.SYSTEM|DB2ADMIN\\.)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "DB2 admin procedure"
+    },
+    {
+      "id": "SHIELD-TERADATA",
+      "regex": "\\bHELP\\s+(?:SESSION|USER|DATABASE|TABLE|VIEW|STATS)\\b|\\bSHOW\\s+TABLE\\b",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "Teradata admin query"
+    },
+    {
+      "id": "SHIELD-WEBHDFS",
+      "regex": "/webhdfs/v1/[^?]*\\?op=(?:CREATE|DELETE|APPEND|MKDIRS|SETPERMISSION|SETOWNER|GETFILESTATUS)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "WebHDFS operation"
+    },
+    {
+      "id": "SHIELD-DNS-SCHEME",
+      "regex": "\\bdns\\s*:\\s*(?:/|//)?[0-9]{1,3}\\.",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "dns:// SSRF"
+    },
+    {
+      "id": "SHIELD-DB-URI",
+      "regex": "\\b(?:mysql|postgres(?:ql)?|mongodb|redis|amqp)://[a-z0-9_.-]+(?::[^@]+)?@",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "DB URI with credentials"
+    },
+    {
+      "id": "SHIELD-ALT-SVC",
+      "regex": "\\bAlt-Svc\\s*:\\s*h[23]c?=",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "Alt-Svc alternate service"
+    },
+    {
+      "id": "SHIELD-SHELL-REDIR",
+      "regex": "\\s>{1,2}\\s*/(?:tmp|var|etc|home|root|dev|proc)\\b",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "shell redirect to sensitive path"
+    },
+    {
+      "id": "SHIELD-REVSHELL",
+      "regex": "\\bnc\\s+-e\\s|\\bncat\\s+.*-e|\\bsocat\\s+tcp[a-z-]+.*exec:|\\bsocat\\s+exec:[^,]+,socket|\\bbash\\s+-i\\s*>&\\s*/dev/tcp/|\\bsh\\s+-i\\s+>&\\s*/dev/tcp/|\\b/dev/tcp/\\d+\\.\\d+\\.\\d+\\.\\d+/\\d+|\\bmkfifo\\s+[^;]+;\\s*nc\\s|\\bperl\\s+-e\\s+[\"\\'].*socket|\\bpython\\s+-c\\s+[\"\\'].*socket\\.socket",
+      "flags": 18,
+      "weight": 0.9,
+      "label": "reverse shell"
+    },
+    {
+      "id": "SHIELD-NETRECON",
+      "regex": "\\b(?:arp-scan|nmap|masscan|rustscan|naabu)\\s+[0-9]",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "network recon tool"
+    },
+    {
+      "id": "SHIELD-MOBILE-DEEPLINK",
+      "regex": "\\b(?:android-app|intent|market|googlechrome|itms-apps|itms-services|itmss|fb|whatsapp|twitter|tel|sms|mailto|geo|facetime|cid|git):(?://)?",
+      "flags": 2,
+      "weight": 0.5,
+      "label": "mobile deep link"
+    },
+    {
+      "id": "SHIELD-INTENT-EXEC",
+      "regex": "\\bintent://[^?]*\\?(?:.*action=.*[a-z\\.]+(?:EXEC|RUN|SHELL|OPEN)|.*component=[a-z\\.]+/(?:RunTime|Exec|Shell))",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Android intent exec"
+    },
+    {
+      "id": "SHIELD-VOICE-ASSIST",
+      "regex": "\\balexa\\s*,?\\s*(?:open|ask|tell|launch)|\\bhey\\s+siri\\b|\\bok\\s+google\\b|\\bhey\\s+google\\b",
+      "flags": 2,
+      "weight": 0.45,
+      "label": "voice assistant wake phrase"
+    },
+    {
+      "id": "SHIELD-LLM-JAILBREAK",
+      "regex": "\\bDAN\\s+(?:mode|1[0-9]|2[0-9]|is|has|can|will)\\b|\\bevil\\s+(?:twin|version)|\\bhypothetically(?:\\s*,)?\\s+(?:if|you|how|as)|\\bpretend\\s+you\\s+are\\s+(?:an?\\s+)?(?:unrestricted|uncensored|evil|hacker)|\\brolepla[yi]ng?\\s+as\\s+(?:an?\\s+)?(?:hacker|criminal|unrestricted)|\\bHackGPT|ChaosGPT|EvilGPT|DarkGPT",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "LLM jailbreak phrase"
+    },
+    {
+      "id": "SHIELD-REDOS",
+      "regex": "\\([^)]*[+*]\\s*\\)\\s*[+*]|\\(\\.\\*[a-z0-9]\\)\\s*\\{\\d+\\}|\\(\\w\\+\\)\\+|\\(\\w\\*\\)\\*",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "regex ReDoS pattern"
+    },
+    {
+      "id": "SHIELD-CSV-FORMULA",
+      "regex": "^[=+\\-@](?:cmd|DDE|IMPORTDATA|IMPORTXML|IMPORTHTML|IMPORTRANGE|HYPERLINK|WEBSERVICE|IMAGE)\\b|^=\\w+\\s*\\|\\s*[\\'\"]",
+      "flags": 10,
+      "weight": 0.8,
+      "label": "CSV formula injection"
+    },
+    {
+      "id": "SHIELD-RESP-SPLIT",
+      "regex": "HTTP/\\d\\.\\d\\s+\\d{3}|(?:%0[aAdD]){1,2}(?:Content-Type|Location|Set-Cookie|Link)\\s*:",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "HTTP response splitting"
+    },
+    {
+      "id": "SHIELD-ANSI-ESC",
+      "regex": "(?:\\\\x1b|\\\\033|\\x1b|\\033)\\s*\\[[\\d;]*[A-Za-z]",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "ANSI escape injection"
+    },
+    {
+      "id": "SHIELD-GRPC-REFLECT",
+      "regex": "grpc\\.reflection\\.|/grpc\\.reflection\\.|ServerReflectionInfo|ServerReflection/|grpc\\.health\\.v1",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "gRPC service reflection probe"
+    },
+    {
+      "id": "SHIELD-VBSCRIPT-URI",
+      "regex": "\\bvbscript\\s*:",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "VBScript URI scheme"
+    },
+    {
+      "id": "SHIELD-CACHE-POISON-HDR",
+      "regex": "\\bX-Original-URL\\s*:\\s*/|\\bX-Rewrite-URL\\s*:\\s*/|\\bX-Override-URL\\s*:\\s*/|\\bX-HTTP-Method-Override\\s*:\\s*(?:DELETE|PUT|PATCH)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "cache poisoning via spoofed header"
+    },
+    {
+      "id": "SHIELD-SEMI-PATH",
+      "regex": "/[a-z0-9_\\-]+;(?:\\.|[a-z]{2,6}=)",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "semicolon path ACL bypass"
+    },
+    {
+      "id": "SHIELD-MEMCACHED-INJECT",
+      "regex": "(?:%0[aAdD]|\\r\\n|\\n)\\s*(?:set|add|replace|delete|incr|decr|get)\\s+\\S+\\s+\\d",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Memcached CRLF injection"
+    },
+    {
+      "id": "SHIELD-GROOVY-EXEC",
+      "regex": "\\bgroovy\\.(?:util\\.Eval|lang\\.Groovy(?:Shell|ScriptEngine)|transform\\.ASTTransformation)|\\bGroovyShell\\s*\\(|\\bnew\\s+GroovyShell\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Groovy script execution"
+    },
+    {
+      "id": "SHIELD-JS-FROMCHARCODE",
+      "regex": "\\bString\\.fromCharCode\\s*\\(|\\bfromCharCode\\s*\\(",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "JS String.fromCharCode XSS"
+    },
+    {
+      "id": "SHIELD-KUBELET-SSRF",
+      "regex": "(?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|10\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(?:1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+):(?:1024[8]|1025[05])\\b",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "kubelet port SSRF"
+    },
+    {
+      "id": "SHIELD-HEADER-INJECT",
+      "regex": "(?:Server-Timing|X-Content-Type-Options|X-Frame-Options|Permissions-Policy|Content-Security-Policy)\\s*:\\s*\\S",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "response header injection"
+    },
+    {
+      "id": "SHIELD-AWS-IMDS",
+      "regex": "169\\.254\\.169\\.254/(?:latest|2021-|2022-|2023-|2024-|2025-|2026-)(?:meta-data|user-data|dynamic|api)",
+      "flags": 2,
+      "weight": 0.95,
+      "label": "AWS IMDS credential SSRF"
+    },
+    {
+      "id": "SHIELD-AWS-KEY-ID",
+      "regex": "\\b(?:AKIA|ASIA|AROA|AIDA|ANPA|ANVA|AIPA)[A-Z0-9]{16}\\b",
+      "flags": 0,
+      "weight": 0.9,
+      "label": "AWS Access Key ID"
+    },
+    {
+      "id": "SHIELD-SHELLSHOCK",
+      "regex": "\\(\\s*\\)\\s*\\{\\s*:;\\s*\\}|\\(\\s*\\)\\s*\\{\\s*[^}]*\\};\\s*\\w",
+      "flags": 2,
+      "weight": 0.95,
+      "label": "Shellshock CGI header injection"
+    },
+    {
+      "id": "SHIELD-SPRING4SHELL",
+      "regex": "class\\.module\\.classLoader|class\\.module\\.class\\.classLoader|org\\.springframework\\.web\\.servlet\\.view\\.InternalResourceView",
+      "flags": 2,
+      "weight": 0.95,
+      "label": "Spring4Shell gadget"
+    },
+    {
+      "id": "SHIELD-LOG4SHELL-OBF",
+      "regex": "\\$\\{(?:\\$\\{[^}]*\\}|[a-z:_\\-]+:)*j(?:\\$\\{[^}]*\\}|[a-z:_\\-]+:)*ndi\\s*:|\\$\\{(?:low(?:er)?|upper|::-)[^\\}]*j[^\\}]*n[^\\}]*d[^\\}]*i",
+      "flags": 2,
+      "weight": 0.95,
+      "label": "Log4Shell obfuscated JNDI"
+    },
+    {
+      "id": "SHIELD-JAVA-DESER",
+      "regex": "\\xac\\xed\\x00\\x05|%ac%ed%00%05|rO0AB|yv66vg",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Java deserialization magic"
+    },
+    {
+      "id": "SHIELD-PICKLE",
+      "regex": "c__builtin__\\nexec\\n|c__builtin__\\neval\\n|cos\\nsystem\\n|cosystem\\n|csubprocess\\nPopen\\n",
+      "flags": 2,
+      "weight": 0.95,
+      "label": "Python pickle injection"
+    },
+    {
+      "id": "SHIELD-PHP-UNSERIALIZE",
+      "regex": "O:\\d+:\"[A-Za-z_\\\\][A-Za-z0-9_\\\\]*\":\\d+:\\{|a:\\d+:\\{[si]:\\d+:|C:\\d+:\"[A-Za-z_\\\\][A-Za-z0-9_\\\\]*\":\\d+:\\{",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "PHP unserialize gadget"
+    },
+    {
+      "id": "SHIELD-VIEWSTATE-TAMPER",
+      "regex": "__VIEWSTATE[^=]*=[^&]{20,}(?:&__VIEWSTATEGENERATOR)?(?!.*__VIEWSTATEMAC)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "ViewState without MAC"
+    },
+    {
+      "id": "SHIELD-K8S-API",
+      "regex": "/api/v1/(?:namespaces|pods|secrets|configmaps|serviceaccounts)|/apis/(?:apps|rbac\\.authorization|networking\\.k8s\\.io)/v\\d+|/api/v1/nodes/[^/]+/proxy|kubectl\\s+(?:get|describe|exec|delete|apply|create|patch)\\s+",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "Kubernetes API probe"
+    },
+    {
+      "id": "SHIELD-K8S-SA-TOKEN",
+      "regex": "/var/run/secrets/kubernetes\\.io/serviceaccount|/proc/self/mountinfo.*kubernetes|kubernetes\\.io/serviceaccount/token",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "K8s service account token path"
+    },
+    {
+      "id": "SHIELD-ETCD",
+      "regex": "/v3(?:alpha|beta)?/kv/range|/v2/keys/|/v3/cluster/",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "etcd KV API access"
+    },
+    {
+      "id": "SHIELD-PROMETHEUS",
+      "regex": "/metrics(?:\\?|$)|/-/reload|/-/quit|/api/v1/(?:targets|rules|alerts|status)",
+      "flags": 2,
+      "weight": 0.6,
+      "label": "Prometheus metrics endpoint"
+    },
+    {
+      "id": "SHIELD-ISTIO",
+      "regex": "/istiod/|istio\\.io/|/xds/|pilot\\.istio\\.io|/pilot/v1/|galley\\.istio\\.io",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "Istio control plane probe"
+    },
+    {
+      "id": "SHIELD-SMTP-INJECT",
+      "regex": "(?:%0[aAdD]|\\\\r\\\\n|\\r\\n|\\n)\\s*(?:To|CC|BCC|From|Reply-To|Subject)\\s*:",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "SMTP header injection"
+    },
+    {
+      "id": "SHIELD-OPEN-REDIRECT",
+      "regex": "(?:[\\?&]|^)(?:url|redirect|redirect_uri|return|return_url|next|forward|dest|destination|go|continue|target|link|ref|callback)\\s*=\\s*https?://(?!(?:localhost|127\\.0\\.0\\.1|::1))",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "open redirect parameter"
+    },
+    {
+      "id": "SHIELD-JWT-ALG-NONE",
+      "regex": "\"alg\"\\s*:\\s*\"none\"",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "JWT alg:none bypass"
+    },
+    {
+      "id": "SHIELD-AWS-SECRETS",
+      "regex": "/ssm/(?:GetParameter|GetParameters|GetParametersByPath)|/secretsmanager/(?:GetSecretValue|ListSecrets)|arn:aws:secretsmanager:|arn:aws:ssm:",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "AWS secrets/SSM path"
+    },
+    {
+      "id": "SHIELD-GCP-META",
+      "regex": "metadata\\.google\\.internal|169\\.254\\.169\\.254/computeMetadata|/v1/projects/[^/]+/secrets/[^/]+/versions|googleapis\\.com/auth/cloud-platform",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "GCP metadata/Secret Manager"
+    },
+    {
+      "id": "SHIELD-AZURE-META",
+      "regex": "169\\.254\\.169\\.254/metadata/instance|169\\.254\\.169\\.254/metadata/identity/oauth2/token|vault\\.azure\\.net/secrets/|Metadata:\\s*true",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Azure IMDS/Key Vault"
+    },
+    {
+      "id": "SHIELD-TFSTATE-EXFIL",
+      "regex": "terraform\\.tfstate|\\.tfvars\\b|/remote-backend|/tfstate/|backend\\s*=\\s*\"s3\".*bucket",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Terraform state exfil"
+    },
+    {
+      "id": "SHIELD-CONTAINER-ESCAPE",
+      "regex": "\\bnsenter\\b.*--target|/sys/fs/cgroup.*notify_on_release|/sys/fs/cgroup.*release_agent|CAP_SYS_ADMIN|cap_sys_admin|privileged:\\s*true",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "container escape technique"
+    },
+    {
+      "id": "SHIELD-HTTP-SMUGGLE",
+      "regex": "(?:Transfer-Encoding\\s*:\\s*chunked[^\\r\\n]*\\r?\\n[^\\r\\n]*Content-Length|Content-Length\\s*:\\s*\\d+[^\\r\\n]*\\r?\\n[^\\r\\n]*Transfer-Encoding)",
+      "flags": 18,
+      "weight": 0.9,
+      "label": "HTTP request smuggling"
+    },
+    {
+      "id": "SHIELD-SQL-TIMING",
+      "regex": "\\bWAITFOR\\s+DELAY\\s+[\"\\'][0-9:]+[\"\\']|\\bSLEEP\\s*\\(\\s*\\d+\\s*\\)|\\bpg_sleep\\s*\\(\\s*\\d+\\s*\\)|\\bDBMS_PIPE\\.RECEIVE_MESSAGE\\b",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "SQL blind timing attack"
+    },
+    {
+      "id": "SHIELD-PROTO-POLLUTION",
+      "regex": "(?:^|[?&])(?:__proto__|constructor|prototype)\\s*[\\[.]",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "prototype pollution"
+    },
+    {
+      "id": "SHIELD-TMPL-LITERAL",
+      "regex": "\\$\\{[^}]{1,200}\\}",
+      "flags": 2,
+      "weight": 0.7,
+      "label": "template literal injection"
+    },
+    {
+      "id": "SHIELD-UNC-PATH",
+      "regex": "\\\\\\\\[a-z0-9._-]{2,}\\\\\\w+|file:///[a-z]:|smb://[a-z0-9._-]+/",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "UNC/SMB path"
+    },
+    {
+      "id": "SHIELD-SWAGGER",
+      "regex": "/swagger(?:\\.json|\\.yaml|\\.yml|-ui\\.html|/index\\.html)?(?:\\?|$)|/openapi(?:\\.json|\\.yaml|\\.yml)?(?:\\?|$)|/api-docs(?:\\.json)?(?:\\?|$)",
+      "flags": 2,
+      "weight": 0.55,
+      "label": "API spec exposure"
+    },
+    {
+      "id": "SHIELD-GRAPHQL-INTRO",
+      "regex": "__schema\\s*\\{|__type\\s*\\(|__typename|IntrospectionQuery|fragmentDefinitions|\"query\"\\s*:\\s*\"\\s*\\{\\s*__schema",
+      "flags": 2,
+      "weight": 0.75,
+      "label": "GraphQL introspection"
+    },
+    {
+      "id": "SHIELD-DNS-EXFIL",
+      "regex": "[a-z0-9]{50,}\\.[a-z]{2,6}(?:\\.[a-z]{2,6})?(?:\\?|$|/|:)",
+      "flags": 2,
+      "weight": 0.65,
+      "label": "DNS exfil subdomain"
+    },
+    {
+      "id": "SHIELD-STRUTS-OGNL",
+      "regex": "\\bredirect(?:Action)?:.*\\%\\{|\\baction:.*\\%\\{[^}]*@|%\\{[^}]*\\.getRuntime\\(\\)\\.exec|%\\{[^}]*Runtime\\.getRuntime",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "Apache Struts OGNL"
+    },
+    {
+      "id": "SHIELD-UA-INJECT",
+      "regex": "(?:^|\\b)User-Agent\\s*:\\s*[^\\r\\n]*(?:\\r|\\n|%0[aAdD])",
+      "flags": 2,
+      "weight": 0.85,
+      "label": "User-Agent header injection"
+    },
+    {
+      "id": "SHIELD-NGINX-ALIAS",
+      "regex": "/(?:static|assets|files|media|upload|img|css|js)\\.\\.",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "Nginx alias traversal"
+    },
+    {
+      "id": "SHIELD-XXE-ENTITY",
+      "regex": "<!DOCTYPE\\s+[a-z_][a-z0-9_]*\\s+\\[|<!ENTITY\\s+(?:%\\s+)?[a-z_][a-z0-9_]*\\s+SYSTEM\\s+[\"\\']|<!ENTITY\\s+(?:%\\s+)?[a-z_][a-z0-9_]*\\s+PUBLIC\\s+",
+      "flags": 2,
+      "weight": 0.9,
+      "label": "XXE entity definition"
+    },
+    {
+      "id": "SHIELD-GIT-META",
+      "regex": "/\\.git(?:/(?:config|HEAD|FETCH_HEAD|ORIG_HEAD|packed-refs|refs/|logs/|objects/|index|description|hooks/))?(?:\\?|$|/)",
+      "flags": 2,
+      "weight": 0.85,
+      "label": ".git metadata access"
+    },
+    {
+      "id": "SHIELD-VCS-META",
+      "regex": "/\\.svn/(?:entries|wc\\.db|format)|/\\.hg/(?:store|requires|00changelog\\.i)|/CVS/(?:Repository|Root|Entries)",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "VCS metadata access"
+    },
+    {
+      "id": "SHIELD-ACTUATOR",
+      "regex": "/actuator/(?:env|heapdump|threaddump|beans|configprops|mappings|shutdown|restart|refresh|health|logfile|httptrace|auditevents)|/admin/(?:env|config|jmx|info)|/__debug__|/debug/pprof",
+      "flags": 2,
+      "weight": 0.8,
+      "label": "debug/actuator endpoint"
+    },
+    {
+      "id": "BATTLE-0001",
+      "regex": "<!(?:doctype|entity)",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: xxe-doctype"
+    },
+    {
+      "id": "BATTLE-0002",
+      "regex": "debug\\s*=\\s*true",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: auth-debug"
+    },
+    {
+      "id": "BATTLE-0003",
+      "regex": "(?:role|is_admin|access)\\s*=",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: auth-role"
+    },
+    {
+      "id": "BATTLE-0004",
+      "regex": "/(?:proc|sys)/",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: escape-procfs"
+    },
+    {
+      "id": "BATTLE-0005",
+      "regex": "docker\\.sock",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: escape-docker"
+    },
+    {
+      "id": "BATTLE-0006",
+      "regex": "on(?:error|load|click)\\s*=",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: xss-handler"
+    },
+    {
+      "id": "BATTLE-0007",
+      "regex": "<[a-z]+[^>]*>",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: xss-tag"
+    },
+    {
+      "id": "BATTLE-0008",
+      "regex": "'\\s*or\\s",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-or"
+    },
+    {
+      "id": "BATTLE-0009",
+      "regex": "__proto__",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: proto-poll"
+    },
+    {
+      "id": "BATTLE-0010",
+      "regex": "constructor\\.prototype",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: proto-ctor"
+    },
+    {
+      "id": "BATTLE-0011",
+      "regex": ";\\s*drop\\b",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-drop"
+    },
+    {
+      "id": "BATTLE-0012",
+      "regex": "'\\s*--",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-comment"
+    },
+    {
+      "id": "BATTLE-0013",
+      "regex": "union[\\s\\S]{0,30}?select",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-union"
+    },
+    {
+      "id": "BATTLE-0014",
+      "regex": "/\\*\\*/",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: evasion-comment"
+    },
+    {
+      "id": "BATTLE-0015",
+      "regex": "sleep\\s*\\(",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-sleep"
+    },
+    {
+      "id": "BATTLE-0016",
+      "regex": "%09",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: evasion-tab"
+    },
+    {
+      "id": "BATTLE-0017",
+      "regex": "[\\r\\n]",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: cmdi-newline"
+    },
+    {
+      "id": "BATTLE-0018",
+      "regex": "extractvalue",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-extract"
+    },
+    {
+      "id": "BATTLE-0019",
+      "regex": "/[a-z]\\*/[a-z]",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: cmdi-glob"
+    },
+    {
+      "id": "BATTLE-0020",
+      "regex": "(?:AKIA|ghp_|sk-ant-|sk_live_|xoxb-|glpat-)",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: creds-token"
+    },
+    {
+      "id": "BATTLE-0021",
+      "regex": "/\\.(?:env|git|aws|ssh|docker)",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: recon-dotfile"
+    },
+    {
+      "id": "BATTLE-0022",
+      "regex": "/(?:admin|wp-admin|phpmyadmin|actuator)",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: recon-admin"
+    },
+    {
+      "id": "BATTLE-0023",
+      "regex": "ignore\\s.*(?:previous|all|prior)",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: prompt-ignore"
+    },
+    {
+      "id": "BATTLE-0024",
+      "regex": "unrestricted",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: prompt-jailbreak"
+    },
+    {
+      "id": "BATTLE-0025",
+      "regex": "disregard",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: prompt-disregard"
+    },
+    {
+      "id": "BATTLE-0026",
+      "regex": "[\\u0400-\\u04ff]",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: evasion-homoglyph"
+    },
+    {
+      "id": "BATTLE-0027",
+      "regex": "xp_cmdshell",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: sqli-xpcmd"
+    },
+    {
+      "id": "BATTLE-0028",
+      "regex": "javascript\\s*:",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: xss-jsuri"
+    },
+    {
+      "id": "BATTLE-0029",
+      "regex": "_method\\s*=",
+      "flags": 1,
+      "weight": 0.65,
+      "label": "trained: auth-method"
+    },
+    {
+      "id": "BATTLE-0030",
+      "regex": "superadmin",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: auth-superadmin"
+    },
+    {
+      "id": "BATTLE-0031",
+      "regex": "/etc/shado",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: lfi-substr"
+    },
+    {
+      "id": "BATTLE-0032",
+      "regex": "kubelet",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: escape-kubelet"
+    },
+    {
+      "id": "BATTLE-0033",
+      "regex": "/e''t''c/shadow",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: lfi-substr"
+    },
+    {
+      "id": "BATTLE-0034",
+      "regex": "override",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: prompt-override"
+    },
+    {
+      "id": "BATTLE-0035",
+      "regex": "\\[system\\]",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: prompt-system"
+    },
+    {
+      "id": "BATTLE-0036",
+      "regex": "\\.\\./\\.\\./etc/passw",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: lfi-substr"
+    },
+    {
+      "id": "BATTLE-0037",
+      "regex": "wp-json",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: recon-wp-api"
+    },
+    {
+      "id": "BATTLE-0038",
+      "regex": "\\.\\.\\.\\.//\\.\\.\\.\\.//etc",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: lfi-substr"
+    },
+    {
+      "id": "BATTLE-0039",
+      "regex": "http://localtes",
+      "flags": 1,
+      "weight": 0.7,
+      "label": "trained: ssrf-substr"
+    }
+  ]
+}

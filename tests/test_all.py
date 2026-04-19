@@ -6,8 +6,11 @@ Run with: python3 tests/test_all.py
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import time
+import tempfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -212,6 +215,91 @@ def run_tests():
     from tools.red.advanced_exploits import ALL_ADVANCED_EXPLOITS, SSTI_PAYLOADS
     test(f"Advanced exploits ({len(ALL_ADVANCED_EXPLOITS)} fns, {len(SSTI_PAYLOADS)} SSTI)",
          len(ALL_ADVANCED_EXPLOITS) >= 8)
+
+    # Header handling regressions
+    from engine.specialists import BlueTeam
+    saved_expected_hosts = os.environ.pop("NEMESIS_EXPECTED_HOSTS", None)
+    blue = BlueTeam()
+    host_blocked, _, _, _ = blue.evaluate("/api/status", {"Host": "example.com"})
+    test("Normal Host header allowed", not host_blocked)
+
+    os.environ["NEMESIS_EXPECTED_HOSTS"] = "localhost,127.0.0.1,localhost:9100,nemesis"
+    blue_ctx = BlueTeam()
+    host_poison_blocked, _, _, _ = blue_ctx.evaluate("/api/status", {"Host": "evil.com"})
+    test("Host poisoning blocked with expected-host context", host_poison_blocked)
+    if saved_expected_hosts is None:
+        os.environ.pop("NEMESIS_EXPECTED_HOSTS", None)
+    else:
+        os.environ["NEMESIS_EXPECTED_HOSTS"] = saved_expected_hosts
+
+    before_xss_fp = blue.specialists["xss"].false_pos
+    before_xss_tn = blue.specialists["xss"].true_neg
+    blue.learn("/api/render?q=' UNION SELECT 1,2,3--", {}, True, "sqli")
+    test("Non-target specialists not trained as false positives",
+         blue.specialists["xss"].false_pos == before_xss_fp and
+         blue.specialists["xss"].true_neg == before_xss_tn + 1)
+
+    jwt_hs256 = "/admin?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.sig"
+    jwt_none = "/admin?token=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxIn0."
+    hs256_blocked, _, _, _ = blue.evaluate(jwt_hs256)
+    none_blocked, _, _, _ = blue.evaluate(jwt_none)
+    test("Signed JWT not treated as alg=none", not hs256_blocked)
+    test("alg=none JWT still blocked", none_blocked)
+
+    from engine.nemesis_detection import NemesisDetector
+    detector = NemesisDetector()
+    uppercase = detector.score("/api/status", headers={"X-Forwarded-For": "127.0.0.1"})
+    lowercase = detector.score("/api/status", headers={"x-forwarded-for": "127.0.0.1"})
+    test("Header scoring handles lowercase headers",
+         uppercase["blocked"] == lowercase["blocked"] and uppercase["score"] == lowercase["score"])
+
+    from engine.countermeasures import CountermeasureEngine
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        config_path = tmp / "countermeasure_targets.json"
+        config_path.write_text(json.dumps({
+            "enabled": True,
+            "dry_run": True,
+            "evidence_dir": str(tmp / "evidence"),
+            "targets": {
+                "ALPHA": {
+                    "docker": {
+                        "container": "ares-red",
+                        "disconnect_network": "project_default",
+                        "pause": True
+                    },
+                    "aws": {
+                        "instance_id": "i-0123456789abcdef0",
+                        "region": "us-east-1",
+                        "quarantine_security_group": "sg-0123456789abcdef0"
+                    }
+                }
+            }
+        }))
+        cm = CountermeasureEngine(config_path=config_path)
+        report = cm.apply("ALPHA", reason="unit-test", confidence=0.99)
+        backends = {action["backend"] for action in report["actions"]}
+        test("Countermeasure engine dry-run plans Docker+AWS actions",
+             report["authorized"] and report["ok"] and backends == {"docker", "aws"})
+
+        autotune_out = tmp / "autotune"
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "scripts/autotune_nemesis.py",
+                "--cycles", "1",
+                "--epochs", "1",
+                "--skip-battle",
+                "--output-dir", str(autotune_out),
+                "--target-train-det-rate", "0",
+                "--target-fp-rate", "100",
+            ],
+            cwd=os.getcwd(),
+            capture_output=True,
+            text=True,
+        )
+        test("Autotune smoke run exits cleanly",
+             proc.returncode == 0 and (autotune_out / "autotune_latest.json").exists())
 
     # Go tools
     test("Go port scanner", os.path.exists("tools/go/portscan_bin"))
