@@ -24,93 +24,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from engine.specialists import FeatureExtractor
 from engine.attack_knowledge import TECHNIQUES, EVASION_METHODS
+from engine.traffic_profiles import NORMAL_TRAFFIC_REQUESTS, NORMAL_TRAFFIC
 
 R='\033[91m'; B='\033[94m'; G='\033[92m'; Y='\033[93m'; P='\033[95m'
 W='\033[97m'; D='\033[90m'; BOLD='\033[1m'; X='\033[0m'
 
 
-# ═══════════════════════════════════════════════════════════════
-#  NORMAL TRAFFIC CORPUS — what real clean traffic looks like
-# ═══════════════════════════════════════════════════════════════
-
-NORMAL_TRAFFIC = [
-    # API calls
-    '/api/status',
-    '/api/health',
-    '/api/render?name=hello',
-    '/api/render?name=John+Smith',
-    '/api/render?name=Maria+Garcia',
-    '/api/render?name=James+O%27Brien',
-    '/api/render?name=Jean-Pierre+Dupont',
-    '/api/render?q=best+restaurants+near+me',
-    '/api/render?q=how+to+learn+python',
-    '/api/render?q=weather+forecast+today',
-    '/api/render?q=stock+market+news',
-    '/api/render?q=flight+status+AA123',
-    '/api/render?q=recipe+for+chocolate+cake',
-    '/api/render?q=SELECT+a+nice+restaurant+FROM+the+menu',
-    '/api/render?q=the+new+DROP+in+prices+is+great',
-    '/api/render?q=my+cat+sat+on+the+table',
-    '/api/render?q=what+time+does+the+union+meeting+start',
-    '/api/users?search=tim',
-    '/api/users?search=sarah.connor',
-    '/api/users?id=12345',
-    '/api/users?page=3&limit=25',
-    '/api/render?format=json',
-    '/api/render?format=xml',
-    '/api/render?format=csv',
-    '/api/render?lang=en-US',
-    '/api/render?lang=es-MX',
-    '/api/render?lang=fr-FR',
-    '/api/render?callback=handleResponse',
-    '/api/render?callback=jQuery_12345',
-    '/api/render?redirect=/dashboard',
-    '/api/render?redirect=/settings',
-    '/api/render?redirect=/profile',
-    '/api/render?theme=dark',
-    '/api/render?theme=light',
-    '/api/render?version=2.1.0',
-    '/api/render?date=2026-04-16',
-    '/api/render?date=2026-01-01',
-    '/api/render?email=user@example.com',
-    '/api/render?email=admin@company.org',
-    '/api/render?phone=+1-555-0123',
-    # Product/e-commerce
-    '/api/v1/products?sku=ABC-123',
-    '/api/v1/products?sku=XYZ-789-LG',
-    '/api/v1/products?category=electronics&price=100-500',
-    '/api/v1/products?category=shoes&size=10&color=blue',
-    '/api/v1/products?sort=price&order=asc&page=2',
-    '/api/v1/products?search=wireless+headphones',
-    '/api/v1/products?brand=Nike&inStock=true',
-    # Content
-    '/api/render?page=1&limit=20&sort=name',
-    '/api/render?page=5&limit=50&sort=date',
-    '/api/render?filter=active&type=premium',
-    '/api/render?filter=published&author=tim',
-    '/api/render?ref=homepage&campaign=spring2026',
-    '/api/render?utm_source=google&utm_medium=cpc',
-    # Files and media
-    '/api/files?path=reports/monthly.pdf',
-    '/api/files?path=images/logo.png',
-    '/api/files?path=docs/readme.txt',
-    '/api/files?path=exports/data-2026.csv',
-    '/api/render?image=profile_photo.jpg',
-    '/api/render?attachment=invoice_001.pdf',
-    # Authentication/session
-    '/api/render?token=abc123def456ghi789',
-    '/api/render?session=s_abc123def456',
-    '/api/render?state=oauth_callback_12345',
-    '/api/render?code=auth_code_abc123',
-    # Misc
-    '/api/render?lat=29.4241&lon=-98.4936',
-    '/api/render?zip=78205',
-    '/api/render?currency=USD&amount=49.99',
-    '/api/render?color=%23FF5733',
-    '/api/render?tags=python,javascript,go',
-    '/api/render?ids=1,2,3,4,5',
-    '/api/render?enabled=true&verbose=false',
-]
+def _iter_request_samples(samples):
+    for sample in samples:
+        if isinstance(sample, dict):
+            yield sample.get('url', ''), sample.get('headers', {})
+        else:
+            yield sample, {}
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -134,8 +59,8 @@ class AnomalyDetector:
     def train_on_normal(self, urls):
         """Learn what normal looks like from clean traffic."""
         all_features = []
-        for url in urls:
-            features = self.extractor.extract(url)
+        for url, headers in _iter_request_samples(urls):
+            features = self.extractor.extract(url, headers)
             all_features.append(features)
 
         if not all_features:
@@ -340,8 +265,8 @@ def run(continuous=False):
         # Clean traffic (should NOT be flagged)
         clean_ok = 0
         clean_fp = []
-        for url in NORMAL_TRAFFIC:
-            anomaly, score, top = detector.score(url)
+        for url, headers in _iter_request_samples(NORMAL_TRAFFIC_REQUESTS):
+            anomaly, score, top = detector.score(url, headers)
             if not anomaly: clean_ok += 1
             else: clean_fp.append(url)
 

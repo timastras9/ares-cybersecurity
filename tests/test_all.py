@@ -301,6 +301,10 @@ def run_tests():
         test("Autotune smoke run exits cleanly",
              proc.returncode == 0 and (autotune_out / "autotune_latest.json").exists())
 
+    from engine.traffic_profiles import NORMAL_TRAFFIC_REQUESTS, profile_names
+    test("Realistic traffic corpus expanded",
+         len(NORMAL_TRAFFIC_REQUESTS) >= 180 and len(profile_names()) >= 8)
+
     # Go tools
     test("Go port scanner", os.path.exists("tools/go/portscan_bin"))
     test("Go web fuzzer", os.path.exists("tools/go/webfuzz_bin"))

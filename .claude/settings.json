@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(aws ec2 describe-*)",
+      "Bash(aws ec2 wait *)",
+      "Bash(aws sts get-caller-identity)",
+      "Bash(aws s3 ls *)",
+      "Bash(aws s3 cp * --dryrun)"
+    ]
+  }
+}

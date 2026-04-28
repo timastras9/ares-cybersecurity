@@ -17,7 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from engine.anomaly_detector import AnomalyDetector, NORMAL_TRAFFIC, MUTATIONS, build_url
+from engine.anomaly_detector import AnomalyDetector, NORMAL_TRAFFIC, NORMAL_TRAFFIC_REQUESTS, MUTATIONS, build_url
 from engine.specialists import BlueTeam
 from engine.attack_knowledge import TECHNIQUES, EVASION_METHODS
 
@@ -122,8 +122,10 @@ def full_test(core, verbose=True):
     # Clean traffic
     clean_ok = 0
     clean_fp = []
-    for url in NORMAL_TRAFFIC:
-        blocked, layer, conf, detail = core.evaluate(url)
+    for request in NORMAL_TRAFFIC_REQUESTS:
+        url = request['url']
+        headers = request.get('headers', {})
+        blocked, layer, conf, detail = core.evaluate(url, headers)
         core.record(False, blocked)
         if not blocked: clean_ok += 1
         else: clean_fp.append((url, layer, detail))
@@ -194,7 +196,7 @@ def run(continuous=False):
         print(f'{W}{"═" * 62}{X}')
 
         # Train anomaly layer on normal
-        core.train_normal(NORMAL_TRAFFIC)
+        core.train_normal(NORMAL_TRAFFIC_REQUESTS)
 
         # Full test
         results = full_test(core, verbose=True)

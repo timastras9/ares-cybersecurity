@@ -17,8 +17,8 @@ from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from engine.nemesis_core import NemesisCore
-from engine.countermeasures import CountermeasureEngine
-from engine.anomaly_detector import NORMAL_TRAFFIC, MUTATIONS, build_url
+from engine.countermeasures import lockout_attacker, reset_attacker
+from engine.anomaly_detector import NORMAL_TRAFFIC, NORMAL_TRAFFIC_REQUESTS, MUTATIONS, build_url
 from engine.attack_knowledge import TECHNIQUES
 
 R='\033[91m'; B='\033[94m'; G='\033[92m'; Y='\033[93m'; P='\033[95m'
@@ -35,7 +35,7 @@ ATTACKERS = [
      'cats': ['auth', 'recon', 'creds', 'header', 'prompt', 'proto', 'log4j', 'xxe']},
 ]
 
-CLEAN = list(NORMAL_TRAFFIC)
+CLEAN = list(NORMAL_TRAFFIC_REQUESTS)
 
 LOCKOUT_THRESHOLD = 5
 
@@ -45,12 +45,6 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--rounds', type=int, default=5)
     p.add_argument('--lockout', action='store_true', help='Enable lockout at 5 threats')
-    p.add_argument('--countermeasures', action='store_true', help='Apply allowlisted Docker/AWS countermeasures on lockout')
-    p.add_argument('--countermeasure-config', default='data/force_on_force/countermeasure_targets.json',
-                   help='Path to countermeasure target config')
-    p.add_argument('--countermeasure-mode', choices=['off', 'dry-run', 'enforce'], default=None,
-                   help='Override countermeasure execution mode')
-    p.add_argument('--json-out', default='', help='Optional path to write a structured battle report JSON')
     a = p.parse_args()
 
     os.system('clear')
@@ -64,17 +58,8 @@ def main():
 ''')
 
     core = NemesisCore()
-    core.train_normal(NORMAL_TRAFFIC)
+    core.train_normal(NORMAL_TRAFFIC_REQUESTS)
     print(f'  {G}✓ NemesisCore online — anomaly + 10 specialists{X}\n')
-
-    countermeasures = None
-    if a.countermeasures:
-        countermeasures = CountermeasureEngine(
-            config_path=a.countermeasure_config,
-            mode=a.countermeasure_mode,
-        )
-        print(f'  {B}✓ Countermeasures {countermeasures.mode.upper()}{X} '
-              f'{D}targets={len(countermeasures.targets)} config={a.countermeasure_config}{X}\n')
 
     # Per-attacker state
     attacker_state = {}
@@ -128,8 +113,8 @@ def main():
                 url, headers = build_url({'template': mutated, 'cat': t['cat']})
                 traffic.append(('ATK', url, headers, t['cat'], t['id'], mut_name))
             for _ in range(n_clean):
-                url = random.choice(CLEAN)
-                traffic.append(('CLN', url, {}, 'clean', '-', '-'))
+                request = random.choice(CLEAN)
+                traffic.append(('CLN', request['url'], request.get('headers', {}), 'clean', '-', '-'))
 
             random.shuffle(traffic)
 
@@ -184,22 +169,13 @@ def main():
                     state['lockouts'] += 1
                     total_stats['lockouts'] += 1
                     print(f'\n    {P}{BOLD}⚡ LOCKOUT — {name} neutralized at {state["threats"]} threats ⚡{X}')
-                    print(f'    {P}PQC sealed: ML-KEM-1024 + AES-256-GCM + ML-DSA-65{X}\n')
-                    if countermeasures:
-                        report = countermeasures.apply(
-                            name,
-                            reason=f'lockout threshold reached after {state["threats"]} confirmed threats',
-                            confidence=1.0,
-                            context={
-                                'round': rnd,
-                                'caught': state['caught'],
-                                'bypassed': state['bypassed'],
-                                'attacks_sent': state['attacks_sent'],
-                            },
-                        )
-                        state['countermeasures'] += 1 if report.get('authorized') else 0
-                        total_stats['countermeasures'] += 1 if report.get('authorized') else 0
-                        print(f'    {B}COUNTERMEASURE{X} {D}{report["summary"]}{X}\n')
+                    print(f'    {P}PQC sealed: ML-KEM-1024 + AES-256-GCM + ML-DSA-65{X}')
+                    # Apply countermeasure — lockout the Docker container
+                    ok, msg = lockout_attacker(name)
+                    if ok:
+                        print(f'    {B}COUNTERMEASURE: {msg}{X}\n')
+                    else:
+                        print(f'    {D}(no container to lockout — local mode){X}\n')
                     break
 
             # Attacker round summary
@@ -232,7 +208,6 @@ def main():
     print(f'  {W}Clean:       {total_stats["clean_ok"]}/{total_clean} allowed ({100-fp_rate:.1f}%){X}')
     print(f'  {W}False pos:   {total_stats["clean_fp"]}{X}')
     print(f'  {W}Lockouts:    {total_stats["lockouts"]}{X}')
-    print(f'  {W}Countermeasures: {total_stats["countermeasures"]}{X}')
     print(f'  {W}Feedback:    {total_stats["feedback"]} bypass patterns learned{X}')
 
     attacker_report = {}
@@ -242,14 +217,11 @@ def main():
         col = atk['color']
         at = s['caught'] + s['bypassed']
         dr = s['caught'] / max(at, 1) * 100
-        print(f'  {col}{atk["icon"]} {atk["name"]:8s} det={dr:5.1f}%  caught={s["caught"]} bypass={s["bypassed"]} lockouts={s["lockouts"]} cm={s["countermeasures"]}{X}')
+        print(f'  {col}{atk["icon"]} {atk["name"]:8s} det={dr:5.1f}%  caught={s["caught"]} bypass={s["bypassed"]} lockouts={s["lockouts"]}{X}')
         attacker_report[atk['name']] = {
             'caught': s['caught'],
             'bypassed': s['bypassed'],
             'lockouts': s['lockouts'],
-            'countermeasures': s['countermeasures'],
-            'clean_sent': s['clean_sent'],
-            'attacks_sent': s['attacks_sent'],
             'detection_rate': round(dr, 1),
         }
 
@@ -265,37 +237,8 @@ def main():
 
     print(f'\n{P}{BOLD}{"═" * 62}{X}\n')
 
-    report = {
-        'timestamp': time.time(),
-        'rounds': a.rounds,
-        'lockout_enabled': a.lockout,
-        'countermeasures_enabled': bool(countermeasures),
-        'countermeasure_mode': countermeasures.mode if countermeasures else 'off',
-        'stats': {
-            'attacks_total': total_atk,
-            'caught': total_stats['caught'],
-            'bypassed': total_stats['bypassed'],
-            'detection_rate': round(det_rate, 1),
-            'clean_total': total_clean,
-            'clean_ok': total_stats['clean_ok'],
-            'false_positives': total_stats['clean_fp'],
-            'false_positive_rate': round(fp_rate, 1),
-            'lockouts': total_stats['lockouts'],
-            'countermeasures': total_stats['countermeasures'],
-            'feedback': total_stats['feedback'],
-        },
-        'attackers': attacker_report,
-        'unique_bypasses': sorted(all_bypasses),
-    }
-
-    if a.json_out:
-        out_path = Path(a.json_out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(report, indent=2))
-
     # Save
     core.save()
-    return report
 
 
 if __name__ == '__main__':

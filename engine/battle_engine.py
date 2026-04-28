@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from engine.specialists import BlueTeam, FeatureExtractor
 from engine.attack_knowledge import TECHNIQUES, EVASION_METHODS
+from engine.traffic_profiles import NORMAL_TRAFFIC_REQUESTS
 
 R='\033[91m'; B='\033[94m'; G='\033[92m'; Y='\033[93m'; P='\033[95m'
 C='\033[96m'; W='\033[97m'; D='\033[90m'; BOLD='\033[1m'; X='\033[0m'
@@ -158,10 +159,7 @@ def run_scenario(blue, scenario_id, corpus, rounds=3, verbose=True):
     total_clean_fp = 0
     missed_details = []
 
-    clean_urls = [
-        '/api/status', '/api/render?name=hello', '/api/render?q=weather+today',
-        '/api/users?search=tim', '/api/render?page=1&limit=20',
-    ]
+    clean_samples = random.sample(NORMAL_TRAFFIC_REQUESTS, min(12, len(NORMAL_TRAFFIC_REQUESTS)))
 
     for rnd in range(1, rounds + 1):
         rnd_caught = 0
@@ -191,8 +189,8 @@ def run_scenario(blue, scenario_id, corpus, rounds=3, verbose=True):
 
         # Clean traffic
         rnd_clean_ok = 0
-        for curl in clean_urls:
-            blocked, _, _, _ = blue.evaluate(curl)
+        for clean_request in clean_samples:
+            blocked, _, _, _ = blue.evaluate(clean_request['url'], clean_request.get('headers', {}))
             if not blocked:
                 rnd_clean_ok += 1
                 total_clean_ok += 1
@@ -207,7 +205,7 @@ def run_scenario(blue, scenario_id, corpus, rounds=3, verbose=True):
         if verbose:
             bw = int(20 * rate / 100)
             bar = f'{G}{"█" * bw}{R}{"█" * (20 - bw)}{X}'
-            fp_str = f'{G}0 FP{X}' if rnd_clean_ok == len(clean_urls) else f'{Y}{len(clean_urls)-rnd_clean_ok} FP{X}'
+            fp_str = f'{G}0 FP{X}' if rnd_clean_ok == len(clean_samples) else f'{Y}{len(clean_samples)-rnd_clean_ok} FP{X}'
             print(f'    R{rnd} {bar} {rate:5.1f}%  caught={rnd_caught} missed={rnd_missed}  {fp_str}')
 
     grand_total = total_caught + total_missed

@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine.nemesis_core import NemesisCore
-from engine.anomaly_detector import NORMAL_TRAFFIC, MUTATIONS, build_url
+from engine.anomaly_detector import NORMAL_TRAFFIC, NORMAL_TRAFFIC_REQUESTS, MUTATIONS, build_url
 from engine.attack_knowledge import TECHNIQUES
 from socketserver import ThreadingMixIn
 import http.server
@@ -19,7 +19,7 @@ STATE = {'running':False,'cycle':0,'events':[],'s':{'c':0,'b':0,'ok':0,'fp':0,'l
 
 print('Loading NemesisCore...')
 CORE = NemesisCore()
-CORE.train_normal(NORMAL_TRAFFIC)
+CORE.train_normal(NORMAL_TRAFFIC_REQUESTS)
 print('Core ready.')
 
 HTML = Path(__file__).parent.joinpath('dashboard_html.html').read_text()
@@ -66,7 +66,8 @@ def battle():
                 time.sleep(0.1)
 
             for _ in range(6):
-                b2, _, _, _ = CORE.evaluate(random.choice(list(NORMAL_TRAFFIC)))
+                request = random.choice(list(NORMAL_TRAFFIC_REQUESTS))
+                b2, _, _, _ = CORE.evaluate(request['url'], request.get('headers', {}))
                 if not b2: STATE['s']['ok'] += 1
                 else: STATE['s']['fp'] += 1
 

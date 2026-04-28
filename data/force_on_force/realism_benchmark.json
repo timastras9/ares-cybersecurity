@@ -1,0 +1,91 @@
+{
+  "timestamp": 1777122720.534216,
+  "clean_requests": 248,
+  "attack_eval": {
+    "base_caught": 95,
+    "base_total": 96,
+    "mutated_caught": 946,
+    "mutated_total": 960,
+    "corpus_caught": 88,
+    "corpus_total": 100,
+    "detection_rate": 97.7,
+    "false_positive_rate": 0.4
+  },
+  "profiles": {
+    "ai_assistant": {
+      "total": 20,
+      "allowed": 20,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "analytics_reporting": {
+      "total": 40,
+      "allowed": 40,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "auth_and_identity": {
+      "total": 24,
+      "allowed": 24,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "ecommerce_api": {
+      "total": 24,
+      "allowed": 24,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "file_workspace": {
+      "total": 16,
+      "allowed": 16,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "geo_and_search": {
+      "total": 6,
+      "allowed": 6,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "observability": {
+      "total": 30,
+      "allowed": 30,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "saas_portal": {
+      "total": 24,
+      "allowed": 23,
+      "blocked": 1,
+      "allow_rate": 95.8,
+      "blocked_examples": [
+        {
+          "url": "/api/render?name=James+O%E2%80%99Brien",
+          "detail": "anomaly:has_non_ascii"
+        }
+      ]
+    },
+    "support_and_ticketing": {
+      "total": 34,
+      "allowed": 34,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    },
+    "webhook_ingress": {
+      "total": 30,
+      "allowed": 30,
+      "blocked": 0,
+      "allow_rate": 100.0,
+      "blocked_examples": []
+    }
+  }
+}
