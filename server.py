@@ -387,6 +387,7 @@ async def reset_range():
     result = {"steps": [], "ok": True}
     compose_dir = Path(__file__).parent / "docker"
     reds = ["red", "red-bravo", "red-charlie"]
+    red_containers = ["ares-red", "ares-red-bravo", "ares-red-charlie"]
 
     # Step 1 — recreate the defender. `compose up --force-recreate` for
     # ONLY the purple service rebuilds the nemesis container fresh, which
@@ -407,6 +408,34 @@ async def reset_range():
             result["ok"] = False
     except Exception as e:
         result["steps"].append({"step": "purple_recreate", "ok": False, "error": str(e)})
+        result["ok"] = False
+
+    # Step 1b — wait for nemesis to actually serve HTTP. Without this, the
+    # response races the container startup: dashboard flips back to ONLINE
+    # before NEMESIS has loaded its signatures and is binding port 9100.
+    # We poll /api/dashboard until we get a 200, capped at ~25s. The
+    # tight cadence (200ms) means the perceived pause never overshoots
+    # the actual readiness moment.
+    nemesis_ready = False
+    wait_start = asyncio.get_event_loop().time()
+    for _ in range(125):
+        try:
+            with urllib.request.urlopen(f"{NEMESIS_URL}/api/dashboard", timeout=1) as resp:
+                if resp.status == 200:
+                    nemesis_ready = True
+                    break
+        except Exception:
+            pass
+        await asyncio.sleep(0.2)
+    waited_ms = int((asyncio.get_event_loop().time() - wait_start) * 1000)
+    result["steps"].append({
+        "step": "purple_health_wait",
+        "ok": nemesis_ready,
+        "waited_ms": waited_ms,
+        "note": "polled /api/dashboard until HTTP 200" if nemesis_ready
+                else "timed out before nemesis answered",
+    })
+    if not nemesis_ready:
         result["ok"] = False
 
     # Step 2 — bring the red attackers back to a clean, stopped state.
@@ -450,6 +479,34 @@ async def reset_range():
             result["ok"] = False
     except Exception as e:
         result["steps"].append({"step": "red_create_idle", "ok": False, "error": str(e)})
+        result["ok"] = False
+
+    # Step 3b — verify all three red containers actually exist now (in
+    # "Created" state). If any are missing, START would silently fail and
+    # the dashboard would show a half-built range. Better to surface here.
+    try:
+        proc = subprocess.run(
+            ["docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}"],
+            capture_output=True, text=True, timeout=5,
+        )
+        existing = {}
+        for line in (proc.stdout or "").splitlines():
+            if "\t" in line:
+                name, state = line.split("\t", 1)
+                existing[name.strip()] = state.strip()
+        missing = [c for c in red_containers if c not in existing]
+        states = {c: existing.get(c, "MISSING") for c in red_containers}
+        ok = len(missing) == 0
+        result["steps"].append({
+            "step": "red_presence_check",
+            "ok": ok,
+            "states": states,
+            "missing": missing,
+        })
+        if not ok:
+            result["ok"] = False
+    except Exception as e:
+        result["steps"].append({"step": "red_presence_check", "ok": False, "error": str(e)})
         result["ok"] = False
 
     return result
