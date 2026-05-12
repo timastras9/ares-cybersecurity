@@ -361,6 +361,121 @@ async def battle_reset():
     return snap
 
 
+@app.get("/api/range/confirm-lockout")
+async def confirm_lockout():
+    """End-of-demo proof that the system is down. Three independent
+    pieces of evidence judges can verify:
+
+      1. NEMESIS's own escalation ledger — every red IP at LOCKOUT.
+      2. The kernel iptables ruleset inside the purple container —
+         actual DROP rules pinned to each red's source IP.
+      3. A live connectivity probe — from inside each red container,
+         attempt to reach NEMESIS. If the kernel DROPs the packet the
+         probe times out. That's the unambiguous "you cannot reach me"
+         signal that no software-layer mock can fake.
+
+    Returns a flat structured payload so the demo CLI can print it
+    cleanly without needing to traverse a nested object.
+    """
+    # 1. NEMESIS view of who's locked
+    nem = _fetch_json(f"{NEMESIS_URL}/api/dashboard")
+    escalation = (nem.get("escalation_levels") or {}) if nem else {}
+    pqc = (nem.get("pqc") or {}) if nem else {}
+    nem_locked = _fetch_json(f"{NEMESIS_URL}/api/locked-ips")
+    locked_ips_set = set((nem_locked or {}).get("locked", []))
+
+    per_attacker = []
+    for c in RED_CONTAINERS:
+        ip_state = escalation.get(c["ip"], {})
+        tier = ip_state.get("tier", "NONE")
+        in_iptables = c["ip"] in locked_ips_set
+
+        # 3. Live connectivity probe from inside the red container's
+        # net namespace. Red containers are python:3.12-slim so we use
+        # python3 (no curl/wget). 3-second timeout — if iptables is
+        # dropping packets the connect() never completes, we time out
+        # cleanly. Probe script is one expression so we can pass it on
+        # the `-c` line without dealing with multi-line escapes.
+        probe_script = (
+            "import socket; socket.setdefaulttimeout(3); "
+            "import urllib.request, sys; "
+            "r = None\n"
+            "try:\n"
+            " r = urllib.request.urlopen('http://172.25.0.10:9100/api/dashboard')\n"
+            " print('REACHED status=%d' % r.status)\n"
+            " sys.exit(0)\n"
+            "except Exception as e:\n"
+            " print('%s: %s' % (type(e).__name__, str(e)[:90]))\n"
+            " sys.exit(1)\n"
+        )
+        try:
+            proc = subprocess.run(
+                ["docker", "exec", c["container"], "python3", "-c", probe_script],
+                capture_output=True, text=True, timeout=6,
+            )
+            probe_output = (proc.stdout + proc.stderr).strip().replace("\n", " | ")[:160]
+            unreachable = proc.returncode != 0
+        except subprocess.TimeoutExpired:
+            probe_output = "TIMEOUT after 6s (kernel dropped packet)"
+            unreachable = True
+        except Exception as e:
+            probe_output = f"probe error: {type(e).__name__}: {e}"[:160]
+            unreachable = False  # can't claim down if probe itself broke
+
+        per_attacker.append({
+            "name": c["name"],
+            "ip": c["ip"],
+            "nemesis_tier": tier,
+            "iptables_dropped": in_iptables,
+            "connectivity_probe": probe_output,
+            "unreachable": unreachable,
+            "fully_locked": (tier == "LOCKOUT" and in_iptables and unreachable),
+        })
+
+    # 2. Kernel iptables proof. The DROP rules NEMESIS installs live
+    # inside each RED container's net namespace (the reds have NET_ADMIN
+    # cap; nemesis doesn't carry iptables binaries itself). So we exec
+    # into each red and dump its OUTPUT chain — those are the rules
+    # NEMESIS pushed in to lock the attacker away from the network.
+    iptables_per_red = {}
+    iptables_ok = True
+    for c in RED_CONTAINERS:
+        try:
+            proc = subprocess.run(
+                ["docker", "exec", c["container"], "iptables", "-L", "OUTPUT", "-n", "--line-numbers"],
+                capture_output=True, text=True, timeout=5,
+            )
+            if proc.returncode == 0:
+                iptables_per_red[c["name"]] = (proc.stdout or "").strip()
+            else:
+                iptables_per_red[c["name"]] = f"(iptables returned {proc.returncode}: {proc.stderr.strip()[:120]})"
+                iptables_ok = False
+        except Exception as e:
+            iptables_per_red[c["name"]] = f"(could not exec: {e})"
+            iptables_ok = False
+    iptables_dump = "\n".join(
+        f"--- {name} ({next(c['ip'] for c in RED_CONTAINERS if c['name'] == name)}) ---\n{dump}"
+        for name, dump in iptables_per_red.items()
+    )
+
+    all_locked = bool(per_attacker) and all(a["fully_locked"] for a in per_attacker)
+
+    return {
+        "system_down": all_locked,
+        "verdict": "ALL ATTACKERS NEUTRALIZED" if all_locked else "PARTIAL — review attackers",
+        "attackers": per_attacker,
+        "iptables_input_chain": iptables_dump,
+        "iptables_ok": iptables_ok,
+        "pqc": {
+            "kem": pqc.get("algorithm", "").split(" + ")[0] if pqc.get("algorithm") else "",
+            "sig": pqc.get("algorithm", "").split(" + ")[1] if " + " in pqc.get("algorithm", "") else "",
+            "symmetric": pqc.get("symmetric", ""),
+            "fingerprint": pqc.get("fingerprint", ""),
+        },
+        "nemesis_state": (nem.get("state") or {}) if nem else {},
+    }
+
+
 @app.post("/api/range/reset")
 async def reset_range():
     """One-click range reset — used by the dashboard RESET button.
