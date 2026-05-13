@@ -30,6 +30,13 @@ learning_task: Optional[asyncio.Task] = None
 proxy_chain: Optional[ProxyChain] = None
 
 DASHBOARD_DIR = Path(__file__).parent / "dashboard"
+ASSETS_DIR = DASHBOARD_DIR / "assets"
+
+# Serve dashboard image assets (UAT hero logo etc.) under /assets/*.
+# Keeps the HTML lean — only the small header logo stays base64-inlined for
+# instant first paint; the 593KB hero PNG comes over a single GET.
+if ASSETS_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 # Live docker range constants — fixed in docker/docker-compose.yml.
 # Container names match `docker ps`. IPs are the static addresses on the
