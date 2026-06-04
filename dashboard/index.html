@@ -705,19 +705,20 @@ body::after {
   mix-blend-mode: overlay;
 }
 .bg-hero {
-  position: fixed; right: -120px; top: 50%; transform: translateY(-50%);
-  width: 780px; height: 780px; z-index: -2; pointer-events: none;
+  /* Big, visible, but soft. Sits behind the glass panels so they bloom over it. */
+  position: fixed; right: -60px; top: 50%; transform: translateY(-50%);
+  width: 720px; height: 720px; z-index: -2; pointer-events: none;
   background: url('/assets/uat-logo-hero.png') center/contain no-repeat;
-  opacity: 0.05;
-  filter: drop-shadow(0 0 60px rgba(168, 85, 247, 0.5))
-          drop-shadow(0 0 120px rgba(0, 240, 255, 0.3));
-  mask-image: radial-gradient(closest-side, #000 35%, transparent 80%);
-  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 80%);
+  opacity: 0.28;
+  filter: drop-shadow(0 0 60px rgba(168, 85, 247, 0.55))
+          drop-shadow(0 0 140px rgba(0, 240, 255, 0.35));
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 85%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 85%);
   animation: heroBreathe 8s ease-in-out infinite;
 }
 @keyframes heroBreathe {
-  0%, 100% { opacity: 0.04; transform: translateY(-50%) scale(1); }
-  50%      { opacity: 0.07; transform: translateY(-50%) scale(1.04); }
+  0%, 100% { opacity: 0.22; transform: translateY(-50%) scale(1); }
+  50%      { opacity: 0.32; transform: translateY(-50%) scale(1.04); }
 }
 .bg-grid {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -748,23 +749,19 @@ body::after {
   position: relative;
 }
 
-/* Animated holographic top hairline — replaces legacy ::before */
+/* Animated holographic top hairline — a thin gradient stripe along the top.
+   We skip the mask-composite border trick (flaky on Safari + can render as
+   a solid overlay if masks are unsupported) and just do a 2px top stripe. */
 .header::before, .panel::before, .battle-status-card::before, .phase-bar::before {
   content: '';
-  position: absolute; inset: 0;
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
   border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(120deg,
+  background: linear-gradient(90deg,
     transparent 0%, var(--holo-1) 20%, var(--holo-2) 50%, var(--holo-3) 80%, transparent 100%);
   background-size: 220% 100%;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  opacity: 0.55;
   animation: holoSlide 9s linear infinite;
   pointer-events: none;
+  z-index: 2;
 }
 @keyframes holoSlide {
   0%   { background-position: 0% 50%; }
